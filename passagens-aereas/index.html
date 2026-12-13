@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Passagens Aéreas Inteligente | Meu Hub</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b3b4f">
+<link rel="icon" href="../icons/painel-64.png">
+<link rel="apple-touch-icon" href="../icons/painel-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:ital,wght@0,500;0,600;0,700;1,600;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f6f8fc;--card:#fff;--ink:#0f172a;--ink2:#1f2937;--muted:#64748b;--line:#e6ebf3;--soft:#f1f5fb;
+  --c:#0d9488;--c2:#0b3b4f;--tint:#e6f6f4;--blue:#1d6bff;
+  --sh:0 10px 30px rgba(15,23,42,.06),0 2px 6px rgba(15,23,42,.04);--r:20px;
+  --hf:Poppins,Inter,system-ui,sans-serif;--bf:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--bf);-webkit-text-size-adjust:100%;line-height:1.55}
+a{color:inherit;text-decoration:none}
+svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+main{max-width:1040px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 64px}
+.back{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--muted);padding:8px 2px;font-size:15px}
+.back:hover{color:var(--ink)}
+.hero{position:relative;overflow:hidden;margin:6px 0 26px;border-radius:26px;padding:clamp(24px,5vw,52px);color:#fff;
+  background:radial-gradient(120% 90% at 100% 0%,rgba(45,212,191,.35),transparent 60%),linear-gradient(135deg,#0b3b4f 0%,#0e5c6b 55%,#0d9488 100%);box-shadow:var(--sh)}
+.hero .plane{position:absolute;right:-30px;top:-20px;width:min(300px,55vw);height:auto;opacity:.12;stroke-width:1.2}
+.kicker{font-size:12.5px;letter-spacing:.14em;font-weight:700;color:#99f6e4}
+.hero h1{margin:12px 0 10px;font-family:var(--hf);font-style:italic;font-weight:800;font-size:clamp(34px,7vw,60px);line-height:1.04;letter-spacing:-.02em;max-width:14ch}
+.hero p{margin:0;max-width:60ch;font-size:clamp(16px,2.2vw,18px);color:#e2f3f1}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;font-weight:600;font-size:15px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff}
+.btn.pri{background:#fff;color:#0b3b4f;border-color:#fff}
+.btn svg{width:18px;height:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{background:rgba(255,255,255,.12);border-radius:12px;padding:8px 12px;font-size:13.5px;color:#d5efec}
+.chip b{display:block;font-family:var(--hf);font-size:20px;color:#fff;line-height:1.1}
+h2{font-family:var(--hf);font-style:italic;font-weight:800;font-size:clamp(24px,4vw,32px);letter-spacing:-.02em;margin:34px 0 6px;color:#0b1220}
+.lead{margin:0 0 16px;color:var(--muted);max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.card .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--tint);color:var(--c);margin-bottom:12px}
+.card .ic svg{width:22px;height:22px}
+.card b{display:block;font-family:var(--hf);font-weight:600;font-size:17px;color:#0b1220;margin-bottom:4px}
+.card p{margin:0;color:#475569;font-size:15px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start}
+.phone{background:#e8e2d8;border-radius:24px;padding:18px 14px;box-shadow:var(--sh);border:1px solid #ddd5c8}
+.phone .top{display:flex;align-items:center;gap:10px;margin:-4px 0 14px;font-weight:600;font-size:14px;color:#334155}
+.phone .top .dot{width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center}
+.phone .top .dot svg{width:18px;height:18px}
+.bubble{background:#fff;border-radius:4px 16px 16px 16px;padding:12px 14px;font-size:14.5px;line-height:1.5;max-width:330px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.bubble b{display:block;margin-bottom:6px;letter-spacing:.02em}
+.bubble .old{text-decoration:line-through;color:#94a3b8}
+.bubble .new{color:#047857;font-weight:700}
+.bubble .lnk{color:#0369a1;font-weight:600}
+.bubble i{display:block;margin-top:8px;color:#64748b;font-size:13px}
+.bubble .hr{font-size:11.5px;color:#94a3b8;text-align:right;margin-top:4px}
+.people{display:grid;gap:10px}
+.person{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--sh)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--c);font-family:var(--hf);font-weight:700}
+.person b{display:block;font-weight:600}
+.person small{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.person .ok{margin-left:auto;font-size:12.5px;font-weight:600;color:#047857;background:#ecfdf5;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.note{font-size:14px;color:var(--muted);margin:10px 2px 0}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:40px 1fr;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--sh)}
+.steps .num{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-family:var(--hf);font-weight:700;color:var(--c2)}
+.steps li:first-child .num{background:var(--c);color:#fff}
+.steps b{font-family:var(--hf);font-weight:600;font-size:16px;color:#0b1220}
+.steps p{margin:2px 0 6px;color:#475569;font-size:14.5px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--soft);color:var(--muted)}
+.pill.next{background:var(--tint);color:#0f766e}
+.warn{display:grid;gap:10px}
+.warn .card{display:flex;gap:12px;align-items:flex-start;box-shadow:none;background:#fffbeb;border-color:#fde68a}
+.warn .card svg{width:22px;height:22px;color:#b45309;margin-top:2px}
+.warn .card p{color:#57534e}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tog{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 16px;font:600 14px var(--bf);color:var(--ink2);cursor:pointer}
+.doc{display:grid;gap:8px;margin-top:12px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+details[open]{box-shadow:var(--sh)}
+summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary .n{min-width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:#0f766e;font-family:var(--hf);font-weight:700;font-size:14px}
+summary .t{flex:1;min-width:0}
+summary .chev{width:20px;height:20px;color:var(--muted);transition:transform .2s}
+details[open] .chev{transform:rotate(180deg)}
+.sec{padding:0 18px 18px 18px;color:#334155;font-size:15.5px}
+.sec p{margin:10px 0}
+.sec h4{font-family:var(--hf);font-weight:600;font-size:16px;color:#0b1220;margin:18px 0 6px;padding-top:12px;border-top:1px dashed var(--line)}
+.sec ul,.sec ol{margin:8px 0;padding-left:22px}
+.sec li{margin:3px 0}
+.sec blockquote{margin:12px 0;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:4px 14px 14px 14px;padding:4px 16px;color:#14532d}
+.sec table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+.sec th,.sec td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+footer{margin-top:34px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:520px){.hero{border-radius:22px}.btn{padding:11px 15px;font-size:14.5px}.sec{padding:0 14px 16px}}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../#/p/passagens-aereas"><svg viewBox="0 0 24 24" width="18" height="18"><path d="m15 18-6-6 6-6"/></svg>Meu Hub</a>
+
+<header class="hero">
+  <svg class="plane" viewBox="0 0 24 24"><path d="M21 4 3 11l6.5 2.5L12 20l3-6.5z"/><path d="m9.5 13.5 5-5"/></svg>
+  <div class="kicker">VIAGENS · PROJETO DEFINIDO</div>
+  <h1>Passagens Aéreas Inteligente</h1>
+  <p>Uma central que pesquisa passagens em várias fontes, descobre os destinos mais baratos a partir de Maceió e avisa no WhatsApp quando aparece uma boa oportunidade.</p>
+  <div class="btns">
+    <a class="btn pri" href="#texto"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Ler o projeto</a>
+    <a class="btn" href="https://claude.ai/project/01a27092-7bd3-72b0-afea-c45a793257ae" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>Projeto no Claude</a>
+    <a class="btn" href="https://github.com/LucasWernerCabral/Werner/tree/main/passagens-aereas" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>GitHub</a>
+  </div>
+  <div class="chips">
+    <div class="chip"><b>29</b>itens no projeto</div>
+    <div class="chip"><b>15</b>módulos</div>
+    <div class="chip"><b>7</b>fases</div>
+    <div class="chip"><b>2</b>contatos no WhatsApp</div>
+  </div>
+</header>
+
+<h2>O que a plataforma vai fazer</h2>
+<p class="lead">O resumo dos itens 4 a 15 do projeto. O texto completo está no fim da página.</p>
+<div class="grid">
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><b>Pesquisa completa</b><p>Ida e volta, datas flexíveis, várias origens ou destinos e chegada por um aeroporto com volta por outro.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div><b>Explorador de destinos</b><p>Só a origem e o período: sai um ranking nacional e outro internacional, do mais barato ao mais caro, sem parar nos 10 primeiros.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><b>Calendário e mapa</b><p>Preço por dia, melhores combinações de ida e volta, feriados prolongados e um mapa do Brasil e do mundo com os preços.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/><path d="m17 15 3 3-3 3"/></svg></div><b>Comparador</b><p>O mesmo voo em vários vendedores, bagagem, taxas e regras, com aviso de bilhete separado e troca de aeroporto.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 22s7-4.5 7-11a7 7 0 0 0-14 0c0 6.5 7 11 7 11z"/><circle cx="12" cy="11" r="2.5"/></svg></div><b>Aeroportos próximos</b><p>Maceió comparado com Recife, Aracaju e Salvador, somando estrada, estacionamento e hospedagem.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><b>Tarefas automáticas</b><p>Monitoramentos que rodam sozinhos, de hora em hora até uma vez por mês, mesmo com o painel fechado.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 10.5c.5 1.6 1.9 3 3.5 3.5l1-1 2 .8v1.6c-3.5.4-7.4-3.5-7-7h1.6l.8 2z"/></svg></div><b>Alertas no WhatsApp</b><p>Aviso quando o preço cai, quando surge um destino novo dentro do orçamento ou um voo direto, sem mensagens repetidas.</p></div>
+  <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></div><b>Histórico e IA</b><p>Menor, maior e preço médio, tendência, selo de oportunidade e pesquisa escrita como numa conversa.</p></div>
+</div>
+
+<div class="two">
+  <section>
+    <h2>Exemplo de alerta</h2>
+    <p class="lead">Como a mensagem do item 13.4 chega no WhatsApp.</p>
+    <div class="phone">
+      <div class="top"><span class="dot"><svg viewBox="0 0 24 24"><path d="M21 4 3 11l6.5 2.5L12 20l3-6.5z"/></svg></span>Passagens Aéreas Inteligente</div>
+      <div class="bubble">
+        <b>✈️ OPORTUNIDADE DE PASSAGEM AÉREA</b>
+        Pesquisa: Férias de janeiro de 2027<br>
+        Maceió – AL → Buenos Aires – Argentina<br>
+        Ida 12/01/2027 · Volta 19/01/2027<br>
+        Dois adultos<br><br>
+        Por pessoa: <span class="old">R$ 2.150,00</span> <span class="new">R$ 1.450,00</span><br>
+        Total: R$ 2.900,00<br>
+        Economia: R$ 1.400,00 (32,56%)<br>
+        Fonte: plataforma de venda identificada<br>
+        <span class="lnk">Link direto para aquisição</span>
+        <i>Valores meramente ilustrativos.</i>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2>Quem recebe</h2>
+    <p class="lead">Os contatos definidos para os alertas e relatórios.</p>
+    <div class="people">
+      <div class="person"><div class="av">LW</div><div><b>Lucas Werner</b><small>+55 (82) 9 ••••-7997</small></div><span class="ok">Destinatário</span></div>
+      <div class="person"><div class="av">AF</div><div><b>Amanda Fontan</b><small>+55 (82) 9 ••••-7975</small></div><span class="ok">Destinatário</span></div>
+    </div>
+    <p class="note">Os números aparecem incompletos porque este site é público. Os números completos ficam no projeto do Claude e serão cadastrados na plataforma, com o registro de consentimento (item 13.1).</p>
+  </section>
+</div>
+
+<h2>Etapas</h2>
+<p class="lead">As 7 fases do item 27. Nenhuma começou ainda.</p>
+<ol class="steps">
+  <li><span class="num">1</span><div><b>Estrutura inicial</b><p>Interface, banco de dados, usuários, login e permissões, dashboard e navegação.</p><span class="pill next">Próxima</span></div></li>
+  <li><span class="num">2</span><div><b>Motor de pesquisa</b><p>Fornecedores de dados aéreos, pesquisa tradicional, datas flexíveis, vários aeroportos e validação.</p><span class="pill">A iniciar</span></div></li>
+  <li><span class="num">3</span><div><b>Explorador de destinos</b><p>Pesquisa sem destino, rankings nacional e internacional, calendário, mapa e filtros.</p><span class="pill">A iniciar</span></div></li>
+  <li><span class="num">4</span><div><b>Automações</b><p>Gerenciador de tarefas, agendamento, histórico de execuções e critérios de alerta.</p><span class="pill">A iniciar</span></div></li>
+  <li><span class="num">5</span><div><b>WhatsApp</b><p>API oficial, contatos, destinatários, alertas, relatórios e histórico de mensagens.</p><span class="pill">A iniciar</span></div></li>
+  <li><span class="num">6</span><div><b>IA e indicadores</b><p>Pesquisa por linguagem natural, tendências, oportunidades, gráficos e relatórios.</p><span class="pill">A iniciar</span></div></li>
+  <li><span class="num">7</span><div><b>Validação e expansão</b><p>Testes, validação de preços e automações, controle de custos e novas fontes.</p><span class="pill">A iniciar</span></div></li>
+</ol>
+
+<h2>Antes da Fase 2</h2>
+<div class="warn">
+  <div class="card"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><p><b>Fornecedor de dados de voos.</b> O portal Self-Service da Amadeus, citado no item 24.1, foi encerrado em 17/07/2026; hoje a Amadeus só atende por contrato Enterprise. Duffel e outros provedores precisam ser comparados por cobertura, custo por consulta e regras de uso.</p></div>
+  <div class="card"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><p><b>WhatsApp Business.</b> Alertas enviados pela plataforma usam modelos de mensagem aprovados pela Meta e são cobrados por mensagem. Os dois números precisam aceitar o recebimento.</p></div>
+</div>
+
+<section id="texto">
+  <div class="bar"><h2>Texto completo do projeto</h2><button class="tog" type="button" id="tog">Abrir tudo</button></div>
+  <p class="lead">Toque num item para abrir.</p>
+  <div class="doc">
+<details id="s1"><summary><span class="n">1</span><span class="t">Apresentação do projeto</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>Desenvolver uma plataforma inteligente, moderna e automatizada para pesquisa, comparação e monitoramento de passagens aéreas nacionais e internacionais, centralizando informações provenientes de diferentes fontes confiáveis, incluindo agências de viagens, comparadores de preços, plataformas de comercialização de passagens e sites oficiais das companhias aéreas.</p>
+<p>A plataforma deverá proporcionar ao usuário uma experiência completa de planejamento de viagens, permitindo tanto a pesquisa de destinos específicos quanto a descoberta dos destinos mais econômicos a partir de determinada origem e período disponível.</p>
+<p>O sistema deverá contar com inteligência artificial, histórico de preços, gerenciamento de tarefas automatizadas, indicadores gerenciais e envio de alertas personalizados para números de WhatsApp previamente cadastrados.</p></div></details>
+<details id="s2"><summary><span class="n">2</span><span class="t">Objetivos do projeto</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><ul>
+<li>Centralizar pesquisas de passagens aéreas em uma única plataforma.</li>
+<li>Identificar as melhores oportunidades de compra.</li>
+<li>Comparar preços entre diferentes fontes confiáveis.</li>
+<li>Identificar os destinos nacionais e internacionais mais econômicos.</li>
+<li>Monitorar automaticamente preços e promoções.</li>
+<li>Reduzir a necessidade de pesquisas manuais.</li>
+<li>Permitir o planejamento de viagens com datas e destinos flexíveis.</li>
+<li>Disponibilizar informações para tomada de decisão.</li>
+<li>Enviar notificações automatizadas pelo WhatsApp.</li>
+<li>Manter um histórico de preços para análise de tendências.</li>
+<li>Proporcionar economia financeira e segurança na aquisição de passagens.</li>
+</ul></div></details>
+<details id="s3"><summary><span class="n">3</span><span class="t">Fontes de pesquisa</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá realizar pesquisas no maior número possível de fontes confiáveis, incluindo, mas não se limitando a:</p>
+<h4>3.1. Comparadores de passagens</h4>
+<ul>
+<li>Google Flights;</li>
+<li>Skyscanner;</li>
+<li>Kayak;</li>
+<li>Momondo;</li>
+<li>Trabber;</li>
+<li>Outros comparadores reconhecidos no mercado.</li>
+</ul>
+<h4>3.2. Agências e plataformas de vendas</h4>
+<ul>
+<li>Decolar;</li>
+<li>Expedia;</li>
+<li>Booking.com;</li>
+<li>Trip.com;</li>
+<li>Viajanet;</li>
+<li>Submarino Viagens, caso esteja operacional;</li>
+<li>Outras plataformas devidamente avaliadas e autorizadas.</li>
+</ul>
+<h4>3.3. Companhias aéreas nacionais</h4>
+<ul>
+<li>LATAM;</li>
+<li>GOL;</li>
+<li>Azul;</li>
+<li>Demais companhias nacionais em operação.</li>
+</ul>
+<h4>3.4. Companhias aéreas internacionais</h4>
+<ul>
+<li>TAP Air Portugal;</li>
+<li>Air France;</li>
+<li>KLM;</li>
+<li>Lufthansa;</li>
+<li>Iberia;</li>
+<li>British Airways;</li>
+<li>American Airlines;</li>
+<li>United Airlines;</li>
+<li>Delta Air Lines;</li>
+<li>Emirates;</li>
+<li>Qatar Airways;</li>
+<li>Turkish Airlines;</li>
+<li>Copa Airlines;</li>
+<li>Avianca;</li>
+<li>Aerolíneas Argentinas;</li>
+<li>Air Europa;</li>
+<li>Outras companhias internacionais em operação.</li>
+</ul>
+<h4>3.5. Companhias aéreas de baixo custo – Low-cost</h4>
+<ul>
+<li>Ryanair;</li>
+<li>easyJet;</li>
+<li>Wizz Air;</li>
+<li>Vueling;</li>
+<li>JetSMART;</li>
+<li>SKY Airline;</li>
+<li>Flybondi;</li>
+<li>Transavia;</li>
+<li>Outras companhias de baixo custo.</li>
+</ul>
+<p>A relação de fontes deverá ser dinâmica, permitindo a inclusão, exclusão, atualização e desativação de fornecedores.</p>
+<p>As pesquisas deverão ocorrer por meio de APIs, integrações oficiais, provedores de dados aéreos e outros mecanismos autorizados, respeitando as condições de utilização de cada plataforma.</p></div></details>
+<details id="s4"><summary><span class="n">4</span><span class="t">Modalidades de pesquisa</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>O sistema deverá disponibilizar diferentes modalidades de pesquisa, conforme a necessidade do usuário.</p>
+<h4>4.1. Pesquisa tradicional</h4>
+<p>Pesquisa com origem, destino e período previamente definidos.</p>
+<p>Exemplo:</p>
+<ul>
+<li>Origem: Maceió;</li>
+<li>Destino: São Paulo;</li>
+<li>Ida: 10/01/2027;</li>
+<li>Retorno: 17/01/2027;</li>
+<li>Passageiros: dois adultos.</li>
+</ul>
+<p>A plataforma deverá apresentar todas as opções encontradas, classificadas conforme os critérios selecionados.</p>
+<h4>4.2. Pesquisa com datas flexíveis</h4>
+<p>Permitir que o usuário informe um período disponível para viajar, sem estabelecer datas exatas de embarque e retorno.</p>
+<p>O sistema deverá analisar diferentes combinações de datas, identificando os dias mais econômicos.</p>
+<h4>4.3. Pesquisa com múltiplas origens</h4>
+<p>Permitir a seleção de diferentes cidades ou aeroportos de origem em uma única pesquisa.</p>
+<p>Exemplo:</p>
+<ul>
+<li>Maceió;</li>
+<li>Recife;</li>
+<li>Aracaju;</li>
+<li>Salvador;</li>
+<li>São Paulo.</li>
+</ul>
+<p>O sistema deverá identificar qual aeroporto oferece a melhor oportunidade para o destino pretendido.</p>
+<h4>4.4. Pesquisa com múltiplos destinos</h4>
+<p>Permitir que o usuário informe diferentes destinos, países, continentes ou regiões de interesse.</p>
+<p>A plataforma deverá comparar automaticamente os valores e apresentar um ranking das melhores oportunidades.</p>
+<h4>4.5. Pesquisa com chegada e retorno por aeroportos diferentes</h4>
+<p>Permitir pesquisas nas quais o aeroporto de chegada seja diferente do aeroporto utilizado para retorno.</p>
+<p>Exemplo:</p>
+<ul>
+<li>Ida: São Paulo para Londres;</li>
+<li>Retorno: Roma para São Paulo.</li>
+</ul>
+<p>O sistema deverá comparar essa modalidade com as opções tradicionais de ida e volta, identificando possíveis economias.</p>
+<h4>4.6. Pesquisa exploratória sem destino definido</h4>
+<p>Permitir que o usuário informe apenas sua cidade, estado ou aeroporto de origem e o período disponível para viajar.</p>
+<p>A plataforma deverá identificar automaticamente quais destinos nacionais e internacionais possuem os menores preços.</p>
+<p>O preenchimento do destino não deverá ser obrigatório.</p></div></details>
+<details id="s5"><summary><span class="n">5</span><span class="t">Explorador Inteligente de Destinos</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>O Explorador Inteligente de Destinos deverá ser um dos principais diferenciais da plataforma.</p>
+<p>Seu objetivo será auxiliar usuários que possuem disponibilidade para viajar, mas ainda não definiram o destino, permitindo que a escolha seja realizada com base nas melhores oportunidades financeiras.</p>
+<h4>5.1. Parâmetros de pesquisa</h4>
+<p>O usuário poderá informar:</p>
+<ul>
+<li>Cidade, estado ou aeroporto de origem;</li>
+<li>Período disponível para viagem;</li>
+<li>Mês ou intervalo de meses;</li>
+<li>Quantidade mínima e máxima de dias de viagem;</li>
+<li>Quantidade de passageiros;</li>
+<li>Destinos nacionais, internacionais ou ambos;</li>
+<li>Orçamento máximo, opcionalmente;</li>
+<li>Continentes ou países de interesse;</li>
+<li>Quantidade máxima de escalas;</li>
+<li>Preferência por voos diretos;</li>
+<li>Bagagens necessárias;</li>
+<li>Inclusão de aeroportos próximos;</li>
+<li>Destinos que deverão ser desconsiderados.</li>
+</ul>
+<p>A plataforma deverá permitir pesquisas utilizando somente a origem e o período disponível, adotando parâmetros complementares claramente identificados e ajustáveis pelo usuário.</p>
+<h4>5.2. Exemplo prático</h4>
+<p>O usuário informa:</p>
+<ul>
+<li>Origem: Alagoas;</li>
+<li>Aeroporto principal: Maceió;</li>
+<li>Período disponível: 01/01/2027 a 31/01/2027;</li>
+<li>Duração da viagem: sete a dez dias;</li>
+<li>Passageiros: dois adultos;</li>
+<li>Destino: qualquer lugar;</li>
+<li>Orçamento: não definido.</li>
+</ul>
+<p>A plataforma deverá pesquisar os destinos disponíveis e apresentar dois rankings independentes:</p>
+<p><strong>Ranking nacional:</strong></p>
+<p>Todos os destinos brasileiros encontrados, organizados do menor para o maior preço.</p>
+<p><strong>Ranking internacional:</strong></p>
+<p>Todos os destinos internacionais encontrados, organizados do menor para o maior preço.</p>
+<p>A pesquisa não deverá ser limitada aos destinos mais populares ou aos dez primeiros resultados.</p>
+<p>Todos os destinos identificados dentro da cobertura das fontes consultadas deverão permanecer disponíveis para visualização, filtragem e exportação.</p>
+<h4>5.3. Informações por destino</h4>
+<p>Cada destino encontrado deverá apresentar:</p>
+<ul>
+<li>Cidade;</li>
+<li>Estado ou país;</li>
+<li>Aeroporto de destino;</li>
+<li>Menor preço identificado;</li>
+<li>Valor individual;</li>
+<li>Valor total para os passageiros;</li>
+<li>Data de embarque;</li>
+<li>Data de retorno;</li>
+<li>Duração da viagem;</li>
+<li>Companhia aérea;</li>
+<li>Plataforma responsável pela venda;</li>
+<li>Quantidade de escalas;</li>
+<li>Tempo total de deslocamento;</li>
+<li>Bagagem inclusa;</li>
+<li>Histórico de preços;</li>
+<li>Link direto para compra;</li>
+<li>Data e horário da última atualização.</li>
+</ul>
+<h4>5.4. Classificação dos destinos</h4>
+<p>O sistema deverá disponibilizar rankings por:</p>
+<ul>
+<li>Destinos nacionais mais baratos;</li>
+<li>Destinos internacionais mais baratos;</li>
+<li>Destinos mais baratos por continente;</li>
+<li>Destinos mais baratos por país;</li>
+<li>Destinos mais baratos por estado brasileiro;</li>
+<li>Destinos com voos diretos;</li>
+<li>Destinos com menor tempo de deslocamento;</li>
+<li>Destinos com melhor custo-benefício;</li>
+<li>Destinos dentro do orçamento informado.</li>
+</ul>
+<h4>5.5. Mapa interativo de oportunidades</h4>
+<p>Disponibilizar um mapa do Brasil e do mundo contendo os destinos encontrados e seus respectivos preços.</p>
+<p>Ao selecionar determinada cidade, o usuário deverá visualizar os detalhes da oferta, datas disponíveis, companhias aéreas, histórico de preços e links para aquisição.</p>
+<p>O mapa deverá possuir filtros por preço, região, país, continente e modalidade de viagem.</p></div></details>
+<details id="s6"><summary><span class="n">6</span><span class="t">Calendário inteligente de preços</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá disponibilizar um calendário interativo para identificar os dias mais econômicos para viajar.</p>
+<p>O sistema deverá analisar diferentes combinações de embarque e retorno dentro do período informado.</p>
+<p>Por exemplo, caso o usuário possua 30 dias de férias, mas pretenda viajar durante sete dias, a plataforma deverá pesquisar as combinações disponíveis dentro desse intervalo e identificar as opções mais econômicas.</p>
+<p>O calendário deverá apresentar:</p>
+<ul>
+<li>Preços por dia;</li>
+<li>Melhores datas de embarque;</li>
+<li>Melhores datas de retorno;</li>
+<li>Combinações mais econômicas;</li>
+<li>Diferenças de preços entre datas próximas;</li>
+<li>Identificação visual dos períodos mais baratos;</li>
+<li>Comparação entre meses;</li>
+<li>Oportunidades em feriados prolongados.</li>
+</ul></div></details>
+<details id="s7"><summary><span class="n">7</span><span class="t">Comparação inteligente de passagens</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>O sistema deverá permitir a comparação detalhada das ofertas encontradas.</p>
+<p>Os resultados deverão considerar:</p>
+<ul>
+<li>Menor preço;</li>
+<li>Melhor custo-benefício;</li>
+<li>Menor tempo de viagem;</li>
+<li>Quantidade de escalas;</li>
+<li>Horários de embarque e desembarque;</li>
+<li>Aeroportos utilizados;</li>
+<li>Companhias aéreas;</li>
+<li>Plataforma responsável pela comercialização;</li>
+<li>Bagagem de mão;</li>
+<li>Bagagem despachada;</li>
+<li>Taxas adicionais;</li>
+<li>Valor total da compra;</li>
+<li>Condições de alteração;</li>
+<li>Condições de cancelamento;</li>
+<li>Regras tarifárias;</li>
+<li>Forma de pagamento;</li>
+<li>Possibilidade de parcelamento, quando disponível.</li>
+</ul>
+<p>A plataforma deverá identificar ofertas duplicadas e consolidar os resultados de um mesmo voo, demonstrando as diferenças de preços entre os vendedores.</p>
+<p>Também deverá sinalizar conexões realizadas por bilhetes separados, necessidade de troca de aeroporto e situações que possam gerar riscos ou custos adicionais ao passageiro.</p></div></details>
+<details id="s8"><summary><span class="n">8</span><span class="t">Pesquisa de aeroportos alternativos</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá permitir a inclusão automática ou manual de aeroportos próximos à origem e ao destino.</p>
+<p>Por exemplo, para um usuário residente em Alagoas, o sistema poderá comparar:</p>
+<ul>
+<li>Maceió – MCZ;</li>
+<li>Recife – REC;</li>
+<li>Aracaju – AJU;</li>
+<li>Salvador – SSA, quando selecionado.</li>
+</ul>
+<p>O sistema deverá demonstrar a diferença de preços entre os aeroportos e permitir a inclusão de custos estimados de deslocamento terrestre, combustível, estacionamento, hospedagem e demais despesas.</p>
+<p>Dessa forma, será possível avaliar se a utilização de outro aeroporto representa uma economia efetiva.</p></div></details>
+<details id="s9"><summary><span class="n">9</span><span class="t">Combinação inteligente de companhias aéreas</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>O sistema deverá identificar oportunidades de economia por meio da combinação de diferentes companhias aéreas e modalidades de voo.</p>
+<p>Deverá permitir:</p>
+<ul>
+<li>Ida e retorno por companhias diferentes;</li>
+<li>Combinação de companhias tradicionais e low-cost;</li>
+<li>Compra de trechos separados;</li>
+<li>Utilização de aeroportos alternativos;</li>
+<li>Conexões nacionais e internacionais;</li>
+<li>Comparação entre bilhetes únicos e bilhetes separados.</li>
+</ul>
+<p>As combinações deverão apresentar informações claras sobre riscos de conexão, necessidade de novo check-in, retirada de bagagens e ausência de proteção em caso de perda de voos adquiridos separadamente.</p></div></details>
+<details id="s10"><summary><span class="n">10</span><span class="t">Gerenciador de tarefas automatizadas</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir um módulo específico para criação, gerenciamento e acompanhamento de tarefas automatizadas de pesquisa.</p>
+<p>Cada tarefa deverá funcionar de maneira independente, permitindo múltiplos monitoramentos simultâneos.</p>
+<h4>10.1. Cadastro das tarefas</h4>
+<p>Cada tarefa deverá permitir configurar:</p>
+<ul>
+<li>Nome da tarefa;</li>
+<li>Descrição e objetivo;</li>
+<li>Modalidade de pesquisa;</li>
+<li>Origem;</li>
+<li>Destino, quando aplicável;</li>
+<li>Período da viagem;</li>
+<li>Duração mínima e máxima;</li>
+<li>Quantidade de passageiros;</li>
+<li>Orçamento máximo;</li>
+<li>Limite financeiro para destinos nacionais;</li>
+<li>Limite financeiro para destinos internacionais;</li>
+<li>Companhias aéreas preferenciais;</li>
+<li>Fontes de pesquisa;</li>
+<li>Frequência de execução;</li>
+<li>Dias e horários de execução;</li>
+<li>Data de início do monitoramento;</li>
+<li>Data de encerramento;</li>
+<li>Critérios para geração de alertas;</li>
+<li>Destinatários das notificações;</li>
+<li>Status da tarefa.</li>
+</ul>
+<h4>10.2. Frequência de execução</h4>
+<p>O usuário deverá poder configurar pesquisas:</p>
+<ul>
+<li>A cada hora;</li>
+<li>A cada três horas;</li>
+<li>A cada seis horas;</li>
+<li>A cada doze horas;</li>
+<li>Diariamente;</li>
+<li>Semanalmente;</li>
+<li>Mensalmente;</li>
+<li>Em dias e horários específicos;</li>
+<li>Mediante execução manual.</li>
+</ul>
+<p>A frequência deverá respeitar os limites técnicos e contratuais das fontes consultadas.</p>
+<h4>10.3. Gerenciamento das tarefas</h4>
+<p>O usuário deverá poder:</p>
+<ul>
+<li>Criar tarefas;</li>
+<li>Editar tarefas;</li>
+<li>Duplicar tarefas;</li>
+<li>Pausar tarefas;</li>
+<li>Reativar tarefas;</li>
+<li>Executar pesquisas imediatamente;</li>
+<li>Excluir tarefas;</li>
+<li>Consultar o histórico de execuções;</li>
+<li>Visualizar erros e indisponibilidades;</li>
+<li>Consultar a próxima execução programada;</li>
+<li>Alterar os destinatários das notificações.</li>
+</ul>
+<p>As tarefas deverão continuar funcionando independentemente de o usuário estar conectado ou com a plataforma aberta.</p></div></details>
+<details id="s11"><summary><span class="n">11</span><span class="t">Monitoramento automático sem destino definido</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>O Explorador Inteligente de Destinos deverá estar integrado ao gerenciador de tarefas automatizadas.</p>
+<p>O usuário poderá cadastrar monitoramentos abrangentes, sem a necessidade de informar um destino específico.</p>
+<p>Exemplos:</p>
+<ul>
+<li>Monitorar todos os destinos nacionais saindo de Alagoas durante janeiro.</li>
+<li>Monitorar todos os destinos internacionais saindo de Maceió durante julho.</li>
+<li>Identificar passagens para qualquer país da Europa abaixo de R$ 3.000.</li>
+<li>Identificar destinos internacionais abaixo de R$ 1.500.</li>
+<li>Monitorar os destinos nacionais mais baratos para feriados prolongados.</li>
+<li>Identificar oportunidades de viagens durante períodos de férias.</li>
+<li>Comparar semanalmente os destinos mais baratos saindo de Maceió e Recife.</li>
+<li>Monitorar passagens para qualquer destino do mundo dentro de determinado orçamento.</li>
+</ul>
+<p>O sistema deverá atualizar automaticamente os rankings e registrar as alterações identificadas em cada execução.</p></div></details>
+<details id="s12"><summary><span class="n">12</span><span class="t">Sistema inteligente de alertas</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir um mecanismo automatizado para identificar oportunidades relevantes e gerar notificações.</p>
+<p>Os alertas poderão ser acionados quando ocorrer:</p>
+<ul>
+<li>Preço igual ou inferior ao valor estabelecido;</li>
+<li>Redução percentual de preço;</li>
+<li>Redução de determinado valor em reais;</li>
+<li>Menor preço registrado durante o monitoramento;</li>
+<li>Surgimento de uma nova promoção;</li>
+<li>Identificação de um novo destino econômico;</li>
+<li>Disponibilidade de voo direto dentro do orçamento;</li>
+<li>Alteração significativa nas condições da passagem;</li>
+<li>Identificação de datas alternativas mais econômicas;</li>
+<li>Identificação de aeroportos alternativos com melhores preços.</li>
+</ul>
+<p>O sistema deverá possuir mecanismos para evitar alertas duplicados e notificações excessivas.</p>
+<p>O usuário poderá configurar intervalos mínimos entre notificações e determinar se deseja receber alertas imediatos, relatórios periódicos ou ambos.</p></div></details>
+<details id="s13"><summary><span class="n">13</span><span class="t">Integração com WhatsApp</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir integração com o WhatsApp para envio automatizado de mensagens, alertas e relatórios aos números previamente cadastrados e autorizados.</p>
+<p>A integração deverá utilizar preferencialmente a API oficial do WhatsApp Business, diretamente ou por meio de provedores autorizados.</p>
+<h4>13.1. Cadastro de contatos</h4>
+<p>O sistema deverá permitir:</p>
+<ul>
+<li>Cadastro de múltiplos números;</li>
+<li>Identificação dos contatos por nome;</li>
+<li>Inclusão do código internacional;</li>
+<li>Ativação e desativação de contatos;</li>
+<li>Seleção individual dos destinatários;</li>
+<li>Criação de grupos internos de destinatários;</li>
+<li>Definição de horários permitidos para envio;</li>
+<li>Registro de consentimento para recebimento das mensagens.</li>
+</ul>
+<p>Cada tarefa poderá possuir destinatários diferentes.</p>
+<h4>13.2. Modalidades de envio</h4>
+<p>O usuário poderá configurar:</p>
+<ul>
+<li>Alertas imediatos;</li>
+<li>Relatórios diários;</li>
+<li>Relatórios semanais;</li>
+<li>Relatórios mensais;</li>
+<li>Rankings de destinos nacionais;</li>
+<li>Rankings de destinos internacionais;</li>
+<li>Resumos de oportunidades;</li>
+<li>Notificações de redução de preços;</li>
+<li>Notificações de encerramento de tarefas;</li>
+<li>Notificações de falhas relevantes.</li>
+</ul>
+<h4>13.3. Conteúdo das mensagens</h4>
+<p>Os alertas deverão apresentar, conforme aplicável:</p>
+<ul>
+<li>Nome da tarefa;</li>
+<li>Origem e destino;</li>
+<li>Datas de embarque e retorno;</li>
+<li>Companhia aérea;</li>
+<li>Plataforma de venda;</li>
+<li>Preço anterior;</li>
+<li>Preço atualizado;</li>
+<li>Valor individual;</li>
+<li>Valor total;</li>
+<li>Economia identificada;</li>
+<li>Percentual de redução;</li>
+<li>Bagagem inclusa;</li>
+<li>Quantidade de escalas;</li>
+<li>Link direto para compra;</li>
+<li>Data e horário da pesquisa.</li>
+</ul>
+<h4>13.4. Exemplo de mensagem automática</h4>
+<blockquote>
+<p><strong>OPORTUNIDADE DE PASSAGEM AÉREA</strong></p>
+<p>Pesquisa: Férias de janeiro de 2027.<br>
+Origem: Maceió – AL.<br>
+Destino: Buenos Aires – Argentina.<br>
+Ida: 12/01/2027.<br>
+Retorno: 19/01/2027.<br>
+Passageiros: dois adultos.<br>
+Preço anterior por pessoa: R$ 2.150,00.<br>
+Novo preço por pessoa: R$ 1.450,00.<br>
+Valor total: R$ 2.900,00.<br>
+Economia total: R$ 1.400,00.<br>
+Redução: 32,56%.<br>
+Fonte: plataforma de venda identificada.<br>
+Link direto para aquisição.</p>
+<p><em>Valores meramente ilustrativos.</em></p>
+</blockquote>
+<h4>13.5. Controle das mensagens</h4>
+<p>O sistema deverá registrar:</p>
+<ul>
+<li>Data e horário do envio;</li>
+<li>Destinatário;</li>
+<li>Tarefa responsável;</li>
+<li>Conteúdo da mensagem;</li>
+<li>Status de envio;</li>
+<li>Status de entrega, quando disponível;</li>
+<li>Falhas de comunicação;</li>
+<li>Tentativas de reenvio;</li>
+<li>Custos associados ao envio.</li>
+</ul></div></details>
+<details id="s14"><summary><span class="n">14</span><span class="t">Histórico e evolução dos preços</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>Todas as pesquisas deverão ser registradas em banco de dados, observando as condições de armazenamento estabelecidas pelos fornecedores.</p>
+<p>O sistema deverá disponibilizar:</p>
+<ul>
+<li>Menor preço histórico;</li>
+<li>Maior preço histórico;</li>
+<li>Preço médio;</li>
+<li>Último preço identificado;</li>
+<li>Variação diária;</li>
+<li>Variação semanal;</li>
+<li>Variação mensal;</li>
+<li>Percentual de redução;</li>
+<li>Histórico por destino;</li>
+<li>Histórico por companhia aérea;</li>
+<li>Histórico por plataforma de venda;</li>
+<li>Histórico por aeroporto;</li>
+<li>Histórico por período de viagem.</li>
+</ul>
+<p>Os gráficos deverão permitir a identificação de tendências e alterações relevantes.</p>
+<p>A comparação histórica deverá considerar tarifas equivalentes, evitando comparar preços com condições de bagagem, passageiros ou itinerários significativamente diferentes.</p></div></details>
+<details id="s15"><summary><span class="n">15</span><span class="t">Inteligência artificial</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir recursos de inteligência artificial para auxiliar na interpretação das pesquisas, análise de preços e identificação de oportunidades.</p>
+<h4>15.1. Pesquisa por linguagem natural</h4>
+<p>O usuário poderá realizar pesquisas utilizando comandos escritos de maneira semelhante a uma conversa.</p>
+<p>Exemplos:</p>
+<ul>
+<li>Tenho férias em janeiro e moro em Alagoas. Quais são os destinos nacionais e internacionais mais baratos?</li>
+<li>Quero viajar para a Europa em julho, gastando até R$ 3.500 por pessoa.</li>
+<li>Qualquer destino internacional saindo de Maceió por menos de R$ 1.500.</li>
+<li>Quero passar sete dias viajando com minha esposa durante fevereiro.</li>
+<li>Compare as passagens saindo de Maceió, Recife e São Paulo.</li>
+<li>Monitore essas passagens diariamente e envie uma mensagem para os WhatsApps selecionados quando encontrar uma redução de preço.</li>
+</ul>
+<p>A inteligência artificial deverá interpretar as solicitações e transformar os comandos em parâmetros estruturados de pesquisa.</p>
+<h4>15.2. Análise inteligente</h4>
+<p>A inteligência artificial deverá auxiliar na identificação de:</p>
+<ul>
+<li>Tendências de preços;</li>
+<li>Destinos alternativos;</li>
+<li>Datas mais econômicas;</li>
+<li>Aeroportos alternativos;</li>
+<li>Combinações de voos;</li>
+<li>Possíveis economias;</li>
+<li>Promoções relevantes;</li>
+<li>Oportunidades fora do padrão inicialmente pesquisado.</li>
+</ul>
+<h4>15.3. Indicador de oportunidade</h4>
+<p>O sistema poderá classificar as ofertas como:</p>
+<ul>
+<li>Excelente oportunidade;</li>
+<li>Boa oportunidade;</li>
+<li>Preço dentro da média;</li>
+<li>Preço acima da média;</li>
+<li>Dados insuficientes para avaliação.</li>
+</ul>
+<p>A classificação deverá considerar dados históricos comparáveis e apresentar os critérios utilizados.</p>
+<p>Eventuais previsões deverão ser identificadas como estimativas, sem garantia de comportamento futuro dos preços.</p></div></details>
+<details id="s16"><summary><span class="n">16</span><span class="t">Dashboard gerencial</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir um painel principal moderno, corporativo, clean, responsivo e intuitivo.</p>
+<p>O dashboard deverá apresentar:</p>
+<ul>
+<li>Total de pesquisas realizadas;</li>
+<li>Total de tarefas cadastradas;</li>
+<li>Tarefas ativas;</li>
+<li>Tarefas pausadas;</li>
+<li>Oportunidades identificadas;</li>
+<li>Alertas enviados;</li>
+<li>Economia potencial identificada;</li>
+<li>Menor preço nacional encontrado;</li>
+<li>Menor preço internacional encontrado;</li>
+<li>Ranking de destinos nacionais;</li>
+<li>Ranking de destinos internacionais;</li>
+<li>Evolução dos preços;</li>
+<li>Próximas pesquisas programadas;</li>
+<li>Últimas oportunidades;</li>
+<li>Status das integrações;</li>
+<li>Histórico de atividades;</li>
+<li>Custos operacionais das integrações.</li>
+</ul>
+<p>O painel deverá permitir filtros por período, tarefa, origem, destino, companhia aérea e fonte de pesquisa.</p>
+<p>A interface deverá ser compatível com computadores, tablets e smartphones.</p></div></details>
+<details id="s17"><summary><span class="n">17</span><span class="t">Estrutura de navegação</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir os seguintes módulos:</p>
+<ol>
+<li>Dashboard geral;</li>
+<li>Pesquisa de passagens;</li>
+<li>Explorador de destinos;</li>
+<li>Mapa de oportunidades;</li>
+<li>Calendário de preços;</li>
+<li>Comparador de passagens;</li>
+<li>Gerenciador de tarefas;</li>
+<li>Central de alertas;</li>
+<li>Contatos do WhatsApp;</li>
+<li>Histórico de preços;</li>
+<li>Relatórios;</li>
+<li>Inteligência artificial;</li>
+<li>Gerenciamento de usuários;</li>
+<li>Integrações;</li>
+<li>Configurações.</li>
+</ol>
+<p>A estrutura deverá permitir futuras expansões sem comprometer as funcionalidades existentes.</p></div></details>
+<details id="s18"><summary><span class="n">18</span><span class="t">Favoritos e planejamento de viagens</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>O sistema deverá permitir que o usuário salve pesquisas, destinos e ofertas de interesse.</p>
+<p>Deverá disponibilizar:</p>
+<ul>
+<li>Cadastro de destinos favoritos;</li>
+<li>Lista de viagens planejadas;</li>
+<li>Organização por período;</li>
+<li>Organização por orçamento;</li>
+<li>Comparação entre viagens;</li>
+<li>Conversão de pesquisas em tarefas automatizadas;</li>
+<li>Compartilhamento de oportunidades;</li>
+<li>Registro de passagens adquiridas;</li>
+<li>Encerramento automático do monitoramento após confirmação da compra, quando autorizado.</li>
+</ul></div></details>
+<details id="s19"><summary><span class="n">19</span><span class="t">Conversão de moedas</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá permitir pesquisas e comparações em diferentes moedas, incluindo:</p>
+<ul>
+<li>Real brasileiro;</li>
+<li>Dólar americano;</li>
+<li>Euro;</li>
+<li>Libra esterlina;</li>
+<li>Outras moedas disponíveis.</li>
+</ul>
+<p>O sistema deverá converter os valores para reais, apresentando a cotação utilizada, a data de atualização e eventuais custos adicionais conhecidos.</p>
+<p>Deverá distinguir o valor estimado convertido do valor efetivamente cobrado pelo fornecedor ou instituição financeira.</p></div></details>
+<details id="s20"><summary><span class="n">20</span><span class="t">Relatórios gerenciais</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá permitir a geração e exportação de relatórios nos formatos PDF e Excel.</p>
+<p>Os relatórios poderão conter:</p>
+<ul>
+<li>Resultados das pesquisas;</li>
+<li>Ranking completo de destinos nacionais;</li>
+<li>Ranking completo de destinos internacionais;</li>
+<li>Comparação entre companhias aéreas;</li>
+<li>Comparação entre plataformas;</li>
+<li>Histórico de preços;</li>
+<li>Evolução dos valores;</li>
+<li>Economia potencial;</li>
+<li>Oportunidades identificadas;</li>
+<li>Histórico de alertas;</li>
+<li>Desempenho das tarefas;</li>
+<li>Links para aquisição das passagens.</li>
+</ul>
+<p>Também deverá ser possível compartilhar relatórios por meio de links com controle de acesso e enviá-los automaticamente pelo WhatsApp, conforme os recursos disponíveis na integração.</p></div></details>
+<details id="s21"><summary><span class="n">21</span><span class="t">Segurança e controle de acesso</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir autenticação individual e gerenciamento de permissões.</p>
+<p>O sistema deverá permitir:</p>
+<ul>
+<li>Cadastro de usuários;</li>
+<li>Cadastro de administradores;</li>
+<li>Definição de perfis de acesso;</li>
+<li>Permissões individuais por projeto;</li>
+<li>Permissões por pesquisa;</li>
+<li>Permissões por tarefa;</li>
+<li>Permissões de visualização e edição;</li>
+<li>Compartilhamento de informações específicas;</li>
+<li>Registro de atividades;</li>
+<li>Proteção dos dados pessoais;</li>
+<li>Armazenamento seguro de credenciais;</li>
+<li>Conformidade com a LGPD.</li>
+</ul>
+<p>Cada usuário deverá visualizar somente os projetos, pesquisas, tarefas e informações para os quais possuir autorização.</p></div></details>
+<details id="s22"><summary><span class="n">22</span><span class="t">Gerenciamento das integrações</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir uma área administrativa para gerenciamento das fontes de pesquisa e serviços externos.</p>
+<p>Deverá apresentar:</p>
+<ul>
+<li>Nome da integração;</li>
+<li>Tipo de integração;</li>
+<li>Status operacional;</li>
+<li>Última consulta realizada;</li>
+<li>Quantidade de consultas;</li>
+<li>Limite de utilização;</li>
+<li>Custo por consulta, quando aplicável;</li>
+<li>Histórico de falhas;</li>
+<li>Tempo de resposta;</li>
+<li>Cobertura de destinos;</li>
+<li>Configuração de credenciais;</li>
+<li>Ativação e desativação de serviços.</li>
+</ul>
+<p>O sistema deverá permitir a substituição ou inclusão de novos fornecedores sem necessidade de reconstrução integral da plataforma.</p></div></details>
+<details id="s23"><summary><span class="n">23</span><span class="t">Confiabilidade e validação das informações</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá priorizar fontes reconhecidas e confiáveis.</p>
+<p>Deverá possuir mecanismos para:</p>
+<ul>
+<li>Avaliar a confiabilidade dos vendedores;</li>
+<li>Identificar ofertas inconsistentes;</li>
+<li>Eliminar resultados duplicados;</li>
+<li>Validar preços antes do envio de alertas, quando tecnicamente possível;</li>
+<li>Verificar a disponibilidade das passagens;</li>
+<li>Identificar taxas adicionais;</li>
+<li>Informar a data e o horário da consulta;</li>
+<li>Diferenciar preços estimados, armazenados e atualizados;</li>
+<li>Identificar fontes temporariamente indisponíveis;</li>
+<li>Informar a abrangência efetiva das pesquisas.</li>
+</ul>
+<p>O sistema não deverá apresentar informações estimadas como preços confirmados.</p>
+<p>As ofertas deverão ser acompanhadas de aviso sobre a possibilidade de alteração de preços e disponibilidade até a conclusão da compra.</p>
+<p>A plataforma deverá direcionar o usuário para o fornecedor responsável pela comercialização, não realizando compras automaticamente sem autorização expressa.</p></div></details>
+<details id="s24"><summary><span class="n">24</span><span class="t">Arquitetura tecnológica</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>O projeto deverá possuir arquitetura modular, escalável e preparada para futuras integrações.</p>
+<h4>24.1. Tecnologias sugeridas</h4>
+<ul>
+<li>Front-end: React ou Next.js;</li>
+<li>Back-end: Node.js e/ou Python;</li>
+<li>Banco de dados: PostgreSQL ou Supabase;</li>
+<li>Autenticação: Supabase Auth ou solução equivalente;</li>
+<li>Automações: n8n;</li>
+<li>Agendamento: Cron Jobs e filas de processamento;</li>
+<li>Pesquisa de voos: Amadeus, Duffel e demais provedores autorizados;</li>
+<li>Mensagens: WhatsApp Business Cloud API;</li>
+<li>Inteligência artificial: API de modelos de linguagem;</li>
+<li>Gráficos: Recharts ou Chart.js;</li>
+<li>Mapas: Mapbox, Leaflet ou solução equivalente;</li>
+<li>Hospedagem: Vercel, servidor cloud ou infraestrutura equivalente.</li>
+</ul>
+<p>A seleção definitiva das tecnologias deverá considerar custos, cobertura, segurança, desempenho e disponibilidade comercial.</p>
+<h4>24.2. Processamento automatizado</h4>
+<p>As pesquisas deverão ser executadas em segundo plano, utilizando mecanismos de agendamento, filas de processamento e controle de requisições.</p>
+<p>O sistema deverá possuir:</p>
+<ul>
+<li>Tratamento de falhas;</li>
+<li>Novas tentativas automáticas;</li>
+<li>Controle de consultas simultâneas;</li>
+<li>Controle de limites das APIs;</li>
+<li>Armazenamento temporário de resultados;</li>
+<li>Monitoramento de disponibilidade;</li>
+<li>Registro de erros;</li>
+<li>Controle de custos;</li>
+<li>Recuperação de tarefas interrompidas;</li>
+<li>Backup periódico.</li>
+</ul></div></details>
+<details id="s25"><summary><span class="n">25</span><span class="t">Controle de custos operacionais</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A plataforma deverá possuir mecanismos de acompanhamento dos custos relacionados à sua operação.</p>
+<p>Deverá monitorar:</p>
+<ul>
+<li>Custos de APIs de passagens aéreas;</li>
+<li>Custos de envio de mensagens pelo WhatsApp;</li>
+<li>Custos de inteligência artificial;</li>
+<li>Custos de hospedagem;</li>
+<li>Custos de armazenamento;</li>
+<li>Quantidade de pesquisas realizadas;</li>
+<li>Custo estimado por tarefa;</li>
+<li>Consumo mensal das integrações.</li>
+</ul>
+<p>O administrador poderá estabelecer limites financeiros e operacionais para evitar gastos excessivos.</p></div></details>
+<details id="s26"><summary><span class="n">26</span><span class="t">Integração com o painel central de projetos</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>A Central Inteligente de Pesquisa e Monitoramento de Passagens Aéreas deverá ser integrada ao painel principal de gerenciamento de projetos.</p>
+<p>O gerenciador de tarefas, contatos, permissões e notificações deverá possuir estrutura reutilizável, permitindo sua utilização em outros projetos.</p>
+<p>A mesma infraestrutura poderá ser utilizada futuramente para monitoramento de:</p>
+<ul>
+<li>Imóveis e terrenos;</li>
+<li>Sítios e propriedades rurais;</li>
+<li>Produtos e equipamentos;</li>
+<li>Preços de serviços;</li>
+<li>Oportunidades comerciais;</li>
+<li>Indicadores financeiros;</li>
+<li>Outros projetos cadastrados.</li>
+</ul>
+<p>Cada projeto deverá possuir configurações, tarefas, destinatários e permissões independentes, mesmo utilizando uma infraestrutura centralizada.</p></div></details>
+<details id="s27"><summary><span class="n">27</span><span class="t">Etapas de desenvolvimento</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><h4>Fase 1 – Estrutura inicial</h4>
+<ul>
+<li>Criação da interface;</li>
+<li>Configuração do banco de dados;</li>
+<li>Cadastro de usuários;</li>
+<li>Autenticação e permissões;</li>
+<li>Dashboard inicial;</li>
+<li>Estrutura de navegação.</li>
+</ul>
+<h4>Fase 2 – Motor de pesquisa</h4>
+<ul>
+<li>Integração com fornecedores de dados aéreos;</li>
+<li>Pesquisa tradicional;</li>
+<li>Comparação de preços;</li>
+<li>Pesquisa com datas flexíveis;</li>
+<li>Pesquisa com múltiplos aeroportos;</li>
+<li>Validação dos resultados.</li>
+</ul>
+<h4>Fase 3 – Explorador Inteligente de Destinos</h4>
+<ul>
+<li>Pesquisa sem destino definido;</li>
+<li>Ranking nacional;</li>
+<li>Ranking internacional;</li>
+<li>Calendário inteligente;</li>
+<li>Mapa de oportunidades;</li>
+<li>Filtros avançados.</li>
+</ul>
+<h4>Fase 4 – Automações</h4>
+<ul>
+<li>Gerenciador de tarefas;</li>
+<li>Agendamento de pesquisas;</li>
+<li>Histórico de execuções;</li>
+<li>Monitoramento automático;</li>
+<li>Critérios de geração de alertas.</li>
+</ul>
+<h4>Fase 5 – Integração com WhatsApp</h4>
+<ul>
+<li>Configuração da API;</li>
+<li>Cadastro de contatos;</li>
+<li>Seleção de destinatários;</li>
+<li>Envio de alertas;</li>
+<li>Envio de relatórios;</li>
+<li>Histórico de mensagens.</li>
+</ul>
+<h4>Fase 6 – Inteligência artificial e indicadores</h4>
+<ul>
+<li>Pesquisa por linguagem natural;</li>
+<li>Análise de tendências;</li>
+<li>Identificação de oportunidades;</li>
+<li>Recomendações inteligentes;</li>
+<li>Gráficos de evolução;</li>
+<li>Relatórios gerenciais.</li>
+</ul>
+<h4>Fase 7 – Validação e expansão</h4>
+<ul>
+<li>Testes funcionais;</li>
+<li>Testes de segurança;</li>
+<li>Testes de desempenho;</li>
+<li>Validação dos preços;</li>
+<li>Validação das automações;</li>
+<li>Controle dos custos;</li>
+<li>Inclusão de novas fontes;</li>
+<li>Melhorias contínuas.</li>
+</ul></div></details>
+<details id="s28"><summary><span class="n">28</span><span class="t">Critérios de aceitação do projeto</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>O projeto deverá ser considerado funcional quando permitir:</p>
+<ul>
+<li>Pesquisar passagens com origem e destino definidos.</li>
+<li>Pesquisar passagens sem informar um destino.</li>
+<li>Identificar destinos nacionais e internacionais a partir de uma origem e período.</li>
+<li>Listar todos os destinos encontrados dentro da cobertura disponível, ordenados por preço.</li>
+<li>Comparar preços entre diferentes fornecedores.</li>
+<li>Identificar as datas mais econômicas.</li>
+<li>Criar tarefas automatizadas.</li>
+<li>Executar pesquisas sem necessidade de manter o painel aberto.</li>
+<li>Registrar o histórico de preços.</li>
+<li>Identificar oportunidades conforme critérios estabelecidos.</li>
+<li>Enviar mensagens para os números de WhatsApp selecionados.</li>
+<li>Gerenciar permissões individuais.</li>
+<li>Exportar relatórios.</li>
+<li>Informar falhas e limitações das fontes consultadas.</li>
+<li>Apresentar informações confiáveis e atualizadas.</li>
+</ul></div></details>
+<details id="s29"><summary><span class="n">29</span><span class="t">Resultado esperado</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><p>Disponibilizar uma plataforma completa de inteligência para planejamento de viagens, pesquisa de passagens aéreas e monitoramento automatizado de oportunidades.</p>
+<p>O sistema deverá permitir que o usuário encontre não apenas a passagem mais barata para um destino específico, mas também descubra quais destinos nacionais e internacionais oferecem as melhores oportunidades dentro de seu período disponível.</p>
+<p>A plataforma deverá funcionar como um assistente pessoal de viagens, realizando pesquisas continuamente, comparando informações, acompanhando alterações de preços e notificando automaticamente os usuários autorizados.</p>
+<p>O principal diferencial será a combinação de pesquisa abrangente, flexibilidade de destinos, inteligência artificial, automação, histórico de preços e comunicação direta pelo WhatsApp, em uma única plataforma integrada ao painel central de projetos.</p></div></details>
+<details id="anexo"><summary><span class="n">+</span><span class="t">Anexo – Contatos que recebem as mensagens do WhatsApp</span><svg viewBox="0 0 24 24" class="chev"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sec"><table>
+<thead>
+<tr>
+<th>Nome</th>
+<th>WhatsApp</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lucas Werner</td>
+<td>+55 (82) 9 ••••-7997</td>
+</tr>
+<tr>
+<td>Amanda Fontan</td>
+<td>+55 (82) 9 ••••-7975</td>
+</tr>
+</tbody>
+</table>
+<p>Os números aparecem incompletos porque este repositório é público. Os números completos ficam no projeto do Claude e, quando a plataforma existir, serão cadastrados no módulo <strong>Contatos do WhatsApp</strong>, com o registro de consentimento previsto no item 13.1.</p></div></details>
+  </div>
+</section>
+
+<footer>Texto do projeto PASSAGENS AÉREAS INTELIGENTE, do Claude, em 13/12/2026. Preços e datas citados são exemplos do projeto, não ofertas.</footer>
+</main>
+<script>
+(function () {
+  var all = document.querySelectorAll('.doc details'), tog = document.getElementById('tog');
+  tog.addEventListener('click', function () {
+    var abrir = tog.textContent === 'Abrir tudo';
+    all.forEach(function (d) { d.open = abrir; });
+    tog.textContent = abrir ? 'Fechar tudo' : 'Abrir tudo';
+  });
+  var h = location.hash.slice(1), alvo = h && document.getElementById(h);
+  if (alvo && alvo.tagName === 'DETAILS') { alvo.open = true; alvo.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>
