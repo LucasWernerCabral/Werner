@@ -97,8 +97,9 @@ window.PAINEL = {
       icone: 'aviao',
       cor: '#0d9488',
       itens: [
-        { titulo: 'Plataforma – Fase 1', descricao: 'Login, permissões, painel, os 15 módulos, contatos do WhatsApp e fontes. Demonstração: os dados ficam no aparelho e os números aparecem ocultos.', link: 'passagens-aereas/app/', icone: 'aviao', destaque: true },
-        { titulo: 'Plataforma no Claude', descricao: 'A mesma versão, com os números completos dos contatos.', link: 'https://claude.ai/artifact/YRmHSsLtuv5vvR6dEdfk7m', icone: 'link' },
+        { titulo: 'Plataforma', descricao: 'Pesquisa, explorador, mapa, calendário, tarefas automáticas e alertas no WhatsApp. Login com o acesso único de Lucas e Amanda; dados no Supabase.', link: 'passagens-aereas/app/', icone: 'aviao', destaque: true },
+        { titulo: 'Demonstração', descricao: 'Todas as telas com preços simulados. Os dados ficam no aparelho e os números aparecem ocultos.', link: 'passagens-aereas/demo/', icone: 'aviao' },
+        { titulo: 'Demonstração no Claude', descricao: 'A mesma demonstração, com os números completos dos contatos.', link: 'https://claude.ai/artifact/YRmHSsLtuv5vvR6dEdfk7m', icone: 'link' },
         { titulo: 'Projeto Passagens Aéreas', descricao: 'Resumo, contatos, etapas e o texto completo do projeto.', link: 'passagens-aereas/', icone: 'documento' },
         { titulo: 'Projeto no Claude', descricao: 'Abre o projeto no Claude, com as conversas e os arquivos dele.', link: 'https://claude.ai/project/01a27092-7bd3-72b0-afea-c45a793257ae', icone: 'notebook' },
         { titulo: 'Passagens Aéreas – código', descricao: 'Código do app, do banco de dados e o texto do projeto no GitHub.', link: 'https://github.com/LucasWernerCabral/Werner/tree/main/passagens-aereas', icone: 'pasta' }

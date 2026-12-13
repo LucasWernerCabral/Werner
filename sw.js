@@ -1,10 +1,10 @@
 /* Guarda o painel e os apps para abrir sem internet. Troque VERSAO quando quiser forçar a atualização. */
-const VERSAO = 'painel-2026-12-13-hub3';
+const VERSAO = 'painel-2026-12-13-hub4';
 const ESSENCIAIS = ['./', 'index.html', 'projetos.js', 'nuvem.js', 'manifest.webmanifest', 'risco/', 'risco/manifest.webmanifest', 'beach-house/', 'cardapio/',
   'icons/painel-64.png', 'icons/painel-180.png', 'icons/painel-192.png', 'icons/risco-64.png', 'icons/risco-180.png', 'icons/risco-192.png'];
 const EXTERNOS = /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 ESSENCIAIS.push('travessia/', 'travessia/manifest.webmanifest', 'travessia/icons/icon-192.png', 'travessia/icons/apple-touch-icon.png', 'travessia/fonts/PlusJakartaSans.ttf');
-ESSENCIAIS.push('passagens-aereas/', 'passagens-aereas/app/');
+ESSENCIAIS.push('passagens-aereas/', 'passagens-aereas/app/', 'passagens-aereas/demo/');
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ESSENCIAIS)).then(() => self.skipWaiting()));
 });
