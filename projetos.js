@@ -5,7 +5,7 @@
 
   link:   pasta deste site (ex.: 'risco/') ou link do Claude (https://claude.ai/artifact/...).
           Links do Claude abrem só quando você está conectado na sua conta.
-  icone:  casa, lapis, cubo, folha, planilha, documento, grafico, dinheiro, saude, bola, prato, pasta, link
+  icone:  casa, lapis, cubo, folha, planilha, documento, grafico, dinheiro, saude, bola, prato, aviao, pasta, link
   destaque: true deixa o cartão maior (use no principal de cada assunto).
 
   ATENÇÃO: este site é público. Não coloque aqui dados pessoais, salários, documentos ou senhas.
@@ -35,6 +35,18 @@ window.PAINEL = {
       cor: '#0d8a6a',
       itens: [
         { titulo: 'Evolução física', descricao: 'Trilha até a meta de peso, avaliações mensais do personal com fotos de antes e depois, academia, rachas do Senadinho FC e condicionamento. Os dados ficam no Claude e só abrem para quem você convidar.', link: 'https://claude.ai/artifact/GSypCcED6gqCemw1w4N5nR', icone: 'saude', destaque: true }
+      ]
+    },
+    {
+      nome: 'Intercâmbio',
+      descricao: 'Travessia: app para montar, financiar e contratar o intercâmbio completo',
+      cor: '#6a4fd8',
+      itens: [
+        { titulo: 'Travessia – app de intercâmbio', descricao: 'Protótipo navegável com dados fictícios: escolas, passagens com milhas, câmbio, chip, financiamento, pagamento com estorno, SAC e assistente de viagem. Dá para instalar no celular e testar com amigos.', link: 'travessia/', icone: 'aviao', destaque: true },
+        { titulo: 'Travessia – versão no Claude', descricao: 'A mesma prévia publicada no Claude, onde as alterações são feitas.', link: 'https://claude.ai/artifact/65UKLjXAYn3KvtU7QTTLWc', icone: 'link' },
+        { titulo: 'Arquitetura e plano do MVP', descricao: 'Arquitetura, banco de dados, telas, regras de negócio, pontos legais e fases do projeto.', link: 'https://claude.ai/artifact/MNUqNRE7dj71T66FXXGrRe', icone: 'documento' },
+        { titulo: 'Testes no celular e lojas', descricao: 'Passo a passo para Android e iPhone, exigências da App Store e da Play Store e textos das lojas.', link: 'https://claude.ai/artifact/NUsbnu9MZ9ydvYX6MLj1pH', icone: 'documento' },
+        { titulo: 'Travessia – código', descricao: 'Código do app, da API e do banco de dados no GitHub.', link: 'https://github.com/LucasWernerCabral/Werner/tree/main/travessia', icone: 'pasta' }
       ]
     },
     {
