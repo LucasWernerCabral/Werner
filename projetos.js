@@ -12,6 +12,8 @@
 */
 window.PAINEL = {
   nome: 'Lucas',
+  repositorio: 'LucasWernerCabral/Werner',
+  ramo: 'gh-pages',
   assuntos: [
     {
       nome: 'Construções',
