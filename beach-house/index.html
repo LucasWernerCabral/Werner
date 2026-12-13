@@ -1,0 +1,1125 @@
+<!doctype html><html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><link rel="icon" href="../icons/painel-64.png"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Beach House Reservas</title>
+<meta name="description" content="Protótipo navegável da plataforma de reservas da Beach House">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: coluna única mobile-first (máx. 680px) com barra de ação fixa no rodapé; painel admin com abas roláveis. Paleta tirada da casa: amarelo da área gourmet, madeira das portas, turquesa da piscina. */
+:root{
+  --bg:#F5F6F3; --surface:#FFFFFF; --ink:#2A1E17; --muted:#6C6259; --line:#E2E0D8;
+  --sun:#F4C20D; --sun-ink:#2A1E17; --pool:#0B8F9C; --pool-soft:#DDF1F2; --wood:#7A4127;
+  --ok:#1E7F4F; --ok-soft:#E1F2E8; --warn:#9A6400; --warn-soft:#FBF0D6; --bad:#B23A2E; --bad-soft:#F8E3E0;
+  --blk:#E9E6DF; --shadow:0 8px 28px rgba(42,30,23,.10);
+  --f-display:"Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --f-body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#14110F; --surface:#1E1916; --ink:#F2EDE7; --muted:#B4A99D; --line:#3A312B;
+  --sun:#F4C20D; --sun-ink:#1E1611; --pool:#43C3CE; --pool-soft:#173538; --wood:#D9936B;
+  --ok:#5BC48E; --ok-soft:#183427; --warn:#E8B44C; --warn-soft:#3A2D12; --bad:#EE7B6E; --bad-soft:#3D1D19;
+  --blk:#2B2420; --shadow:0 8px 28px rgba(0,0,0,.4); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#14110F; --surface:#1E1916; --ink:#F2EDE7; --muted:#B4A99D; --line:#3A312B;
+  --sun:#F4C20D; --sun-ink:#1E1611; --pool:#43C3CE; --pool-soft:#173538; --wood:#D9936B;
+  --ok:#5BC48E; --ok-soft:#183427; --warn:#E8B44C; --warn-soft:#3A2D12; --bad:#EE7B6E; --bad-soft:#3D1D19;
+  --blk:#2B2420; --shadow:0 8px 28px rgba(0,0,0,.4); color-scheme:dark }
+
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding-inline:16px;padding-block:0 120px}
+.wide{max-width:1040px}
+h1,h2,h3{font-family:var(--f-display);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(2.2rem,8vw,3.4rem);font-weight:800}
+h2{font-size:1.6rem;font-weight:800}
+h3{font-size:1.15rem;font-weight:600}
+p{margin:0}
+a{color:var(--pool)}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.eyebrow{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column;gap:12px}
+.stack-lg{display:flex;flex-direction:column;gap:28px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pool);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* topo */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .in{max-width:1040px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.logo{white-space:nowrap;display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-weight:800;font-size:1.2rem;text-decoration:none;color:var(--ink);background:none;border:0;padding:0;cursor:pointer}
+.logo svg{width:30px;height:30px}
+.proto{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--sun);color:var(--sun-ink);border:0;border-radius:99px;padding:6px 10px;cursor:pointer}
+.linkbtn{white-space:nowrap;background:none;border:0;color:var(--ink);font-weight:600;font-size:.9rem;padding:8px 6px;cursor:pointer;border-radius:8px}
+.linkbtn:hover{background:var(--blk)}
+
+/* botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:12px;border:0;font-weight:700;cursor:pointer;text-decoration:none;font-size:1rem}
+.btn-sun{background:var(--sun);color:var(--sun-ink)}
+.btn-sun:hover{filter:brightness(.96)}
+.btn-ink{background:var(--ink);color:var(--bg)}
+.btn-ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn-ghost:hover{border-color:var(--ink)}
+.btn-pool{background:var(--pool);color:#fff}
+.btn-block{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn-sm{min-height:38px;padding:0 14px;font-size:.875rem;border-radius:10px}
+
+/* hero */
+.hero{position:relative;margin:0 -16px;overflow:hidden;background:#0B0F2E}
+.hero img{width:100%;max-width:100%;aspect-ratio:4/4.1;object-fit:cover;object-position:62% 60%;display:block}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,16,8,.78) 0%,rgba(30,16,8,.45) 34%,rgba(30,16,8,0) 58%,rgba(30,16,8,.25) 100%);pointer-events:none}
+.hero-title{position:absolute;z-index:1;top:22px;left:20px;right:20px;color:#fff;display:flex;flex-direction:column;gap:6px}
+.hero-title .place{font-weight:700;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sun)}
+.hero-title h1{color:#fff;font-size:clamp(2.6rem,11vw,4.6rem);text-shadow:0 2px 24px rgba(0,0,0,.35)}
+.hero-title p{font-size:1rem;max-width:30ch;opacity:.92}
+.rating{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.rating .star{font-family:var(--f-display);font-size:1.6rem;font-weight:800;line-height:1}
+.rating .badge{background:var(--sun-ink);color:var(--sun);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:6px}
+.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.scores div{display:flex;flex-direction:column;gap:2px}
+.scores b{font-family:var(--f-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.scores span{font-size:.78rem;color:var(--muted);font-weight:600}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rooms .card{padding:14px}
+.rooms b{display:block;margin-bottom:2px}
+.near{display:flex;flex-direction:column;gap:0}
+.near a{display:grid;grid-template-columns:1fr auto 18px;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;line-height:1.3}
+.near a:last-child{border-bottom:0}
+.near a:hover .go{color:var(--pool);transform:translateX(2px)}
+.near .km{text-align:right;white-space:nowrap}
+.near .go{font-size:1.4rem;color:var(--muted);transition:transform .15s}
+.hero-card{position:relative;z-index:2;margin:-56px 0 0;background:var(--sun);color:var(--sun-ink);padding:22px 20px 20px;border-radius:0 18px 18px 18px;display:flex;flex-direction:column;gap:10px;max-width:560px}
+.hero-card .place{font-weight:700;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase}
+.facts{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:600;font-size:.95rem}
+.facts span{display:inline-flex;align-items:center;gap:6px}
+.facts span+span::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.5;margin-right:8px}
+@media (min-width:760px){.hero{margin:16px 0 0;border-radius:18px}.hero img{aspect-ratio:16/8.2}.hero-title{top:36px;left:36px}.hero-card{margin:-70px 0 0 24px}}
+
+.section{display:flex;flex-direction:column;gap:14px;padding-top:36px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.notice{border-radius:12px;padding:12px 14px;font-size:.9rem;display:flex;gap:10px;align-items:flex-start}
+.notice b{font-weight:700}
+.n-warn{background:var(--warn-soft);color:var(--ink)}
+.n-warn .ic{color:var(--warn)}
+.n-info{background:var(--pool-soft)}
+.n-ok{background:var(--ok-soft)}
+.n-bad{background:var(--bad-soft)}
+.ic{flex:none;width:20px;height:20px;margin-top:1px}
+
+/* galeria */
+.gal-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;font-weight:600;font-size:.9rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gal button{border:0;padding:0;background:var(--blk);border-radius:12px;overflow:hidden;cursor:zoom-in;position:relative;aspect-ratio:1}
+.gal button.big{grid-column:span 2;aspect-ratio:16/10}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.gal button:hover img{transform:scale(1.03)}
+.gal .cap{position:absolute;left:8px;bottom:8px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--ink);font-size:.75rem;font-weight:700;padding:3px 8px;border-radius:6px}
+@media (min-width:760px){.gal{grid-template-columns:repeat(3,1fr)}}
+
+.amen{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.amen div{display:flex;gap:10px;align-items:flex-start;font-size:.95rem}
+.amen svg{flex:none;width:22px;height:22px;color:var(--wood)}
+.list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+details{border-top:1px solid var(--line);padding:14px 0}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.4rem;font-weight:400;color:var(--muted)}
+details[open] summary::after{content:"–"}
+details>div{padding-top:10px}
+
+/* barra fixa */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.dock .in{max-width:680px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.dock .price b{font-family:var(--f-display);font-size:1.25rem}
+.wa{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:31;width:54px;height:54px;border-radius:50%;background:#1F9D55;color:#fff;border:0;display:grid;place-items:center;box-shadow:var(--shadow);cursor:pointer}
+.wa svg{width:28px;height:28px}
+
+/* stepper */
+.steps{display:flex;gap:4px;margin:16px 0 6px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--sun)}
+.steps i.done{background:var(--ink)}
+.steplabel{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-weight:600}
+.back{background:none;border:0;padding:12px 0 0;font-weight:600;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+
+/* calendário */
+.cal-head{display:flex;justify-content:space-between;align-items:center}
+.cal-nav{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-size:1.2rem}
+.cal-nav:disabled{opacity:.3}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal .dow{font-size:.72rem;font-weight:700;color:var(--muted);padding:6px 0;text-transform:uppercase}
+.day{aspect-ratio:1;max-height:54px;border:0;background:transparent;border-radius:10px;font-weight:600;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;font-variant-numeric:tabular-nums;font-size:.95rem}
+.day small{font-size:.6rem;font-weight:600;color:var(--muted)}
+.day:hover:not(:disabled){background:var(--blk)}
+.day:disabled{cursor:default;color:var(--muted);opacity:.45}
+.day.blocked{color:var(--muted);text-decoration:line-through;opacity:.6;background:repeating-linear-gradient(135deg,transparent 0 5px,var(--blk) 5px 7px)}
+.day.hol::after{content:"";position:absolute;top:5px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--wood)}
+.day.inrange{background:var(--pool-soft);border-radius:4px}
+.day.start,.day.end{background:var(--ink)!important;color:var(--bg);border-radius:10px}
+.day.start small,.day.end small{color:var(--bg)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
+
+.stepper-num{display:flex;align-items:center;gap:14px}
+.stepper-num button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface);font-size:1.3rem;cursor:pointer}
+.stepper-num b{min-width:2ch;text-align:center;font-size:1.2rem}
+
+/* orçamento */
+.quote{display:flex;flex-direction:column;gap:8px}
+.ql{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.ql.total{border-top:1.5px solid var(--ink);padding-top:10px;margin-top:4px;font-weight:800;font-size:1.2rem;font-family:var(--f-display)}
+.ql.disc{color:var(--ok)}
+.nightlist{font-size:.82rem;color:var(--muted);display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-variant-numeric:tabular-nums}
+
+/* opções */
+.opt{display:flex;gap:14px;align-items:flex-start;padding:16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer}
+.opt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt input{margin-top:4px;width:20px;height:20px;accent-color:var(--ink);flex:none}
+.opt.disabled{opacity:.55;cursor:not-allowed}
+.opt .t{font-weight:700}
+.tag{display:inline-block;font-size:.7rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--sun);color:var(--sun-ink);vertical-align:middle;margin-left:6px}
+.sched{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.9rem}
+.sched td,.sched th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+.sched th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sched td:last-child,.sched th:last-child{text-align:right}
+
+/* formulário */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-weight:600;font-size:.9rem}
+.field input,.field select,.field textarea{min-height:50px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 12px;font-size:1rem;width:100%}
+.field textarea{min-height:120px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--ink);outline:none}
+.field .err{color:var(--bad);font-size:.82rem;font-weight:600}
+.field.invalid input{border-color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2>*{min-width:0}
+@media (max-width:420px){.grid2.stack-sm{grid-template-columns:1fr}}
+.check{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer}
+.check input{width:22px;height:22px;flex:none;accent-color:var(--ink);margin-top:1px}
+
+/* pagamento */
+.qrbox{aspect-ratio:1;max-width:220px;margin:0 auto;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;text-align:center;padding:18px;color:var(--muted);font-size:.85rem}
+.timer{font-family:var(--f-display);font-size:1.8rem;font-weight:800;font-variant-numeric:tabular-nums}
+.copyrow{display:flex;gap:8px}
+.copyrow input{flex:1;min-width:0;border:1.5px dashed var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--muted)}
+
+/* contrato */
+.doc{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px 20px;font-size:.9rem;line-height:1.6;max-height:420px;overflow:auto;font-family:Georgia,"Times New Roman",serif}
+.doc h4{font-family:var(--f-body);font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;margin:16px 0 4px}
+.doc h3{text-align:center;font-family:var(--f-body);font-size:1rem;margin-bottom:6px}
+
+/* status */
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-ok{background:var(--ok-soft);color:var(--ok)}
+.p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-bad{background:var(--bad-soft);color:var(--bad)}
+.p-info{background:var(--pool-soft);color:var(--pool)}
+.p-mute{background:var(--blk);color:var(--muted)}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.timeline li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding-bottom:18px;position:relative}
+.timeline li::before{content:"";position:absolute;left:13px;top:26px;bottom:0;width:2px;background:var(--line)}
+.timeline li:last-child::before{display:none}
+.dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:800;background:var(--blk);color:var(--muted)}
+.dot.ok{background:var(--ink);color:var(--bg)}
+.dot.now{background:var(--sun);color:var(--sun-ink)}
+
+/* admin */
+.atabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:0 -16px;padding:0 16px}
+.atabs button{flex:none;border:0;background:none;padding:12px 12px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer}
+.atabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--sun)}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:760px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.kpi .v{font-family:var(--f-display);font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:.78rem;color:var(--muted);font-weight:600}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tbl{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums;min-width:560px}
+.tbl th,.tbl td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.tbl th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg)}
+.tbl tr:last-child td{border-bottom:0}
+.src{font-size:.72rem;font-weight:800;padding:2px 7px;border-radius:5px}
+.src-air{background:#FFE4E6;color:#B4233B}
+.src-dir{background:var(--sun);color:var(--sun-ink)}
+.src-blk{background:var(--blk);color:var(--muted)}
+.acal .day{max-height:60px;font-size:.85rem}
+.acal .day.air{background:#FFE4E6;color:#8E1A2E;opacity:1;text-decoration:none}
+.acal .day.dir{background:var(--sun);color:var(--sun-ink);opacity:1;text-decoration:none}
+.acal .day.man{background:var(--blk);color:var(--muted);opacity:1}
+.integ{display:grid;gap:10px}
+@media (min-width:760px){.integ{grid-template-columns:1fr 1fr}}
+.integ .card{display:flex;flex-direction:column;gap:8px}
+.bar{height:8px;background:var(--blk);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pool)}
+.sug{border-left:4px solid var(--sun);}
+
+/* lightbox, sheet, toast */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(15,10,8,.86);display:flex;align-items:center;justify-content:center;padding:16px}
+.overlay img{max-height:84vh;border-radius:10px}
+.overlay .x{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#111;font-size:1.4rem;cursor:pointer}
+.overlay .nav{position:absolute;top:50%;width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#111;font-size:1.3rem;cursor:pointer}
+.sheet-bg{position:fixed;inset:0;z-index:60;background:rgba(15,10,8,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.sheet .grp{display:flex;flex-direction:column;gap:4px}
+.sheet .grp button{text-align:left;background:var(--bg);border:0;border-radius:10px;padding:12px 14px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:70;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-weight:600;font-size:.9rem;max-width:calc(100% - 32px);box-shadow:var(--shadow)}
+.protobar{background:var(--warn-soft);border:1px dashed var(--warn);border-radius:12px;padding:12px 14px;font-size:.88rem;display:flex;flex-direction:column;gap:10px}
+.protobar .btn{min-height:44px}
+</style>
+
+<header class="topbar"><div class="in">
+  <button class="logo" data-go="home" aria-label="Beach House, página inicial">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--sun)"/><path d="M5 15 16 7l11 8" fill="none" stroke="var(--sun-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 22c2.5-2 5-2 7.5 0s5 2 7.5 0 4-1.6 5-1" fill="none" stroke="var(--pool)" stroke-width="2.6" stroke-linecap="round"/></svg>
+    Beach House
+  </button>
+  <nav class="row" style="gap:2px;flex-wrap:nowrap">
+    <button class="linkbtn" data-go="guest">Minha reserva</button>
+    <button class="proto" id="mapBtn" aria-haspopup="dialog">Telas</button>
+  </nav>
+</div></header>
+
+<main id="app"></main>
+
+<script>
+/* ================= ESTADO ================= */
+const IMG = {
+  noite:"img/noite-piscina.webp", rede:"img/capa-airbnb.webp", prainha:"img/prainha.webp", mare:"img/praia-mare.webp", sol:"img/por-do-sol.webp",
+  piscina:"img/piscina.webp", externa:"img/area-externa.webp", varanda:"img/varanda.webp", gourmet:"img/gourmet.webp",
+  sala:"img/sala.webp", cozinha:"img/cozinha.webp", jantar:"img/jantar.webp", entrada:"img/entrada.webp",
+  suite1:"img/suite1.webp", suite2:"img/suite2.webp", quarto3:"img/quarto3.webp", quarto4:"img/quarto4.webp",
+  ban1:"img/banheiro1.webp", ban2:"img/banheiro2.webp"
+};
+const GALLERY = [
+  {k:"rede",c:"Área externa",t:"Rede de frente para a piscina"},
+  {k:"noite",c:"Área externa",t:"Piscina iluminada com cascata, à noite"},
+  {k:"piscina",c:"Área externa",t:"Piscina com deck"},
+  {k:"gourmet",c:"Área externa",t:"Área gourmet com churrasqueira"},
+  {k:"externa",c:"Área externa",t:"Varanda coberta"},
+  {k:"varanda",c:"Área externa",t:"Mesa da área gourmet"},
+  {k:"sala",c:"Sala e cozinha",t:"Sala de estar com TV"},
+  {k:"cozinha",c:"Sala e cozinha",t:"Cozinha americana"},
+  {k:"jantar",c:"Sala e cozinha",t:"Mesa de jantar"},
+  {k:"entrada",c:"Sala e cozinha",t:"Entrada integrada"},
+  {k:"suite1",c:"Quartos",t:"Suíte climatizada 1"},
+  {k:"suite2",c:"Quartos",t:"Suíte climatizada 2"},
+  {k:"quarto3",c:"Quartos",t:"Quarto 3"},
+  {k:"quarto4",c:"Quartos",t:"Quarto 4"},
+  {k:"ban1",c:"Banheiros",t:"Banheiro com box de vidro"},
+  {k:"ban2",c:"Banheiros",t:"Banheiro social"},
+  {k:"prainha",c:"Região",t:"Praia na região"},
+  {k:"sol",c:"Região",t:"Pôr do sol na praia"},
+  {k:"mare",c:"Região",t:"Maré baixa"}
+];
+
+const S = {
+  cfg:{
+    nome:"Beach House", bairro:"Barra Nova", local:"Barra Nova · Marechal Deodoro/AL", endereco:"Rua Antonio Rijo de Carvalho, 12 - Barra Nova, Marechal Deodoro/AL, 57160-000", whatsapp:"(82) 99972-7975",
+    instagram:"https://www.instagram.com/beachhousebarra/", airbnb:"https://www.airbnb.com.br/rooms/1081794325625098169",
+    maps:"https://maps.app.goo.gl/jqhuVtVFYdxSxnEAA", google:"https://www.google.com/maps/search/Beach+House+Barra+Nova+Marechal+Deodoro", camas:12,
+    proprietario:"", cpfProp:"",
+    capacidade:15, quartos:4, suites:2, banheiros:5,
+    util:650, fds:850, feriado:1100, altaPct:30, baixaPct:10,
+    minNoites:2, minAlta:4, limpeza:250, longaNoites:7, longaPct:10,
+    entradaPct:30, maxParcelas:6, holdMin:30, maxDescontoAuto:15,
+    checkin:"09:00", checkout:"11:00",
+    cancel:[{dias:30,reemb:100},{dias:15,reemb:50},{dias:0,reemb:0}],
+    regras:[
+      "Check-in entre 9h e 15h; checkout até as 11h, com devolução das chaves.",
+      "Máximo de 15 hóspedes. Acima disso, taxa adicional a combinar com o anfitrião.",
+      "Não são permitidos animais de estimação.",
+      "A energia elétrica consumida durante a estadia é paga à parte.",
+      "Câmeras de segurança somente na área externa: duas na entrada, uma na área gourmet e uma nos fundos.",
+      "Piscina: sem copos de vidro no deck; crianças sempre acompanhadas por um adulto.",
+      "Silêncio entre 22h e 8h, respeitando a vizinhança.",
+      "Danos ao imóvel ou aos equipamentos serão cobrados conforme o contrato."
+    ],
+    contrato:`CONTRATO DE LOCAÇÃO PARA TEMPORADA N.º {{codigo}}
+
+LOCADOR(A): {{proprietario}}, CPF {{cpf_proprietario}}.
+LOCATÁRIO(A): {{hospede}}, CPF {{cpf}}, nascido(a) em {{nascimento}}, residente em {{endereco}}, {{cidade}}/{{uf}}, telefone {{telefone}}, e-mail {{email}}.
+
+IMÓVEL: {{imovel}}, situado em {{local}}.
+
+1. PERÍODO. A locação vigora de {{checkin}}, a partir das {{hora_checkin}}, até {{checkout}}, até as {{hora_checkout}}, totalizando {{noites}} diária(s), para até {{hospedes}} pessoa(s).
+
+2. VALOR E PAGAMENTO. O valor total é de {{total}}, pago por {{forma_pagamento}}. {{cronograma}} O valor total deverá estar quitado até 24 horas antes do horário de check-in.
+
+3. CANCELAMENTO. {{politica}}
+
+4. REGRAS DA CASA. O(A) LOCATÁRIO(A) declara conhecer e aceitar as regras abaixo, que integram este contrato:
+{{regras}}
+
+5. RESPONSABILIDADES. O(A) LOCATÁRIO(A) responde por danos causados ao imóvel, móveis e equipamentos durante a estadia, por si ou por seus acompanhantes.
+
+6. ASSINATURA. As partes reconhecem a validade da assinatura eletrônica deste instrumento, nos termos da legislação brasileira.`
+  },
+  // bloqueios: start inclusive, end exclusive (noites)
+  blocks:[], campaigns:[], bookings:[], posts:[],
+  flow:null, admin:false, lastSync:null
+};
+
+const HOUSE_GEO="-9.7274485,-35.8174654";
+const routeUrl=q=>`https://www.google.com/maps/dir/?api=1&origin=${HOUSE_GEO}&destination=${encodeURIComponent(q)}`;
+const NEAR=[
+  {n:"Prainha da Barra Nova",sub:"Canoas e travessia, em linha reta",km:"150 m",t:"a pé",url:"https://www.google.com/maps/search/?api=1&query=-9.7274485,-35.8174654"},
+  {n:"Praia do Francês",sub:"Marechal Deodoro",km:"9 km",t:"13 min",q:"Praia do Francês, Marechal Deodoro - AL"},
+  {n:"Barra de São Miguel",sub:"Litoral sul",km:"17,5 km",t:"21 min",q:"Barra de São Miguel - AL"},
+  {n:"Pajuçara",sub:"Maceió",km:"17,4 km",t:"25 min",q:"Praia de Pajuçara, Maceió - AL"},
+  {n:"Ponta Verde",sub:"Maceió",km:"19,2 km",t:"28 min",q:"Praia de Ponta Verde, Maceió - AL"},
+  {n:"Praia do Gunga",sub:"Roteiro",km:"28 km",t:"31 min",q:"Praia do Gunga, Roteiro - AL"},
+  {n:"Aeroporto de Maceió",sub:"Zumbi dos Palmares",km:"37 km",t:"43 min",q:"Aeroporto Internacional Zumbi dos Palmares"},
+  {n:"Maragogi",sub:"Litoral norte",km:"148 km",t:"2h45",q:"Maragogi - AL"}
+];
+
+/* ================= DATAS ================= */
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d,12)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const addMonths=(s,n)=>{const d=parse(s);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return ymd(d)};
+const diffDays=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const TODAY=ymd(new Date());
+const MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const DOW=["dom","seg","ter","qua","qui","sex","sáb"];
+const fmtD=s=>{const d=parse(s);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
+const fmtDl=s=>{const d=parse(s);return `${DOW[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}`};
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* Feriados nacionais + Alagoas (out/2026 – dez/2027) */
+const HOL={
+ "2026-11-02":"Finados","2026-11-15":"Proclamação da República","2026-11-20":"Consciência Negra","2026-12-25":"Natal","2026-12-31":"Réveillon",
+ "2027-01-01":"Confraternização Universal","2027-02-08":"Carnaval","2027-02-09":"Carnaval","2027-03-26":"Sexta-feira Santa","2027-04-21":"Tiradentes",
+ "2027-05-01":"Dia do Trabalho","2027-05-27":"Corpus Christi","2027-06-24":"São João","2027-06-29":"São Pedro","2027-09-07":"Independência",
+ "2027-09-16":"Emancipação de Alagoas","2027-10-12":"Nossa Senhora Aparecida","2027-11-02":"Finados","2027-11-15":"Proclamação da República",
+ "2027-11-20":"Consciência Negra","2027-12-25":"Natal","2027-12-31":"Réveillon"
+};
+const isAlta=s=>{const d=parse(s),m=d.getMonth()+1,day=d.getDate();
+  return (m===12&&day>=15)||m===1||m===7||(s>="2027-02-05"&&s<="2027-02-10")};
+const isBaixa=s=>{const m=parse(s).getMonth()+1;return [4,5,8,9].includes(m)};
+
+/* ================= DADOS DE EXEMPLO ================= */
+function seed(){
+  const t=TODAY;
+  const nextDow=(from,dow)=>{let s=from;while(parse(s).getDay()!==dow)s=addDays(s,1);return s};
+  const fri1=nextDow(addDays(t,10),5), fri2=nextDow(addDays(t,24),5);
+  S.blocks=[
+    {id:"A1",start:fri1,end:addDays(fri1,3),src:"airbnb",nome:"Hóspede Airbnb"},
+    {id:"A2",start:"2026-12-27",end:"2027-01-03",src:"airbnb",nome:"Hóspede Airbnb"},
+    {id:"D1",start:fri2,end:addDays(fri2,2),src:"direta",nome:"Mariana S. (exemplo)"},
+    {id:"M1",start:addDays(t,40),end:addDays(t,42),src:"manual",nome:"Manutenção da piscina"}
+  ];
+  S.bookings=[
+    {cod:"BH-2611-0142",nome:"Mariana S. (exemplo)",start:fri2,end:addDays(fri2,2),hosp:8,total:1950,pago:585,metodo:"PIX parcelado",status:"Pagamento parcial",canal:"direta",contrato:"Assinado"},
+    {cod:"BH-2610-0139",nome:"Rafael M. (exemplo)",start:addDays(t,-20),end:addDays(t,-17),hosp:10,total:2650,pago:2650,metodo:"PIX à vista",status:"Hospedagem concluída",canal:"direta",contrato:"Assinado"},
+    {cod:"AIR-HMX42",nome:"Hóspede Airbnb",start:fri1,end:addDays(fri1,3),hosp:6,total:null,pago:null,metodo:"Airbnb",status:"Confirmada",canal:"airbnb",contrato:"—"},
+    {cod:"AIR-KP8Z1",nome:"Hóspede Airbnb",start:"2026-12-27",end:"2027-01-03",hosp:12,total:null,pago:null,metodo:"Airbnb",status:"Confirmada",canal:"airbnb",contrato:"—"}
+  ];
+}
+seed();
+
+/* ================= REGRAS DE NEGÓCIO ================= */
+function nightType(s){
+  if(HOL[s]||HOL[addDays(s,1)]) return "feriado";
+  const w=parse(s).getDay(); return (w===5||w===6)?"fds":"util";
+}
+function campaignFor(s){return S.campaigns.find(c=>c.ativo&&s>=c.start&&s<c.end)}
+function nightPrice(s){
+  const c=S.cfg,t=nightType(s);let p=c[t];
+  if(isAlta(s)) p=p*(1+c.altaPct/100); else if(isBaixa(s)&&t!=="feriado") p=p*(1-c.baixaPct/100);
+  return Math.round(p);
+}
+function minNights(ci){return isAlta(ci)?S.cfg.minAlta:S.cfg.minNoites}
+function quote(ci,co){
+  if(!ci||!co)return null;const n=diffDays(ci,co);if(n<1)return null;
+  const nights=[];let sub=0,promo=0;
+  for(let i=0;i<n;i++){const d=addDays(ci,i),p=nightPrice(d);nights.push({d,p,t:nightType(d),alta:isAlta(d)});sub+=p;
+    const c=campaignFor(d);if(c)promo+=Math.round(p*c.pct/100);}
+  const longa=n>=S.cfg.longaNoites?Math.round((sub-promo)*S.cfg.longaPct/100):0;
+  const total=sub-promo-longa+S.cfg.limpeza;
+  return {n,nights,sub,promo,longa,limpeza:S.cfg.limpeza,total,media:Math.round(sub/n)};
+}
+function isBlocked(s){return S.blocks.some(b=>s>=b.start&&s<b.end)}
+function rangeFree(ci,co){for(let d=ci;d<co;d=addDays(d,1))if(isBlocked(d))return false;return true}
+/* PIX parcelado: quitação até 24h antes do check-in */
+function pixPlan(total,ci){
+  const c=S.cfg;const deadline=addDays(ci,-1); // 24h antes do check-in (mesmo horário, dia anterior)
+  const entrada=Math.round(total*c.entradaPct)/100;
+  let n=0;while(n<c.maxParcelas&&addMonths(TODAY,n+1)<=deadline)n++;
+  const shortWindow=n===0&&diffDays(TODAY,deadline)>=2;
+  return {deadline,entrada,maxN:n,shortWindow,possible:n>0||shortWindow};
+}
+function schedule(total,ci,n){
+  const p=pixPlan(total,ci);const resto=Math.round((total-p.entrada)*100);
+  const rows=[{n:"Entrada",venc:TODAY,v:p.entrada}];
+  if(p.maxN===0){rows.push({n:"Saldo",venc:p.deadline,v:resto/100});return rows}
+  const base=Math.floor(resto/n);
+  for(let i=1;i<=n;i++){const v=(i===n?resto-base*(n-1):base)/100;rows.push({n:`${i}/${n}`,venc:addMonths(TODAY,i),v})}
+  return rows;
+}
+function refundPct(bookingDate,ci,when=TODAY){
+  const ant=diffDays(when,ci);
+  if(diffDays(bookingDate,when)<=7&&ant>=S.cfg.cancel[0].dias) return {pct:100,motivo:"Dentro de 7 dias da contratação (direito de arrependimento)"};
+  for(const r of S.cfg.cancel) if(ant>=r.dias) return {pct:r.reemb,motivo:r.dias>0?`Cancelamento com ${ant} dias de antecedência (faixa de ${r.dias}+ dias)`:`Cancelamento com menos de ${S.cfg.cancel[1].dias} dias`};
+  return {pct:0,motivo:""};
+}
+function policyText(){const c=S.cfg.cancel;return `Reembolso de ${c[0].reemb}% para cancelamentos com ${c[0].dias} dias ou mais de antecedência do check-in; ${c[1].reemb}% entre ${c[1].dias} e ${c[0].dias-1} dias; sem reembolso com menos de ${c[1].dias} dias ou em caso de não comparecimento. Cancelamentos em até 7 dias após a contratação, feitos com ${c[0].dias} dias ou mais de antecedência, têm reembolso integral. Reagendamento sujeito à disponibilidade, uma vez, sem custo, com 15 dias ou mais de antecedência.`}
+function validCPF(v){const c=v.replace(/\D/g,"");if(c.length!==11||/^(\d)\1+$/.test(c))return false;
+  let s=0;for(let i=0;i<9;i++)s+=+c[i]*(10-i);let d=(s*10)%11%10;if(d!==+c[9])return false;
+  s=0;for(let i=0;i<10;i++)s+=+c[i]*(11-i);d=(s*10)%11%10;return d===+c[10]}
+
+/* ================= UI HELPERS ================= */
+const app=document.getElementById("app");
+const ICON={
+ warn:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 10v5M12 18h.01"/></svg>',
+ info:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
+ check:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 5 5 9-10"/></svg>'
+};
+function toast(msg){document.querySelector(".toast")?.remove();const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+function pendingNote(servico,detalhe){return `<div class="notice n-warn">${ICON.warn}<div><b>${servico} ainda não configurado.</b> ${detalhe}</div></div>`}
+async function copy(text,btn){try{await navigator.clipboard.writeText(text);toast("Copiado")}catch(e){toast("Selecione o texto e copie manualmente")}}
+const STATUS_CLASS={"Aguardando pagamento":"p-warn","Pré-reserva":"p-warn","Pagamento inicial confirmado":"p-info","Aguardando assinatura":"p-info","Confirmada":"p-ok","Pagamento parcial":"p-info","Quitada":"p-ok","Cancelada":"p-bad","Hospedagem concluída":"p-mute","Expirada":"p-bad"};
+const pill=s=>`<span class="pill ${STATUS_CLASS[s]||"p-mute"}">${esc(s)}</span>`;
+
+/* ================= ROTEAMENTO ================= */
+let route="home", adminTab="painel";
+function go(r,opts={}){route=r;if(opts.tab)adminTab=opts.tab;render();window.scrollTo({top:0,behavior:"instant"});try{history.replaceState(null,"","#"+r)}catch(e){}}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();go(g.dataset.go,{tab:g.dataset.tab})}});
+
+function render(){
+  document.querySelectorAll(".dock,.wa").forEach(x=>x.remove());clearInterval(window._tick);
+  const v={home:vHome,datas:vDatas,pagamento:vPagamento,dados:vDados,regras:vRegras,cobranca:vCobranca,contrato:vContrato,confirmacao:vConfirmacao,guest:vGuest,login:vLogin,admin:vAdmin}[route]||vHome;
+  v();
+}
+
+/* ================= PÁGINA INICIAL ================= */
+let galFilter="Todas";
+function vHome(){
+  const c=S.cfg;const cats=["Todas",...new Set(GALLERY.map(g=>g.c))];
+  const items=GALLERY.filter(g=>galFilter==="Todas"||g.c===galFilter);
+  const from=Math.min(c.util,c.fds)*(1-c.baixaPct/100);
+  const icon=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  app.innerHTML=`<div class="wrap wide">
+  <div class="hero">
+    <img src="${IMG.rede}" alt="Rede na varanda coberta, de frente para a piscina, com coqueiros ao fundo" fetchpriority="high">
+    <div class="hero-title">
+      <span class="place">${esc(c.local)}</span>
+      <h1>${esc(c.nome)}</h1>
+      <p>Piscina com cascata, área gourmet e espaço para até ${c.capacidade} pessoas, a 150 m da Prainha.</p>
+    </div>
+  </div>
+  <div class="hero-card">
+    <div class="rating"><span class="star num">★ 4,9</span><span>31 avaliações no Google e no Airbnb</span><span class="badge">Preferido dos hóspedes</span></div>
+    <div class="facts"><span>${c.capacidade} hóspedes</span><span>${c.quartos} quartos climatizados</span><span>${c.camas} camas</span><span>${c.banheiros} banheiros</span></div>
+  </div>
+  <div style="max-width:680px">
+  <div class="section">
+    <button class="btn btn-ink btn-block" data-go="datas" style="min-height:58px;font-size:1.02rem;letter-spacing:.02em">CONSULTAR DISPONIBILIDADE E VALORES</button>
+    <p class="muted small" style="text-align:center">Sem cadastro para ver preços. Você só informa seus dados se decidir reservar.</p>
+  </div>
+
+  <div class="section">
+    <h2>A casa</h2>
+    <p>Casa inteira para a família ou a turma de amigos, na Barra Nova, em Marechal Deodoro. São 4 quartos com ar-condicionado (2 deles suítes), piscina privativa com cascata, área gourmet coberta com churrasqueira e muito espaço ao ar livre. Fica perto da Prainha da Barra Nova, ao lado do Pier Zero8, com farmácia, mercadinhos, restaurantes e padaria por perto.</p>
+    <div class="amen">
+      ${[["M3 18c2-1.6 4-1.6 6 0s4 1.6 6 0 3-1.3 4-.8M3 13c2-1.6 4-1.6 6 0s4 1.6 6 0 3-1.3 4-.8M8 4v8M16 4v8M8 7h8","Piscina privativa com cascata"],
+         ["M5 21h14M7 21V9h10v12M9 9V5h6v4","Churrasqueira e área gourmet"],
+         ["M3 7h18v8H3zM7 15v3M17 15v3","Ar-condicionado split nos 4 quartos"],
+         ["M12 3v3M4 12h3M17 12h3M6 6l2 2M16 8l2-2M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0","Ventilador de teto"],
+         ["M4 10a12 12 0 0 1 16 0M7 13.5a7 7 0 0 1 10 0M10.5 17a2 2 0 0 1 3 0","Wi-Fi e TV na sala"],
+         ["M5 3h14v18H5zM5 7h14M12 14m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0","Máquina de lavar"],
+         ["M5 11h14l-1 9H6zM8 11V7a4 4 0 0 1 8 0v4","Cozinha equipada com freezer e forno"],
+         ["M4 21V7l8-4 8 4v14M9 21v-6h6v6","Estacionamento gratuito"],
+         ["M8 3v4M8 7c-3 0-4 2-4 4M8 7c3 0 4 2 4 4M6 14v1M8 15v1M10 14v1","Chuveiro externo"],
+         ["M4 8c4 8 12 8 16 0M4 8h16","Rede na varanda"]].map(([d,t])=>`<div>${icon(d)}${t}</div>`).join("")}
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Onde você vai dormir</h2>
+    <div class="rooms">
+      <div class="card"><b>Quarto 1 · suíte</b><span class="small muted">1 casal, 2 solteiro e 1 colchão extra</span></div>
+      <div class="card"><b>Quarto 2 · suíte</b><span class="small muted">1 casal e 2 solteiro</span></div>
+      <div class="card"><b>Quarto 3</b><span class="small muted">3 solteiro e 1 colchão extra</span></div>
+      <div class="card"><b>Quarto 4</b><span class="small muted">3 solteiro</span></div>
+    </div>
+    <p class="small muted">Na sala: sofá e rede. Todos os quartos têm ar-condicionado.</p>
+  </div>
+
+  <div class="section">
+    <div class="row between"><h2>Fotos</h2><span class="muted small">${GALLERY.length} fotos</span></div>
+    <div class="gal-tabs" role="toolbar" aria-label="Filtrar fotos">${cats.map(k=>`<button class="chip" aria-pressed="${k===galFilter}" data-cat="${esc(k)}">${esc(k)}</button>`).join("")}</div>
+    <div class="gal">${items.map((g,i)=>`<button class="${i===0?"big":""}" data-lb="${GALLERY.indexOf(g)}" aria-label="Ampliar: ${esc(g.t)}"><img src="${IMG[g.k]}" alt="${esc(g.t)}" loading="lazy" decoding="async"><span class="cap">${esc(g.t)}</span></button>`).join("")}</div>
+  </div>
+
+  <div class="section">
+    <h2>O que os hóspedes dizem</h2>
+    <div class="grid2">
+      <a class="card stack" href="${esc(c.google)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;gap:4px">
+        <span class="eyebrow">Google</span><span class="star num" style="font-family:var(--f-display);font-size:2rem;font-weight:800">★ 4,9</span><span class="small muted">19 avaliações</span>
+      </a>
+      <a class="card stack" href="${esc(c.airbnb)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;gap:4px">
+        <span class="eyebrow">Airbnb</span><span class="star num" style="font-family:var(--f-display);font-size:2rem;font-weight:800">★ 4,92</span><span class="small muted">12 avaliações · top 10%</span>
+      </a>
+    </div>
+    <div class="card stack">
+      <h3>O que mais aparece nas avaliações</h3>
+      <ul class="list">
+        <li><b>Praia perto:</b> dá para ir andando, e a casa fica bem posicionada para Francês, Gunga e Barra de São Miguel.</li>
+        <li><b>Anfitriões atenciosos:</b> respondem rápido e indicam restaurantes e passeios.</li>
+        <li><b>Casa igual às fotos:</b> limpa, espaçosa e com a cozinha bem equipada.</li>
+        <li><b>Área de lazer:</b> espaço aberto amplo para curtir em família, com piscina limpa.</li>
+      </ul>
+      <div class="scores">
+        ${[["5,0","Check-in"],["5,0","Comunicação"],["5,0","Custo-benefício"],["5,0","Exatidão"],["4,9","Limpeza"],["4,9","Localização"]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join("")}
+      </div>
+      <p class="small muted">Notas por critério do Airbnb. Notas consultadas em 11/10/2026.</p>
+    </div>
+    <div class="row"><a class="btn btn-ghost btn-sm" href="${esc(c.google)}" target="_blank" rel="noopener">Ler no Google</a><a class="btn btn-ghost btn-sm" href="${esc(c.airbnb)}" target="_blank" rel="noopener">Ler no Airbnb</a></div>
+  </div>
+
+  <div class="section">
+    <h2>Localização</h2>
+    <p>${esc(c.bairro)}, Marechal Deodoro, Alagoas. Bairro tranquilo, pertinho da praia.</p>
+    <div class="card near">
+      ${NEAR.map(n=>`<a href="${n.url||routeUrl(n.q)}" target="_blank" rel="noopener" aria-label="${n.url?"Ver no Google Maps":"Rota até "+esc(n.n)+" no Google Maps"}"><span><b>${esc(n.n)}</b><br><span class="small muted">${esc(n.sub)}</span></span><span class="km"><b class="num">${esc(n.km)}</b><br><span class="small muted">${esc(n.t)}</span></span><span class="go" aria-hidden="true">›</span></a>`).join("")}
+    </div>
+    <p class="small muted">Distâncias de carro pelo Google Maps, a partir da casa, medidas em 11/10/2026. Toque num destino para abrir a rota.</p>
+    <a class="btn btn-ghost btn-sm" style="align-self:flex-start" href="${esc(c.google)}" target="_blank" rel="noopener">Ver a casa no Google Maps</a>
+    <p class="small muted">O endereço completo e as instruções de acesso são enviados após a confirmação da reserva.</p>
+  </div>
+
+  <div class="section">
+    <h2>Antes de reservar</h2>
+    <div>
+      <details><summary>Regras da casa</summary><div><ul class="list">${c.regras.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div></details>
+      <details><summary>O que não está incluso</summary><div><ul class="list"><li>Itens básicos de higiene (toalhas, sabonete, papel higiênico)</li><li>Secadora de roupas (a casa tem máquina de lavar)</li><li>Água quente</li><li>Energia elétrica consumida, cobrada à parte</li></ul></div></details>
+      <details><summary>Política de cancelamento</summary><div><p>${esc(policyText())}</p></div></details>
+      <details><summary>Formas de pagamento</summary><div><ul class="list"><li>PIX à vista</li><li>PIX parcelado direto com o proprietário, sem cartão, com quitação até 24h antes do check-in</li><li>Cartão de crédito em até 12x, conforme condições do provedor de pagamento</li></ul></div></details>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Siga a Beach House</h2>
+    <div class="row">
+      <a class="btn btn-ghost btn-sm" href="${esc(c.instagram)}" target="_blank" rel="noopener">@beachhousebarra no Instagram</a>
+      <a class="btn btn-ghost btn-sm" href="${esc(c.airbnb)}" target="_blank" rel="noopener">Anúncio no Airbnb</a>
+    </div>
+    <p class="small muted">WhatsApp: <span class="num" style="user-select:all">${esc(c.whatsapp)}</span></p>
+  </div>
+  <p class="muted small" style="padding-top:36px">Área do proprietário: <button class="linkbtn" data-go="login" style="padding:2px 4px;color:var(--pool)">entrar</button></p>
+  </div></div>`;
+  dock(`<div class="price"><span class="muted small">a partir de</span><br><b class="num">${brl(Math.round(from))}</b> <span class="muted small">/ noite</span></div><button class="btn btn-sun" data-go="datas">Ver datas</button>`);
+  waBtn();
+  app.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{galFilter=b.dataset.cat;vHome()});
+  app.querySelectorAll("[data-lb]").forEach(b=>b.onclick=()=>lightbox(+b.dataset.lb));
+  app.querySelectorAll("[data-missing]").forEach(a=>a.onclick=e=>{e.preventDefault();toast(`Link do ${a.dataset.missing} ainda não cadastrado pelo proprietário`)});
+}
+function dock(html){document.querySelectorAll(".dock").forEach(x=>x.remove());const d=document.createElement("div");d.className="dock";d.innerHTML=`<div class="in">${html}</div>`;document.body.appendChild(d)}
+function waBtn(){document.querySelectorAll(".wa").forEach(x=>x.remove());const b=document.createElement("a");b.className="wa";b.setAttribute("aria-label","Falar pelo WhatsApp");
+  const n=S.cfg.whatsapp.replace(/\D/g,"");b.href=n?`https://wa.me/${n}?text=${encodeURIComponent("Olá! Vi a Beach House e gostaria de saber sobre disponibilidade.")}`:"#";
+  if(n){b.target="_blank";b.rel="noopener"}else b.onclick=e=>{e.preventDefault();toast("Número do WhatsApp ainda não cadastrado (Proprietário › Dados da casa)")};
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.5-.3Z"/></svg>';
+  document.body.appendChild(b)}
+function lightbox(i){
+  const o=document.createElement("div");o.className="overlay";o.setAttribute("role","dialog");o.setAttribute("aria-label","Foto ampliada");
+  const show=()=>{o.innerHTML=`<img src="${IMG[GALLERY[i].k]}" alt="${esc(GALLERY[i].t)}"><button class="x" aria-label="Fechar">×</button><button class="nav" style="left:12px" aria-label="Anterior">‹</button><button class="nav" style="right:12px" aria-label="Próxima">›</button>`;
+    o.querySelector(".x").onclick=close;o.querySelectorAll(".nav")[0].onclick=e=>{e.stopPropagation();i=(i+GALLERY.length-1)%GALLERY.length;show()};o.querySelectorAll(".nav")[1].onclick=e=>{e.stopPropagation();i=(i+1)%GALLERY.length;show()}};
+  const close=()=>{o.remove();document.removeEventListener("keydown",kd)};
+  const kd=e=>{if(e.key==="Escape")close();if(e.key==="ArrowRight"){i=(i+1)%GALLERY.length;show()}if(e.key==="ArrowLeft"){i=(i+GALLERY.length-1)%GALLERY.length;show()}};
+  document.addEventListener("keydown",kd);o.onclick=e=>{if(e.target===o)close()};show();document.body.appendChild(o);o.querySelector(".x").focus();
+}
+
+/* ================= FLUXO DE RESERVA ================= */
+const STEPS=["Datas","Pagamento","Seus dados","Regras","Pagar","Contrato"];
+function flow(){if(!S.flow)S.flow={ci:null,co:null,hosp:2,metodo:"pix",parc:null,dados:{},aceite:{regras:false,cancel:false,lgpd:false},month:TODAY.slice(0,7)+"-01"};return S.flow}
+function stepHead(i,back){return `<button class="back" data-go="${back}">‹ Voltar</button>
+  <div class="steps" aria-hidden="true">${STEPS.map((s,k)=>`<i class="${k<i?"done":k===i?"on":""}"></i>`).join("")}</div>
+  <div class="steplabel"><span>Etapa ${i+1} de ${STEPS.length}</span><span>${STEPS[i]}</span></div>`}
+
+function vDatas(){
+  const f=flow();const q=quote(f.ci,f.co);
+  const m=parse(f.month);const y=m.getFullYear(),mo=m.getMonth();
+  const first=new Date(y,mo,1,12).getDay(),days=new Date(y,mo+1,0).getDate();
+  const canPrev=f.month>TODAY.slice(0,7)+"-01";
+  let cells="";for(let i=0;i<first;i++)cells+="<span></span>";
+  for(let d=1;d<=days;d++){const s=`${y}-${pad(mo+1)}-${pad(d)}`;const past=s<TODAY;const blk=isBlocked(s);
+    // permitir clicar no dia de início de um bloqueio como checkout
+    const canCheckout=f.ci&&!f.co&&s>f.ci&&rangeFree(f.ci,s);
+    const dis=past||(blk&&!canCheckout);
+    const cls=["day",blk?"blocked":"",HOL[s]?"hol":"",(f.ci===s)?"start":"",(f.co===s)?"end":"",(f.ci&&f.co&&s>f.ci&&s<f.co)?"inrange":""].join(" ");
+    cells+=`<button class="${cls}" data-d="${s}" ${dis?"disabled":""} aria-label="${fmtDl(s)}${blk?", indisponível":""}${HOL[s]?", "+HOL[s]:""}">${d}${!past&&!blk?`<small>${Math.round(nightPrice(s)/10)*10>=1000?(nightPrice(s)/1000).toFixed(1).replace(".",",")+"k":nightPrice(s)}</small>`:""}</button>`}
+  const minN=f.ci?minNights(f.ci):S.cfg.minNoites;
+  let msg="";
+  if(!f.ci) msg=`<p class="muted">Toque na data de <b>entrada</b>.</p>`;
+  else if(!f.co) msg=`<p class="muted">Entrada em <b>${fmtDl(f.ci)}</b>. Agora toque na data de <b>saída</b>.</p>`;
+  else if(q.n<minN) msg=`<div class="notice n-bad">${ICON.warn}<div>O mínimo para esse período é de <b>${minN} diárias</b>. Escolha outra data de saída.</div></div>`;
+  const ok=q&&q.n>=minN&&f.hosp<=S.cfg.capacidade;
+  const hols=Object.entries(HOL).filter(([d])=>d.slice(0,7)===f.month.slice(0,7));
+  app.innerHTML=`<div class="wrap">${stepHead(0,"home")}
+  <div class="section" style="padding-top:20px">
+    <h2>Quando você quer vir?</h2>
+    <div class="card stack">
+      <div class="cal-head"><button class="cal-nav" id="prev" ${canPrev?"":"disabled"} aria-label="Mês anterior">‹</button><h3 style="text-transform:capitalize">${MES[mo]} ${y}</h3><button class="cal-nav" id="next" aria-label="Próximo mês">›</button></div>
+      <div class="cal" role="grid">${DOW.map(d=>`<span class="dow">${d}</span>`).join("")}${cells}</div>
+      <div class="legend"><span><i class="sw" style="background:repeating-linear-gradient(135deg,transparent 0 4px,var(--blk) 4px 6px);border:1px solid var(--line)"></i>Indisponível</span><span><i class="sw" style="background:var(--wood);width:7px;height:7px;border-radius:50%"></i>Feriado</span><span>Valores por noite em R$</span></div>
+      ${hols.length?`<p class="small muted">${hols.map(([d,n])=>`${parse(d).getDate()}/${pad(mo+1)} ${n}`).join(" · ")}</p>`:""}
+    </div>
+    ${msg}
+    ${f.ci?`<button class="linkbtn" id="clear" style="align-self:flex-start;color:var(--pool)">Limpar datas</button>`:""}
+  </div>
+  <div class="section">
+    <h3>Quantas pessoas?</h3>
+    <div class="card row between"><div><b>Hóspedes</b><br><span class="muted small">Adultos e crianças · máximo ${S.cfg.capacidade}</span></div>
+    <div class="stepper-num"><button id="hm" aria-label="Menos um hóspede">−</button><b class="num" aria-live="polite">${f.hosp}</b><button id="hp" aria-label="Mais um hóspede">+</button></div></div>
+  </div>
+  ${q&&f.co?`<div class="section"><h3>Seu orçamento</h3>${quoteCard(q)}</div>`:""}
+  <p class="small muted" style="padding-top:16px">Calendário sincronizado com o Airbnb · ${S.lastSync?"última atualização "+S.lastSync:"<b>sincronização ainda não configurada</b>, datas de exemplo"}</p>
+  </div>`;
+  dock(ok?`<div class="price"><span class="muted small">${q.n} diárias</span><br><b class="num">${brl(q.total)}</b></div><button class="btn btn-sun" id="cont">Continuar</button>`:`<div class="muted small">${!f.ci?"Escolha a entrada":!f.co?"Escolha a saída":"Ajuste o período"}</div><button class="btn btn-sun" disabled>Continuar</button>`);
+  document.getElementById("cont")?.addEventListener("click",()=>go("pagamento"));
+  app.querySelector("#prev")?.addEventListener("click",()=>{f.month=addMonths(f.month,-1);vDatas()});
+  app.querySelector("#next").onclick=()=>{f.month=addMonths(f.month,1);vDatas()};
+  app.querySelector("#clear")?.addEventListener("click",()=>{f.ci=f.co=null;vDatas()});
+  app.querySelector("#hm").onclick=()=>{f.hosp=Math.max(1,f.hosp-1);vDatas()};
+  app.querySelector("#hp").onclick=()=>{if(f.hosp>=S.cfg.capacidade){toast(`A capacidade máxima é de ${S.cfg.capacidade} pessoas`);return}f.hosp++;vDatas()};
+  app.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{const s=b.dataset.d;
+    if(!f.ci||f.co||s<=f.ci){if(isBlocked(s))return;f.ci=s;f.co=null}
+    else{if(!rangeFree(f.ci,s)){toast("Há datas indisponíveis nesse intervalo");return}f.co=s}
+    f.parc=null;vDatas()});
+}
+function quoteCard(q){
+  const lbl={util:"dia útil",fds:"fim de semana",feriado:"feriado"};
+  return `<div class="card quote">
+    <div class="ql"><span>${q.n} diárias · média ${brl(q.media)}</span><span>${brl(q.sub)}</span></div>
+    <details style="padding:4px 0;border:0"><summary class="small muted" style="font-weight:600">Ver valor de cada noite</summary><div class="nightlist">${q.nights.map(x=>`<span>${fmtDl(x.d)} · ${lbl[x.t]}${x.alta?" · alta temporada":""}</span><span>${brl(x.p)}</span>`).join("")}</div></details>
+    ${q.promo?`<div class="ql disc"><span>Promoção aplicada</span><span>− ${brl(q.promo)}</span></div>`:""}
+    ${q.longa?`<div class="ql disc"><span>Desconto de ${S.cfg.longaPct}% (${S.cfg.longaNoites}+ diárias)</span><span>− ${brl(q.longa)}</span></div>`:""}
+    <div class="ql"><span>Taxa de limpeza</span><span>${brl(q.limpeza)}</span></div>
+    <div class="ql total"><span>Total</span><span>${brl(q.total)}</span></div>
+    ${!q.longa&&q.n<S.cfg.longaNoites?`<p class="small muted">Com ${S.cfg.longaNoites} diárias ou mais você ganha ${S.cfg.longaPct}% de desconto.</p>`:""}
+  </div>`}
+
+function vPagamento(){
+  const f=flow();const q=quote(f.ci,f.co);if(!q){go("datas");return}
+  const p=pixPlan(q.total,f.ci);
+  if(f.metodo==="parcelado"&&!p.possible)f.metodo="pix";
+  if(f.parc===null)f.parc=p.maxN||1;
+  const sch=f.metodo==="parcelado"?schedule(q.total,f.ci,f.parc):null;
+  app.innerHTML=`<div class="wrap">${stepHead(1,"datas")}
+  <div class="section" style="padding-top:20px">
+    <h2>Como prefere pagar?</h2>
+    <p class="muted">${fmtD(f.ci)} a ${fmtD(f.co)} · ${q.n} diárias · ${f.hosp} hóspedes · <b class="num" style="color:var(--ink)">${brl(q.total)}</b></p>
+    <label class="opt"><input type="radio" name="m" value="pix" ${f.metodo==="pix"?"checked":""}><div><div class="t">PIX à vista</div><div class="muted small">Pague ${brl(q.total)} agora e a reserva fica quitada.</div></div></label>
+    <label class="opt ${p.possible?"":"disabled"}"><input type="radio" name="m" value="parcelado" ${f.metodo==="parcelado"?"checked":""} ${p.possible?"":"disabled"}><div style="min-width:0;flex:1"><div class="t">PARCELAR MINHA HOSPEDAGEM VIA PIX <span class="tag">Sem cartão</span></div>
+      <div class="muted small">${p.possible?`Entrada de ${S.cfg.entradaPct}% (${brl(p.entrada)}) para confirmar e o restante ${p.maxN?`em até ${p.maxN}x mensais`:"em uma parcela"}. Tudo quitado até ${fmtD(p.deadline)}, 24h antes do check-in.`:`Indisponível para essa data: o check-in está próximo demais para parcelar. Prazo final de quitação seria ${fmtD(p.deadline)}.`}</div>
+      ${f.metodo==="parcelado"?`<div class="stack" style="margin-top:12px">
+        ${p.maxN>1?`<div class="field"><label for="parc">Número de parcelas após a entrada</label><select id="parc">${Array.from({length:p.maxN},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===f.parc?"selected":""}>${n}x de ${brl((q.total-p.entrada)/n)}</option>`).join("")}</select></div>`:""}
+        <table class="sched"><thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>${sch.map(r=>`<tr><td>${r.n}</td><td>${r.venc===TODAY?"hoje":fmtD(r.venc)}</td><td>${brl(r.v)}</td></tr>`).join("")}</tbody></table>
+        <p class="small muted">Você recebe lembretes antes de cada vencimento e pode antecipar parcelas quando quiser.</p></div>`:""}
+    </div></label>
+    <label class="opt"><input type="radio" name="m" value="cartao" ${f.metodo==="cartao"?"checked":""}><div><div class="t">Cartão de crédito</div><div class="muted small">Em até 12x no ambiente seguro do provedor de pagamento. Juros e taxas do parcelamento conforme o provedor.</div></div></label>
+  </div></div>`;
+  dock(`<div class="price"><span class="muted small">${f.metodo==="parcelado"?"Entrada hoje":"Total"}</span><br><b class="num">${brl(f.metodo==="parcelado"?p.entrada:q.total)}</b></div><button class="btn btn-sun" data-go="dados">Continuar</button>`);
+  app.querySelectorAll("[name=m]").forEach(r=>r.onchange=()=>{f.metodo=r.value;vPagamento()});
+  app.querySelector("#parc")?.addEventListener("change",e=>{f.parc=+e.target.value;vPagamento()});
+}
+
+const FIELDS=[
+  ["nome","Nome completo","text","name",true],["cpf","CPF","text","off",true],["nasc","Data de nascimento","date","bday",true],
+  ["whats","WhatsApp","tel","tel",true],["email","E-mail","email","email",true],
+  ["cep","CEP","text","postal-code",false],["end","Endereço","text","street-address",true],["cidade","Cidade","text","address-level2",true],["uf","Estado","text","address-level1",true]
+];
+function vDados(){
+  const f=flow();if(!f.co){go("datas");return}const d=f.dados;
+  const fld=([k,l,t,ac,req])=>`<div class="field" id="f-${k}"><label for="in-${k}">${l}${req?"":" <span class='muted'>(opcional)</span>"}</label><input id="in-${k}" name="${k}" type="${t}" autocomplete="${ac}" ${k==="cpf"?'inputmode="numeric" maxlength="14" placeholder="000.000.000-00"':""}${k==="whats"?' inputmode="tel" placeholder="(82) 90000-0000"':""}${k==="uf"?' maxlength="2" placeholder="AL" style="text-transform:uppercase"':""} value="${esc(d[k]||"")}"><span class="err" hidden></span></div>`;
+  app.innerHTML=`<div class="wrap">${stepHead(2,"pagamento")}
+  <form class="section" id="form" novalidate style="padding-top:20px">
+    <h2>Seus dados</h2>
+    <p class="muted">Usados no contrato e para enviar a confirmação. Você é o hóspede responsável pela reserva.</p>
+    ${fld(FIELDS[0])}
+    <div class="grid2 stack-sm">${fld(FIELDS[1])}${fld(FIELDS[2])}</div>
+    <div class="grid2 stack-sm">${fld(FIELDS[3])}${fld(FIELDS[4])}</div>
+    <h3 style="padding-top:10px">Endereço</h3>
+    ${fld(FIELDS[6])}
+    <div class="grid2">${fld(FIELDS[7])}${fld(FIELDS[8])}</div>
+    <button type="button" class="linkbtn" id="fill" style="align-self:flex-start;color:var(--muted);font-size:.82rem">Preencher com dados de teste</button>
+  </form></div>`;
+  dock(`<span class="muted small">${f.hosp} hóspedes</span><button class="btn btn-sun" id="cont">Continuar</button>`);
+  const cpf=app.querySelector("#in-cpf");cpf.oninput=()=>{let v=cpf.value.replace(/\D/g,"").slice(0,11);v=v.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");cpf.value=v};
+  const wa=app.querySelector("#in-whats");wa.oninput=()=>{let v=wa.value.replace(/\D/g,"").slice(0,11);if(v.length>6)v=`(${v.slice(0,2)}) ${v.slice(2,v.length-4)}-${v.slice(-4)}`;else if(v.length>2)v=`(${v.slice(0,2)}) ${v.slice(2)}`;wa.value=v};
+  app.querySelector("#fill").onclick=()=>{Object.assign(d,{nome:"Ana Paula Teste",cpf:"529.982.247-25",nasc:"1990-05-14",whats:"(82) 99999-0000",email:"ana.teste@exemplo.com",end:"Rua das Palmeiras, 100",cidade:"Maceió",uf:"AL"});vDados()};
+  document.getElementById("cont").onclick=()=>{
+    let first=null;FIELDS.forEach(([k,l,t,ac,req])=>{const box=app.querySelector("#f-"+k);if(!box)return;const v=app.querySelector("#in-"+k).value.trim();d[k]=v;let err="";
+      if(req&&!v)err="Preencha este campo.";
+      else if(k==="cpf"&&!validCPF(v))err="CPF inválido. Confira os números.";
+      else if(k==="email"&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v))err="Digite um e-mail válido, como nome@email.com.";
+      else if(k==="whats"&&v.replace(/\D/g,"").length<10)err="Informe o DDD e o número.";
+      else if(k==="nasc"&&v&&diffDays(v,TODAY)<18*365.25)err="O responsável pela reserva precisa ter 18 anos ou mais.";
+      const e=box.querySelector(".err");e.textContent=err;e.hidden=!err;box.classList.toggle("invalid",!!err);if(err&&!first)first=box});
+    if(first){first.querySelector("input").focus();toast("Corrija os campos destacados");return}
+    go("regras")};
+}
+
+function vRegras(){
+  const f=flow();if(!f.dados.nome){go("dados");return}const a=f.aceite;
+  app.innerHTML=`<div class="wrap">${stepHead(3,"dados")}
+  <div class="section" style="padding-top:20px">
+    <h2>Regras e cancelamento</h2>
+    <div class="card"><h3>Regras da casa</h3><ul class="list" style="margin-top:10px">${S.cfg.regras.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>
+    <div class="card"><h3>Política de cancelamento</h3><p style="margin-top:8px">${esc(policyText())}</p></div>
+    <label class="check"><input type="checkbox" id="a1" ${a.regras?"checked":""}><span>Li e aceito as <b>regras da casa</b>. Elas farão parte do contrato.</span></label>
+    <label class="check"><input type="checkbox" id="a2" ${a.cancel?"checked":""}><span>Li e aceito a <b>política de cancelamento</b>.</span></label>
+    <label class="check"><input type="checkbox" id="a3" ${a.lgpd?"checked":""}><span>Autorizo o uso dos meus dados para esta reserva e o contato pelo WhatsApp, conforme a política de privacidade (LGPD).</span></label>
+  </div></div>`;
+  const okAll=()=>a.regras&&a.cancel&&a.lgpd;
+  dock(`<span class="muted small" id="acc">${okAll()?"Tudo certo":"Marque as 3 opções"}</span><button class="btn btn-sun" id="cont" ${okAll()?"":"disabled"}>Revisar e pagar</button>`);
+  const upd=()=>{a.regras=app.querySelector("#a1").checked;a.cancel=app.querySelector("#a2").checked;a.lgpd=app.querySelector("#a3").checked;document.getElementById("cont").disabled=!okAll();document.getElementById("acc").textContent=okAll()?"Tudo certo":"Marque as 3 opções"};
+  app.querySelectorAll("input").forEach(i=>i.onchange=upd);
+  document.getElementById("cont").onclick=()=>{
+    if(!rangeFree(f.ci,f.co)){toast("Essas datas acabaram de ser reservadas. Escolha outro período.");go("datas");return}
+    const q=quote(f.ci,f.co);
+    f.cod="BH-"+TODAY.slice(2,4)+TODAY.slice(5,7)+"-"+String(Math.floor(Math.random()*9000+1000));
+    f.criada=TODAY;f.holdEnd=Date.now()+S.cfg.holdMin*60000;f.acceptedAt=new Date().toLocaleString("pt-BR");
+    f.status="Aguardando pagamento";f.total=q.total;
+    S.blocks.push({id:f.cod,start:f.ci,end:f.co,src:"direta",nome:f.dados.nome,hold:true});
+    S.bookings.unshift({cod:f.cod,nome:f.dados.nome,start:f.ci,end:f.co,hosp:f.hosp,total:q.total,pago:0,metodo:{pix:"PIX à vista",parcelado:"PIX parcelado",cartao:"Cartão"}[f.metodo],status:"Aguardando pagamento",canal:"direta",contrato:"Pendente",flow:f});
+    go("cobranca")};
+}
+
+function protoAdvance(label,to){return `<div class="protobar"><div><b>Modo protótipo.</b> Nenhuma cobrança foi gerada e nenhum valor foi recebido. Use o botão abaixo apenas para ver a próxima tela do fluxo.</div><button class="btn btn-ghost btn-sm" data-go="${to}">${label}</button></div>`}
+function vCobranca(){
+  const f=flow();if(!f.cod){go("datas");return}const q=quote(f.ci,f.co);const p=pixPlan(q.total,f.ci);
+  const valor=f.metodo==="parcelado"?p.entrada:q.total;
+  app.innerHTML=`<div class="wrap">${stepHead(4,"regras")}
+  <div class="section" style="padding-top:20px">
+    <div class="row between"><h2>Pagamento</h2>${pill(f.status)}</div>
+    <div class="card stack" style="text-align:center">
+      <span class="eyebrow">Datas seguradas para você por</span>
+      <span class="timer" id="timer" aria-live="off">--:--</span>
+      <span class="small muted">Reserva ${esc(f.cod)} · se o pagamento não for identificado nesse prazo, as datas são liberadas.</span>
+    </div>
+    ${f.metodo==="cartao"?`
+      <div class="card stack"><div class="ql total" style="border:0;margin:0;padding:0"><span>Total</span><span>${brl(q.total)}</span></div>
+      <p class="muted small">Você será levado ao checkout do provedor para escolher as parcelas. Os dados do cartão não passam pela Beach House.</p>
+      <button class="btn btn-pool btn-block" disabled>Pagar com cartão</button></div>
+      ${pendingNote("Mercado Pago (checkout de cartão)","O link de pagamento será gerado automaticamente depois que as credenciais forem cadastradas em Proprietário › Integrações.")}`
+    :`
+      <div class="card stack">
+        <div class="ql total" style="border:0;margin:0;padding:0"><span>${f.metodo==="parcelado"?"Entrada (PIX)":"PIX à vista"}</span><span>${brl(valor)}</span></div>
+        <div class="qrbox">O QR Code PIX desta cobrança aparece aqui quando o provedor de pagamento estiver conectado.</div>
+        <div class="copyrow"><input readonly value="Código PIX Copia e Cola indisponível" aria-label="Código PIX Copia e Cola"><button class="btn btn-ghost btn-sm" disabled>Copiar</button></div>
+        <p class="small muted">A confirmação é automática: assim que o banco avisar o pagamento, esta tela atualiza sozinha.</p>
+      </div>
+      ${pendingNote("Provedor PIX","Cobranças PIX dinâmicas e a baixa automática dependem do Mercado Pago ou PagBank em Proprietário › Integrações.")}
+      ${f.metodo==="parcelado"?`<div class="card"><h3>Próximas parcelas</h3><table class="sched" style="margin-top:8px"><tbody>${schedule(q.total,f.ci,f.parc).slice(1).map(r=>`<tr><td>${r.n}</td><td>${fmtD(r.venc)}</td><td>${brl(r.v)}</td></tr>`).join("")}</tbody></table></div>`:""}`}
+    ${protoAdvance("Ver tela seguinte: contrato","contrato")}
+  </div></div>`;
+  const t=document.getElementById("timer");
+  const tick=()=>{const ms=f.holdEnd-Date.now();if(ms<=0){t.textContent="00:00";clearInterval(window._tick);expire(f);return}t.textContent=`${pad(Math.floor(ms/60000))}:${pad(Math.floor(ms/1000)%60)}`};
+  tick();window._tick=setInterval(tick,1000);
+}
+function expire(f){S.blocks=S.blocks.filter(b=>b.id!==f.cod);const b=S.bookings.find(x=>x.cod===f.cod);if(b)b.status="Expirada";f.status="Expirada";toast("Prazo encerrado. As datas foram liberadas.")}
+
+function contractText(f){
+  const q=quote(f.ci,f.co);const d=f.dados;const c=S.cfg;
+  const met={pix:"PIX à vista",parcelado:"PIX parcelado",cartao:"cartão de crédito, via provedor de pagamento"}[f.metodo];
+  const cron=f.metodo==="parcelado"?"Cronograma: "+schedule(q.total,f.ci,f.parc).map(r=>`${r.n} em ${fmtD(r.venc)}: ${brl(r.v)}`).join("; ")+".":"";
+  const map={codigo:f.cod,proprietario:c.proprietario||"[NOME DO PROPRIETÁRIO]",cpf_proprietario:c.cpfProp||"[CPF]",hospede:d.nome,cpf:d.cpf,nascimento:d.nasc?fmtD(d.nasc):"",endereco:d.end,cidade:d.cidade,uf:(d.uf||"").toUpperCase(),telefone:d.whats,email:d.email,
+    imovel:c.nome,local:c.endereco||c.local,checkin:fmtD(f.ci),checkout:fmtD(f.co),hora_checkin:c.checkin,hora_checkout:c.checkout,noites:q.n,hospedes:f.hosp,total:brl(q.total),forma_pagamento:met,cronograma:cron,politica:policyText(),
+    regras:c.regras.map((r,i)=>`${String.fromCharCode(97+i)}) ${r}`).join("\n")};
+  return c.contrato.replace(/\{\{(\w+)\}\}/g,(_,k)=>map[k]??`{{${k}}}`);
+}
+function contractHTML(f){const t=esc(contractText(f)).split("\n\n");
+  return `<h3>${t[0]}</h3>`+t.slice(1).map(p=>`<p style="margin:0 0 10px">${p.replace(/\n/g,"<br>")}</p>`).join("")+
+  `<h4>Assinaturas</h4><p>Hóspede: ${esc(f.dados.nome)} · aceite eletrônico das regras e da política registrado em ${esc(f.acceptedAt||"")}.</p>`}
+function vContrato(){
+  const f=flow();if(!f.cod){go("datas");return}
+  app.innerHTML=`<div class="wrap">${stepHead(5,"cobranca")}
+  <div class="section" style="padding-top:20px">
+    <h2>Seu contrato</h2>
+    <p class="muted">Gerado com seus dados, as datas, o valor e as regras aceitas. Leia e assine.</p>
+    <div class="doc" tabindex="0" aria-label="Texto do contrato">${contractHTML(f)}</div>
+    <button class="btn btn-ink btn-block" disabled>Assinar com GOV.BR</button>
+    <button class="btn btn-ghost btn-block" disabled>Assinar por plataforma de assinatura eletrônica</button>
+    ${pendingNote("Assinatura eletrônica","A assinatura GOV.BR depende de credenciamento junto ao governo; a alternativa usa uma plataforma brasileira de assinatura (ZapSign, Clicksign ou D4Sign). O contrato em PDF é gerado no servidor na fase de implantação.")}
+    ${protoAdvance("Ver tela seguinte: confirmação","confirmacao")}
+  </div></div>`;
+}
+function vConfirmacao(){
+  const f=flow();if(!f.cod){go("datas");return}const q=quote(f.ci,f.co);
+  const steps=[["Pré-reserva criada","Datas seguradas e aceite das regras registrado.","ok"],
+    ["Pagamento",f.metodo==="parcelado"?"Entrada via PIX":"Pagamento integral","now"],
+    ["Contrato assinado","Cópia enviada para você e para o proprietário.",""],
+    ["Reserva confirmada","Você recebe a confirmação pelo WhatsApp e e-mail.",""],
+    ...(f.metodo==="parcelado"?[["Parcelas quitadas",`Até ${fmtD(pixPlan(q.total,f.ci).deadline)}`,""]]:[]),
+    ["Instruções de check-in","Endereço, acesso e regras, alguns dias antes da chegada.",""]];
+  app.innerHTML=`<div class="wrap"><div class="section">
+    <span class="eyebrow">Reserva ${esc(f.cod)}</span>
+    <h2>Acompanhe sua reserva</h2>
+    <div class="notice n-warn">${ICON.warn}<div>No protótipo, pagamento e assinatura não aconteceram de verdade. Com as integrações ativas, cada etapa abaixo avança sozinha quando o banco ou a plataforma de assinatura confirmar.</div></div>
+    <div class="card"><ol class="timeline">${steps.map(([t,d,s],i)=>`<li><span class="dot ${s}">${s==="ok"?"✓":i+1}</span><div><b>${t}</b><br><span class="muted small">${d}</span></div></li>`).join("")}</ol></div>
+    <div class="card stack"><div class="ql"><span>Entrada</span><b>${fmtDl(f.ci)}, ${S.cfg.checkin}</b></div><div class="ql"><span>Saída</span><b>${fmtDl(f.co)}, ${S.cfg.checkout}</b></div><div class="ql"><span>Hóspedes</span><b>${f.hosp}</b></div><div class="ql total"><span>Total</span><span>${brl(q.total)}</span></div></div>
+    <button class="btn btn-sun btn-block" data-go="guest">Ir para minha reserva</button>
+    <button class="btn btn-ghost btn-block" data-go="home">Voltar ao início</button>
+  </div></div>`;
+}
+
+/* ================= ÁREA DO HÓSPEDE ================= */
+function vGuest(){
+  const f=S.flow&&S.flow.cod?S.flow:null;
+  if(!f){
+    app.innerHTML=`<div class="wrap"><div class="section"><h2>Minha reserva</h2>
+      <p class="muted">Use o link seguro que enviamos pelo WhatsApp ou e-mail. Ou informe o código da reserva e o CPF do responsável.</p>
+      <div class="field"><label for="g1">Código da reserva</label><input id="g1" placeholder="BH-0000-0000"></div>
+      <div class="field"><label for="g2">CPF do responsável</label><input id="g2" inputmode="numeric" placeholder="000.000.000-00"></div>
+      <button class="btn btn-ink btn-block" id="gl">Acessar</button>
+      <div class="notice n-info">${ICON.info}<div>No protótipo, faça uma reserva primeiro para ver esta área preenchida com os seus dados.</div></div>
+      <button class="btn btn-sun btn-block" data-go="datas">Fazer uma reserva de teste</button>
+    </div></div>`;
+    app.querySelector("#gl").onclick=()=>toast("Código não encontrado. Confira o link recebido ou fale com o proprietário.");return;
+  }
+  const q=quote(f.ci,f.co);const sch=f.metodo==="parcelado"?schedule(q.total,f.ci,f.parc):[{n:"Única",venc:TODAY,v:q.total}];
+  const r=refundPct(f.criada,f.ci);
+  app.innerHTML=`<div class="wrap"><div class="section">
+    <span class="eyebrow">Olá, ${esc(f.dados.nome.split(" ")[0])}</span>
+    <div class="row between"><h2>${fmtD(f.ci)} a ${fmtD(f.co)}</h2>${pill(f.status)}</div>
+    <p class="muted">${esc(f.cod)} · ${q.n} diárias · ${f.hosp} hóspedes · total ${brl(q.total)}</p>
+    <div class="card stack"><div class="row between"><h3>Pagamentos</h3><span class="small muted">Pago ${brl(0)} de ${brl(q.total)}</span></div>
+      <div class="bar"><i style="width:0%"></i></div>
+      <table class="sched"><thead><tr><th>Parcela</th><th>Vencimento</th><th>Valor</th></tr></thead><tbody>${sch.map(x=>`<tr><td>${x.n}</td><td>${fmtD(x.venc)}</td><td>${brl(x.v)} <span class="pill p-warn" style="margin-left:6px">Pendente</span></td></tr>`).join("")}</tbody></table>
+      <div class="row"><button class="btn btn-ink btn-sm" data-pend="PIX">Gerar PIX</button><button class="btn btn-ghost btn-sm" data-pend="PIX">Antecipar parcelas</button></div>
+    </div>
+    <div class="card stack"><h3>Contrato</h3><p class="small muted">Aguardando assinatura.</p><button class="btn btn-ghost btn-sm" id="vc" style="align-self:flex-start">Ver contrato</button></div>
+    <div class="card stack"><h3>Check-in</h3><p class="small">Entrada a partir das ${S.cfg.checkin}, saída até as ${S.cfg.checkout}. O endereço e as instruções de acesso chegam pelo WhatsApp depois da quitação.</p></div>
+    <details class="card" style="border:1px solid var(--line)"><summary>Regras da casa</summary><div><ul class="list">${S.cfg.regras.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></details>
+    <div class="card stack"><h3>Cancelar ou reagendar</h3>
+      <p class="small">Se cancelar hoje: reembolso de <b>${r.pct}%</b> do valor pago. <span class="muted">${esc(r.motivo)}.</span></p>
+      <div class="row"><button class="btn btn-ghost btn-sm" id="cx">Solicitar cancelamento</button><button class="btn btn-ghost btn-sm" id="rg">Pedir reagendamento</button></div>
+      <div id="cxc" hidden class="notice n-bad"><div class="stack" style="gap:10px"><span>Confirmar o pedido de cancelamento da reserva ${esc(f.cod)}? O proprietário recebe a solicitação e o reembolso é calculado sobre o valor efetivamente pago.</span><div class="row"><button class="btn btn-ink btn-sm" id="cxy">Confirmar pedido</button><button class="btn btn-ghost btn-sm" id="cxn">Manter reserva</button></div></div></div>
+    </div>
+  </div></div>`;
+  waBtn();
+  app.querySelectorAll("[data-pend]").forEach(b=>b.onclick=()=>toast("Cobrança PIX disponível depois de conectar o provedor de pagamento"));
+  app.querySelector("#vc").onclick=()=>{const o=document.createElement("div");o.className="sheet-bg";o.innerHTML=`<div class="sheet" role="dialog" aria-label="Contrato"><div class="row between"><h3>Contrato</h3><button class="btn btn-ghost btn-sm" id="cl">Fechar</button></div><div class="doc" style="max-height:none">${contractHTML(f)}</div></div>`;o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);o.querySelector("#cl").onclick=()=>o.remove()};
+  app.querySelector("#cx").onclick=()=>app.querySelector("#cxc").hidden=false;
+  app.querySelector("#cxn").onclick=()=>app.querySelector("#cxc").hidden=true;
+  app.querySelector("#cxy").onclick=()=>{f.status="Cancelada";const b=S.bookings.find(x=>x.cod===f.cod);if(b)b.status="Cancelada";S.blocks=S.blocks.filter(b=>b.id!==f.cod);toast("Pedido de cancelamento registrado. Datas liberadas.");vGuest()};
+  app.querySelector("#rg").onclick=()=>toast("Pedido de reagendamento enviado ao proprietário");
+}
+
+/* ================= ADMIN ================= */
+function vLogin(){
+  app.innerHTML=`<div class="wrap"><div class="section" style="max-width:420px;margin:0 auto">
+    <span class="eyebrow">Área do proprietário</span><h2>Entrar</h2>
+    <form class="stack" id="lf" novalidate>
+      <div class="field"><label for="lu">E-mail</label><input id="lu" type="email" autocomplete="username"></div>
+      <div class="field"><label for="lp">Senha</label><input id="lp" type="password" autocomplete="current-password"></div>
+      <button class="btn btn-ink btn-block">Entrar</button>
+    </form>
+    <div class="notice n-info">${ICON.info}<div>Protótipo: qualquer valor entra. Na implantação, o acesso usa login com senha forte e verificação em duas etapas.</div></div>
+  </div></div>`;
+  app.querySelector("#lf").onsubmit=e=>{e.preventDefault();S.admin=true;go("admin",{tab:"painel"})};
+}
+const TABS=[["painel","Painel"],["calendario","Calendário"],["reservas","Reservas"],["financeiro","Financeiro"],["tarifas","Tarifas"],["regras","Regras e contrato"],["marketing","Marketing"],["mensagens","Mensagens"],["integracoes","Integrações"],["casa","Dados da casa"]];
+function vAdmin(){
+  if(!S.admin){go("login");return}
+  app.innerHTML=`<div class="wrap wide"><div class="section" style="padding-top:16px;gap:6px"><span class="eyebrow">Área do proprietário</span><h2>${esc(S.cfg.nome)}</h2></div>
+  <div class="atabs" role="tablist">${TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===adminTab}" data-tab-k="${k}">${l}</button>`).join("")}</div>
+  <div id="ap" class="stack-lg" style="padding-top:20px"></div></div>`;
+  app.querySelectorAll("[data-tab-k]").forEach(b=>b.onclick=()=>{adminTab=b.dataset.tabK;vAdmin()});
+  app.querySelector('[aria-selected="true"]').scrollIntoView({inline:"center",block:"nearest"});
+  ({painel:aPainel,calendario:aCal,reservas:aReservas,financeiro:aFin,tarifas:aTarifas,regras:aRegras,marketing:aMkt,mensagens:aMsg,integracoes:aInteg,casa:aCasa})[adminTab](app.querySelector("#ap"));
+}
+const exNote=`<div class="notice n-warn">${ICON.warn}<div>Os números abaixo vêm das <b>reservas de exemplo</b> do protótipo e das reservas de teste que você fizer agora.</div></div>`;
+function occupancy(days=30){let occ=0;for(let i=0;i<days;i++)if(S.blocks.some(b=>b.src!=="manual"&&addDays(TODAY,i)>=b.start&&addDays(TODAY,i)<b.end))occ++;return Math.round(occ/days*100)}
+function aPainel(el){
+  const B=S.bookings;const dir=B.filter(b=>b.canal==="direta");
+  const rec=dir.reduce((s,b)=>s+(b.pago||0),0),aRec=dir.filter(b=>b.status!=="Cancelada"&&b.status!=="Expirada").reduce((s,b)=>s+((b.total||0)-(b.pago||0)),0);
+  const up=B.filter(b=>b.start>=TODAY&&!["Cancelada","Expirada"].includes(b.status)).sort((a,b)=>a.start<b.start?-1:1).slice(0,4);
+  const opp=opportunities().slice(0,1);
+  el.innerHTML=`${exNote}
+  <div class="kpis">
+    ${[["Reservas ativas",B.filter(b=>!["Cancelada","Expirada","Hospedagem concluída"].includes(b.status)).length],["Ocupação 30 dias",occupancy()+"%"],["Recebido (diretas)",brl(rec)],["A receber",brl(aRec)],
+       ["Diretas / Airbnb",`${dir.length} / ${B.filter(b=>b.canal==="airbnb").length}`],["Pendentes de pagamento",B.filter(b=>b.status==="Aguardando pagamento").length],["Contratos pendentes",B.filter(b=>b.contrato==="Pendente").length],["Promoções ativas",S.campaigns.filter(c=>c.ativo).length]]
+       .map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("")}
+  </div>
+  <div class="notice n-bad">${ICON.warn}<div><b>Sincronização com o Airbnb não configurada.</b> As datas do Airbnb no calendário são de exemplo. <button class="linkbtn" data-go="admin" data-tab="integracoes" style="color:var(--pool);padding:0">Configurar</button></div></div>
+  <div class="stack"><h3>Próximos check-ins</h3>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Entrada</th><th>Saída</th><th>Hóspede</th><th>Canal</th><th>Status</th></tr></thead><tbody>${up.map(b=>`<tr><td>${fmtD(b.start)}</td><td>${fmtD(b.end)}</td><td>${esc(b.nome)}</td><td>${srcTag(b.canal)}</td><td>${pill(b.status)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Nenhum check-in agendado.</td></tr>`}</tbody></table></div></div>
+  ${opp.length?`<div class="card sug stack"><span class="eyebrow">Oportunidade</span><p>${esc(opp[0].msg)}</p><button class="btn btn-sun btn-sm" style="align-self:flex-start" data-go="admin" data-tab="marketing">Ver sugestão</button></div>`:""}`;
+}
+const srcTag=s=>`<span class="src ${s==="airbnb"?"src-air":s==="direta"?"src-dir":"src-blk"}">${s==="airbnb"?"Airbnb":s==="direta"?"Direta":"Bloqueio"}</span>`;
+let aMonth=TODAY.slice(0,7)+"-01";
+function aCal(el){
+  const m=parse(aMonth),y=m.getFullYear(),mo=m.getMonth(),first=new Date(y,mo,1,12).getDay(),days=new Date(y,mo+1,0).getDate();
+  let cells="";for(let i=0;i<first;i++)cells+="<span></span>";
+  for(let d=1;d<=days;d++){const s=`${y}-${pad(mo+1)}-${pad(d)}`;const b=S.blocks.find(x=>s>=x.start&&s<x.end);
+    cells+=`<button class="day ${b?(b.src==="airbnb"?"air":b.src==="direta"?"dir":"man"):""} ${HOL[s]?"hol":""}" data-ad="${s}" ${s<TODAY?"disabled":""} title="${b?esc(b.nome):"Livre"}">${d}<small>${b?"":nightPrice(s)}</small></button>`}
+  const list=S.blocks.filter(b=>b.end>aMonth&&b.start<addMonths(aMonth,1)).sort((a,b)=>a.start<b.start?-1:1);
+  el.innerHTML=`<div class="card stack acal" style="max-width:560px">
+    <div class="cal-head"><button class="cal-nav" id="ap1" aria-label="Mês anterior">‹</button><h3 style="text-transform:capitalize">${MES[mo]} ${y}</h3><button class="cal-nav" id="an1" aria-label="Próximo mês">›</button></div>
+    <div class="cal">${DOW.map(d=>`<span class="dow">${d}</span>`).join("")}${cells}</div>
+    <div class="legend"><span><i class="sw" style="background:#FFE4E6"></i>Airbnb</span><span><i class="sw" style="background:var(--sun)"></i>Direta</span><span><i class="sw" style="background:var(--blk)"></i>Bloqueio manual</span></div>
+    <p class="small muted">Toque num dia livre para bloquear; toque num bloqueio manual para liberar.</p>
+  </div>
+  <div class="row"><button class="btn btn-ghost btn-sm" id="sync">Atualizar agora do Airbnb</button><span class="small muted">Última sincronização: ${S.lastSync||"nunca"}</span></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Período</th><th>Origem</th><th>Descrição</th></tr></thead><tbody>${list.map(b=>`<tr><td>${fmtD(b.start)} → ${fmtD(b.end)}</td><td>${srcTag(b.src)}</td><td>${esc(b.nome)}${b.hold?" · pré-reserva":""}</td></tr>`).join("")||`<tr><td colspan="3" class="muted">Nada neste mês.</td></tr>`}</tbody></table></div>`;
+  el.querySelector("#ap1").onclick=()=>{aMonth=addMonths(aMonth,-1);aCal(el)};el.querySelector("#an1").onclick=()=>{aMonth=addMonths(aMonth,1);aCal(el)};
+  el.querySelector("#sync").onclick=()=>toast("Não foi possível sincronizar: o link iCal do Airbnb ainda não foi cadastrado");
+  el.querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>{const s=b.dataset.ad;const blk=S.blocks.find(x=>s>=x.start&&s<x.end);
+    if(!blk){S.blocks.push({id:"M"+Date.now(),start:s,end:addDays(s,1),src:"manual",nome:"Bloqueio manual"});toast(`${fmtD(s)} bloqueado`)}
+    else if(blk.src==="manual"){if(blk.end===addDays(blk.start,1))S.blocks=S.blocks.filter(x=>x!==blk);else{const i=S.blocks.indexOf(blk);S.blocks.splice(i,1,{...blk,end:s},{...blk,id:blk.id+"b",start:addDays(s,1)});S.blocks=S.blocks.filter(x=>x.start<x.end)}toast(`${fmtD(s)} liberado`)}
+    else toast(blk.src==="airbnb"?"Reserva do Airbnb: altere pelo Airbnb":"Reserva direta: gerencie em Reservas");aCal(el)});
+}
+function aReservas(el){
+  el.innerHTML=`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Código</th><th>Hóspede</th><th>Período</th><th>Canal</th><th>Pagamento</th><th>Total</th><th>Contrato</th><th>Status</th></tr></thead><tbody>
+  ${S.bookings.map(b=>`<tr><td>${esc(b.cod)}</td><td>${esc(b.nome)}</td><td>${fmtD(b.start)} → ${fmtD(b.end)}</td><td>${srcTag(b.canal)}</td><td>${esc(b.metodo)}</td><td>${b.total!=null?brl(b.total):"—"}</td><td>${esc(b.contrato)}</td><td>${pill(b.status)}</td></tr>`).join("")}
+  </tbody></table></div>
+  <p class="small muted">Os valores de reservas do Airbnb não chegam pelo iCal, apenas as datas.</p>`;
+}
+function aFin(el){
+  const rows=[];S.bookings.filter(b=>b.canal==="direta"&&b.total).forEach(b=>{
+    if(b.flow&&b.flow.metodo==="parcelado")schedule(b.total,b.start,b.flow.parc).forEach(r=>rows.push({...r,cod:b.cod,nome:b.nome,st:"Pendente"}));
+    else if(b.cod==="BH-2611-0142"){const s=[{n:"Entrada",venc:addDays(TODAY,-12),v:585,st:"Recebida"},{n:"1/2",venc:addMonths(addDays(TODAY,-12),1),v:682.5,st:"Pendente"},{n:"2/2",venc:addMonths(addDays(TODAY,-12),2),v:682.5,st:"Pendente"}];s.forEach(r=>rows.push({...r,cod:b.cod,nome:b.nome}))}
+    else rows.push({n:"Única",venc:b.start<TODAY?addDays(b.start,-20):TODAY,v:b.total,st:b.pago>=b.total?"Recebida":"Pendente",cod:b.cod,nome:b.nome})});
+  rows.sort((a,b)=>a.venc<b.venc?-1:1);
+  const rec=rows.filter(r=>r.st==="Recebida").reduce((s,r)=>s+r.v,0),pen=rows.filter(r=>r.st!=="Recebida").reduce((s,r)=>s+r.v,0);
+  el.innerHTML=`${exNote}<div class="kpis"><div class="kpi"><div class="l">Recebido</div><div class="v">${brl(rec)}</div></div><div class="kpi"><div class="l">A receber</div><div class="v">${brl(pen)}</div></div><div class="kpi"><div class="l">Parcelas vencidas</div><div class="v">${rows.filter(r=>r.st!=="Recebida"&&r.venc<TODAY).length}</div></div><div class="kpi"><div class="l">Taxas de provedores</div><div class="v">${brl(0)}</div></div></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Vencimento</th><th>Reserva</th><th>Hóspede</th><th>Parcela</th><th>Valor</th><th>Situação</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${fmtD(r.venc)}</td><td>${esc(r.cod)}</td><td>${esc(r.nome)}</td><td>${r.n}</td><td>${brl(r.v)}</td><td><span class="pill ${r.st==="Recebida"?"p-ok":r.venc<TODAY?"p-bad":"p-warn"}">${r.st==="Recebida"?"Recebida":r.venc<TODAY?"Vencida":"Pendente"}</span></td></tr>`).join("")}</tbody></table></div>
+  <div class="row"><button class="btn btn-ghost btn-sm" data-x>Exportar Excel</button><button class="btn btn-ghost btn-sm" data-x>Exportar PDF</button><button class="btn btn-ghost btn-sm" data-x>Registrar reembolso</button></div>`;
+  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>toast("Exportação e reembolsos chegam com o servidor, na implantação"));
+}
+function numField(k,label,suf=""){return `<div class="field"><label for="c-${k}">${label}</label><input id="c-${k}" data-cfg="${k}" type="number" inputmode="decimal" value="${S.cfg[k]}"${suf?` aria-describedby="s-${k}"`:""}>${suf?`<span class="small muted" id="s-${k}">${suf}</span>`:""}</div>`}
+function aTarifas(el){
+  el.innerHTML=`<p class="muted">As alterações valem na hora para o orçamento do site. Faça uma simulação em <button class="linkbtn" data-go="datas" style="color:var(--pool);padding:0">Consultar disponibilidade</button>.</p>
+  <div class="card stack"><h3>Diárias</h3><div class="grid2">${numField("util","Dia útil (R$)")}${numField("fds","Sexta e sábado (R$)")}${numField("feriado","Feriado e véspera (R$)")}${numField("limpeza","Taxa de limpeza (R$)")}</div></div>
+  <div class="card stack"><h3>Temporadas</h3><div class="grid2">${numField("altaPct","Alta temporada (+%)","15/dez a 31/jan, julho e Carnaval")}${numField("baixaPct","Baixa temporada (−%)","abril, maio, agosto e setembro")}${numField("minNoites","Mínimo de diárias")}${numField("minAlta","Mínimo na alta temporada")}</div></div>
+  <div class="card stack"><h3>Descontos e pagamento</h3><div class="grid2">${numField("longaNoites","Estadia longa a partir de (diárias)")}${numField("longaPct","Desconto estadia longa (%)")}${numField("entradaPct","Entrada no PIX parcelado (%)")}${numField("maxParcelas","Máximo de parcelas PIX")}${numField("holdMin","Tempo da pré-reserva (min)")}${numField("maxDescontoAuto","Desconto máximo em promoções (%)")}</div></div>
+  <div class="card stack"><h3>Prévia: próximas 14 noites</h3><div class="nightlist" id="prev" style="color:var(--ink)"></div></div>`;
+  const prev=()=>{el.querySelector("#prev").innerHTML=Array.from({length:14},(_,i)=>addDays(TODAY,i)).map(d=>`<span>${fmtDl(d)}${HOL[d]?" · "+HOL[d]:""}</span><span>${brl(nightPrice(d))}</span>`).join("")};prev();
+  el.querySelectorAll("[data-cfg]").forEach(i=>i.oninput=()=>{const v=parseFloat(i.value);if(!isNaN(v)&&v>=0){S.cfg[i.dataset.cfg]=v;prev()}});
+}
+function aRegras(el){
+  el.innerHTML=`<div class="card stack"><h3>Regras da casa</h3><div class="field"><label for="rr">Uma regra por linha</label><textarea id="rr" rows="9">${esc(S.cfg.regras.join("\n"))}</textarea></div>
+  <div class="grid2"><div class="field"><label for="hci">Horário de check-in</label><input id="hci" type="time" value="${S.cfg.checkin}"></div><div class="field"><label for="hco">Horário de check-out</label><input id="hco" type="time" value="${S.cfg.checkout}"></div></div></div>
+  <div class="card stack"><h3>Política de cancelamento</h3>
+    <div class="grid2">${S.cfg.cancel.slice(0,2).map((c,i)=>`<div class="field"><label for="cd${i}">A partir de (dias antes)</label><input id="cd${i}" type="number" value="${c.dias}"></div><div class="field"><label for="cr${i}">Reembolso (%)</label><input id="cr${i}" type="number" value="${c.reemb}"></div>`).join("")}</div>
+    <p class="small muted" id="pt">${esc(policyText())}</p>
+    <div class="notice n-info">${ICON.info}<div>Modelo inicial. Revise com um advogado antes de publicar, inclusive o direito de arrependimento do Código de Defesa do Consumidor.</div></div></div>
+  <div class="card stack"><h3>Modelo do contrato</h3><p class="small muted">Campos entre chaves são preenchidos automaticamente: {{hospede}}, {{cpf}}, {{checkin}}, {{total}}, {{cronograma}}, {{regras}} e outros.</p><div class="field"><label for="ct">Texto do contrato</label><textarea id="ct" rows="16" style="font-family:Georgia,serif;font-size:.9rem">${esc(S.cfg.contrato)}</textarea></div></div>
+  <button class="btn btn-ink" id="sv" style="align-self:flex-start">Salvar alterações</button>`;
+  el.querySelector("#sv").onclick=()=>{S.cfg.regras=el.querySelector("#rr").value.split("\n").map(s=>s.trim()).filter(Boolean);S.cfg.checkin=el.querySelector("#hci").value;S.cfg.checkout=el.querySelector("#hco").value;
+    [0,1].forEach(i=>{S.cfg.cancel[i].dias=+el.querySelector("#cd"+i).value;S.cfg.cancel[i].reemb=+el.querySelector("#cr"+i).value});S.cfg.contrato=el.querySelector("#ct").value;el.querySelector("#pt").textContent=policyText();toast("Alterações salvas neste protótipo")};
+}
+function opportunities(){
+  const out=[];let d=TODAY;
+  for(let i=0;i<70&&out.length<4;i++,d=addDays(d,1)){
+    if(parse(d).getDay()===5&&d>addDays(TODAY,2)&&rangeFree(d,addDays(d,2))&&!S.campaigns.some(c=>c.start===d))
+      out.push({start:d,end:addDays(d,2),tipo:"Fim de semana livre",pct:10,msg:`Identificamos o fim de semana de ${fmtD(d)} a ${fmtD(addDays(d,2))} disponível. Deseja criar uma promoção com 10% de desconto e publicar no Instagram?`});
+  }
+  Object.entries(HOL).filter(([h])=>h>TODAY&&h<addDays(TODAY,150)).forEach(([h,n])=>{const s=addDays(h,-1);if(rangeFree(s,addDays(h,1))&&!S.campaigns.some(c=>c.start===s))out.push({start:s,end:addDays(h,1),tipo:"Feriado sem ocupação",pct:0,msg:`O feriado de ${n} (${fmtD(h)}) ainda está livre. Sugestão: pacote de 2 diárias com publicação 3 semanas antes.`})});
+  return out.slice(0,5);
+}
+function caption(o){return `Bate aquele calor e a piscina chama 🌴 ${o.tipo==="Feriado sem ocupação"?"Feriado chegando e":"Fim de semana de"} ${fmtD(o.start)} a ${fmtD(o.end)} ainda livre na ${S.cfg.nome}: ${S.cfg.quartos} quartos, piscina e área gourmet com churrasqueira para até ${S.cfg.capacidade} pessoas.${o.pct?` ${o.pct}% OFF reservando pelo link da bio.`:" Reserve pelo link da bio."}\n#casadepraia #alagoas #feriadoemfamilia #aluguelportemporada`}
+function aMkt(el){
+  const op=opportunities();
+  el.innerHTML=`<div class="stack"><h3>Datas para preencher</h3>
+  ${op.map((o,i)=>`<div class="card sug stack"><div class="row between"><span class="eyebrow">${o.tipo}</span><span class="small muted">${fmtD(o.start)} → ${fmtD(o.end)}</span></div><p>${esc(o.msg)}</p>
+    <div class="grid2"><div class="field"><label for="pp${i}">Desconto (%)</label><input id="pp${i}" type="number" value="${o.pct}" max="${S.cfg.maxDescontoAuto}"></div><div></div></div>
+    <div class="row"><button class="btn btn-sun btn-sm" data-ap="${i}">Aprovar promoção</button><button class="btn btn-ghost btn-sm" data-rj="${i}">Dispensar</button></div></div>`).join("")||`<p class="muted">Nenhuma data vaga nos próximos meses.</p>`}</div>
+  <div class="stack"><h3>Promoções ativas</h3>${S.campaigns.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Período</th><th>Desconto</th><th>Origem</th></tr></thead><tbody>${S.campaigns.map(c=>`<tr><td>${fmtD(c.start)} → ${fmtD(c.end)}</td><td>${c.pct}%</td><td>${esc(c.tipo)}</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted small">Nenhuma. Ao aprovar uma sugestão, o desconto passa a valer no orçamento do site.</p>`}</div>
+  <div class="card stack"><span class="eyebrow">Desempenho no Instagram</span><p>O reel de 04/12/2024 é o conteúdo com mais alcance do perfil: <b>27,7 mil visualizações</b>, cerca de 4 vezes o segundo colocado (6,6 mil). Os demais reels ficam entre 1,8 mil e 5 mil.</p><p class="small muted">Contagens públicas lidas em 11/10/2026. Curtidas, alcance e salvamentos detalhados exigem acesso às estatísticas da conta.</p></div>
+  <div class="stack"><h3>Publicações do Instagram · 3 por semana</h3>
+  ${S.posts.length?S.posts.map(p=>`<div class="card stack"><div class="row between"><span class="eyebrow">${p.dia}</span><span class="pill p-warn">Aguardando sua aprovação</span></div><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><img src="${IMG[p.img]}" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:8px;flex:none"><p class="small" style="white-space:pre-line;min-width:0">${esc(p.txt)}</p></div><div class="row"><button class="btn btn-ink btn-sm" data-pub>Aprovar e agendar</button><button class="btn btn-ghost btn-sm" data-pub>Editar</button></div></div>`).join(""):`<p class="muted small">Aprove uma promoção para gerar o rascunho do post.</p>`}
+  ${pendingNote("Instagram","Publicação automática requer conta profissional ligada a uma Página do Facebook e acesso à API do Instagram. Os textos são rascunhos; a geração por IA entra na Fase 3.")}</div>`;
+  el.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{const o=op[+b.dataset.ap];let pct=+el.querySelector("#pp"+b.dataset.ap).value||0;
+    if(pct>S.cfg.maxDescontoAuto){toast(`O limite autorizado é ${S.cfg.maxDescontoAuto}%. Ajuste em Tarifas.`);return}
+    S.campaigns.push({...o,pct,ativo:true});const dias=["Terça","Quinta","Sábado"];
+    S.posts.push({dia:dias[S.posts.length%3]+" · 18h",img:["noite","rede","gourmet","prainha"][S.posts.length%4],txt:caption({...o,pct})});toast("Promoção aprovada e post em rascunho");aMkt(el)});
+  el.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>{const o=op[+b.dataset.rj];S.campaigns.push({...o,ativo:false,pct:0,tipo:"Dispensada"});S.campaigns=S.campaigns.filter(c=>c.ativo);b.closest(".card").remove()});
+  el.querySelectorAll("[data-pub]").forEach(b=>b.onclick=()=>toast("Agendamento disponível depois de conectar o Instagram"));
+}
+function aMsg(el){
+  const msgs=[["Confirmação de pré-reserva","Na criação da reserva"],["Link de pagamento / PIX","Na criação da reserva"],["Pagamento confirmado","A cada pagamento identificado"],["Lembrete de parcela","3 dias antes e no vencimento"],["Parcela em atraso","1 dia após o vencimento"],["Contrato para assinatura","Após o pagamento inicial"],["Contrato assinado (cópia)","Após a assinatura"],["Reserva quitada","Na quitação"],["Instruções de check-in e localização","3 dias antes da entrada"],["Lembrete de check-out","Na véspera da saída, 19h"],["Agradecimento e avaliação","1 dia após a saída"]];
+  el.innerHTML=`${pendingNote("WhatsApp Business Platform","Envios automáticos exigem número verificado na Meta e modelos de mensagem aprovados. Até lá, cada mensagem fica disponível como link de compartilhamento para você enviar manualmente.")}
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mensagem</th><th>Quando</th><th>Envio</th></tr></thead><tbody>${msgs.map(([m,q])=>`<tr><td>${m}</td><td>${q}</td><td><span class="pill p-mute">Manual</span></td></tr>`).join("")}</tbody></table></div>
+  <div class="card stack"><h3>Exemplo: instruções de check-in</h3><div class="field"><label for="mt">Texto (editável)</label><textarea id="mt">Olá, {{nome}}! Sua estadia na ${esc(S.cfg.nome)} começa em {{checkin}}, a partir das ${S.cfg.checkin}. Endereço: {{endereco}}. As regras da casa estão no seu contrato. Boa viagem!</textarea></div></div>`;
+}
+function aInteg(el){
+  const I=[["Airbnb · calendário","Fase 1","Link iCal de exportação do anúncio (Airbnb › Calendário › Disponibilidade › Conectar calendários). O sistema importa as datas periodicamente e publica um link iCal próprio para o Airbnb ler as reservas diretas. Antes de confirmar qualquer reserva direta, a disponibilidade é checada de novo."],
+    ["Mercado Pago · PIX e cartão","Fase 1","Conta Mercado Pago, credenciais de teste e de produção (Access Token) e URL de notificação (webhook) para baixa automática."],
+    ["PagBank (PagSeguro)","Opcional","Token da conta PagBank como provedor alternativo ou de contingência."],
+    ["Nubank","A verificar","Depende de API comercial disponível para a conta PJ; se não houver, recebimentos seguem por Mercado Pago ou PagBank."],
+    ["Assinatura eletrônica","Fase 2","GOV.BR exige credenciamento como sistema integrador. Alternativa imediata: ZapSign, Clicksign ou D4Sign (chave de API e webhook)."],
+    ["WhatsApp Business Platform","Fase 3","Conta Meta Business verificada, número dedicado, modelos de mensagem aprovados e token permanente."],
+    ["Instagram","Fase 3","Conta profissional vinculada a Página do Facebook e permissão de publicação via API."],
+    ["Avaliações do Google","Fase 3","Exibir os depoimentos do Google com nome do autor, nota e atribuição exige a API oficial do Google (Places). Precisa de uma chave de API e do ID do perfil da casa; a API devolve até 5 avaliações por consulta."],
+    ["E-mail transacional","Fase 1","Domínio próprio (ex.: reservas@beachhouse…) e serviço de envio para confirmações e links seguros."]];
+  el.innerHTML=`<div class="integ">${I.map(([n,f,d])=>`<div class="card"><div class="row between"><h3>${n}</h3><span class="pill p-mute">Não configurado</span></div><span class="eyebrow">${f}</span><p class="small">${d}</p></div>`).join("")}</div>
+  <div class="card stack"><h3>Estrutura do sistema</h3>
+    <p class="small">Aplicação web única (PWA) com servidor próprio. Este protótipo cobre as telas; o servidor entra na implantação.</p>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Módulo</th><th>Tabelas principais</th></tr></thead><tbody>
+      <tr><td>Imóvel e tarifas</td><td>property, rate_rule, season, holiday, min_stay</td></tr>
+      <tr><td>Calendário</td><td>calendar_block (origem: airbnb, direta, manual), ical_feed, sync_log</td></tr>
+      <tr><td>Reservas</td><td>booking, booking_status_history, hold (pré-reserva com expiração)</td></tr>
+      <tr><td>Hóspedes</td><td>guest, companion, consent (LGPD)</td></tr>
+      <tr><td>Financeiro</td><td>charge (PIX/cartão), installment, payment, refund, provider_fee, webhook_event</td></tr>
+      <tr><td>Contratos</td><td>contract_template, contract (PDF, hash), signature_evidence</td></tr>
+      <tr><td>Políticas</td><td>house_rule, cancellation_policy, cancellation_request</td></tr>
+      <tr><td>Comunicação</td><td>message_template, message_log (whatsapp, e-mail)</td></tr>
+      <tr><td>Marketing</td><td>campaign, social_post, opportunity</td></tr>
+      <tr><td>Administração</td><td>admin_user, audit_log</td></tr>
+    </tbody></table></div></div>`;
+}
+function aCasa(el){
+  const t=(k,l,ph="")=>`<div class="field"><label for="h-${k}">${l}</label><input id="h-${k}" data-h="${k}" value="${esc(S.cfg[k])}" placeholder="${ph}"></div>`;
+  el.innerHTML=`<div class="notice n-info">${ICON.info}<div>Capacidade, quartos, camas, banheiros, regras e links foram importados do anúncio do Airbnb em 11/10/2026. Confira e ajuste se algo mudou.</div></div>
+  <div class="card stack"><div class="grid2">${t("nome","Nome")}${t("local","Região exibida","Ex.: Praia do Francês, Marechal Deodoro/AL")}</div>${t("endereco","Endereço completo (enviado após a confirmação)")}
+  <div class="grid2">${numField("quartos","Quartos")}${numField("suites","Suítes")}${numField("banheiros","Banheiros")}${numField("capacidade","Capacidade máxima")}${numField("camas","Camas")}</div></div>
+  <div class="card stack"><h3>Contato e links</h3>${t("whatsapp","WhatsApp do proprietário","(82) 9 0000-0000")}${t("instagram","Link do Instagram","https://instagram.com/…")}${t("airbnb","Link do anúncio no Airbnb","https://airbnb.com.br/rooms/…")}</div>
+  <div class="card stack"><h3>Dados do locador para o contrato</h3><div class="grid2">${t("proprietario","Nome completo")}${t("cpfProp","CPF")}</div></div>`;
+  el.querySelectorAll("[data-h]").forEach(i=>i.oninput=()=>S.cfg[i.dataset.h]=i.value);
+  el.querySelectorAll("[data-cfg]").forEach(i=>i.oninput=()=>{const v=parseInt(i.value);if(v>0)S.cfg[i.dataset.cfg]=v});
+}
+
+/* ================= MAPA DE TELAS ================= */
+document.getElementById("mapBtn").onclick=()=>{
+  const g=[["Hóspede",[["home","Página inicial"],["datas","1 · Datas e orçamento"],["pagamento","2 · Forma de pagamento"],["dados","3 · Seus dados"],["regras","4 · Regras e cancelamento"],["cobranca","5 · Pagamento"],["contrato","6 · Contrato e assinatura"],["confirmacao","Confirmação"],["guest","Área do hóspede"]]],
+    ["Proprietário",TABS.map(([k,l])=>["admin:"+k,l])]];
+  const o=document.createElement("div");o.className="sheet-bg";
+  o.innerHTML=`<div class="sheet" role="dialog" aria-label="Mapa de telas"><div class="row between"><h3>Mapa de telas</h3><button class="btn btn-ghost btn-sm" id="cl">Fechar</button></div>
+  <p class="small muted">As telas do fluxo usam os dados que você preencher. Para pular etapas, uma reserva de teste é criada automaticamente.</p>
+  ${g.map(([t,it])=>`<div class="grp"><span class="eyebrow" style="padding:6px 2px">${t}</span>${it.map(([k,l])=>`<button data-m="${k}">${l}<span aria-hidden="true">›</span></button>`).join("")}</div>`).join("")}</div>`;
+  o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);o.querySelector("#cl").onclick=()=>o.remove();
+  o.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{o.remove();const k=b.dataset.m;
+    if(k.startsWith("admin:")){S.admin=true;go("admin",{tab:k.slice(6)});return}
+    if(["pagamento","dados","regras","cobranca","contrato","confirmacao"].includes(k))demoFlow(k);
+    go(k)});
+};
+function demoFlow(k){const f=flow();
+  if(!f.ci||!f.co){let d=addDays(TODAY,45);while(!rangeFree(d,addDays(d,3)))d=addDays(d,1);f.ci=d;f.co=addDays(d,3);f.hosp=8}
+  if(["regras","cobranca","contrato","confirmacao"].includes(k)&&!f.dados.nome)Object.assign(f.dados,{nome:"Ana Paula Teste",cpf:"529.982.247-25",nasc:"1990-05-14",whats:"(82) 99999-0000",email:"ana.teste@exemplo.com",end:"Rua das Palmeiras, 100",cidade:"Maceió",uf:"AL"});
+  if(["cobranca","contrato","confirmacao"].includes(k)&&!f.cod){f.aceite={regras:true,cancel:true,lgpd:true};const q=quote(f.ci,f.co);
+    f.cod="BH-"+TODAY.slice(2,4)+TODAY.slice(5,7)+"-0001";f.criada=TODAY;f.holdEnd=Date.now()+S.cfg.holdMin*60000;f.acceptedAt=new Date().toLocaleString("pt-BR");f.status="Aguardando pagamento";f.parc=f.parc||1;
+    S.blocks.push({id:f.cod,start:f.ci,end:f.co,src:"direta",nome:f.dados.nome,hold:true});
+    S.bookings.unshift({cod:f.cod,nome:f.dados.nome,start:f.ci,end:f.co,hosp:f.hosp,total:q.total,pago:0,metodo:"PIX à vista",status:"Aguardando pagamento",canal:"direta",contrato:"Pendente",flow:f})}
+}
+
+/* início */
+const h=(location.hash||"").slice(1);
+if(h&&["home","datas","guest","login"].includes(h))route=h;
+render();
+</script>
+
+</body></html>

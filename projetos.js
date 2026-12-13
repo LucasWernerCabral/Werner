@@ -28,6 +28,15 @@ window.PAINEL = {
         { titulo: 'Sítio do Vale – materiais', descricao: 'Lista de materiais da cabana em concreto armado.', link: 'https://claude.ai/artifact/Q6bqhPk6wzwhUuVvjBtHdN', icone: 'planilha' },
         { titulo: '4 pontos comerciais', descricao: 'Planta das lojas no terreno de 11 × 23 m.', link: 'https://claude.ai/artifact/MGsYz1bGYx73Pmo4cH6sNc', icone: 'casa' }
       ]
+    },
+    {
+      nome: 'Beach House',
+      descricao: 'Casa de temporada na Barra Nova e a plataforma de reservas diretas',
+      cor: '#d99a00',
+      itens: [
+        { titulo: 'Beach House – reservas', descricao: 'Protótipo navegável: página da casa, reserva em 6 etapas, PIX parcelado, contrato, área do hóspede e painel do proprietário.', link: 'beach-house/', icone: 'casa', destaque: true },
+        { titulo: 'Beach House – versão no Claude', descricao: 'A mesma página publicada no Claude, onde as alterações são feitas.', link: 'https://claude.ai/artifact/UhyQ4kkjC4EZZaaRC5UKuv', icone: 'link' }
+      ]
     }
   ]
 };

@@ -9,6 +9,7 @@ Painel pessoal com os meus projetos. O primeiro assunto é **Construções**, co
 | `index.html` | A página do painel |
 | `projetos.js` | A lista de assuntos e projetos do painel (é aqui que se adiciona coisa nova) |
 | `risco/` | O app Criar plantas, de desenho de plantas |
+| `beach-house/` | Protótipo da plataforma de reservas da Beach House (página da casa, reserva e painel do proprietário), com as fotos em `beach-house/img/` |
 | `icons/` | Ícones da tela de início do iPad |
 | `manifest.webmanifest`, `sw.js` | Deixam o painel instalável e funcionando sem internet |
 
