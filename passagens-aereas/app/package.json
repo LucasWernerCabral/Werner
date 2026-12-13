@@ -1,0 +1,30 @@
+{
+  "name": "passagens-aereas-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Passagens Aéreas Inteligente – app web (Fase 1: estrutura inicial)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "previa": "tsc --noEmit && vite build --mode previa",
+    "previa:privada": "tsc --noEmit && vite build --mode privada",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "jsdom": "^26.1.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^3.2.7"
+  }
+}
