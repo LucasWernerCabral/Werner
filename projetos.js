@@ -1,0 +1,31 @@
+/*
+  LISTA DO PAINEL
+  Para adicionar um projeto, copie um bloco { ... } dentro de "itens" e troque os textos.
+  Para adicionar um assunto novo, copie um bloco inteiro de assunto (nome, descricao, cor, itens).
+
+  link:   pasta deste site (ex.: 'risco/') ou link do Claude (https://claude.ai/artifact/...).
+          Links do Claude abrem só quando você está conectado na sua conta.
+  icone:  casa, lapis, cubo, folha, planilha, documento, grafico, dinheiro, saude, bola, prato, pasta, link
+  destaque: true deixa o cartão maior (use no principal de cada assunto).
+
+  ATENÇÃO: este site é público. Não coloque aqui dados pessoais, salários, documentos ou senhas.
+*/
+window.PAINEL = {
+  nome: 'Lucas',
+  assuntos: [
+    {
+      nome: 'Construções',
+      descricao: 'Plantas, casa, sítio e pontos comerciais',
+      cor: '#2456e6',
+      itens: [
+        { titulo: 'Risco – plantas', descricao: 'Desenhe plantas com a caneta no iPad ou com o mouse: 3D ao vivo, validação de normas, Adequar e planta baixa técnica.', link: 'risco/', icone: 'lapis', destaque: true },
+        { titulo: 'Risco no Claude', descricao: 'A mesma ferramenta, com leitura de planta por IA e projetos sincronizados entre iPad e computador.', link: 'https://claude.ai/artifact/SNVvT5g1gaGwiHjkHEaYvo', icone: 'lapis' },
+        { titulo: 'Casa em 3D', descricao: 'Maquete 3D da casa.', link: 'https://claude.ai/artifact/FKPM1jvsZEoyRqN2B8V3Sa', icone: 'cubo' },
+        { titulo: 'Parecer técnico da casa', descricao: 'Análise do projeto feito no Sweet Home 3D.', link: 'https://claude.ai/artifact/92Q17DXvdn4fYJqqovtWQd', icone: 'documento' },
+        { titulo: 'Sítio do Vale – plantas', descricao: 'Cabana e lago no vale de eucaliptos.', link: 'https://claude.ai/artifact/ErZ5zwv9R2t7kKtGL2MXDU', icone: 'folha' },
+        { titulo: 'Sítio do Vale – materiais', descricao: 'Lista de materiais da cabana em concreto armado.', link: 'https://claude.ai/artifact/Q6bqhPk6wzwhUuVvjBtHdN', icone: 'planilha' },
+        { titulo: '4 pontos comerciais', descricao: 'Planta das lojas no terreno de 11 × 23 m.', link: 'https://claude.ai/artifact/MGsYz1bGYx73Pmo4cH6sNc', icone: 'casa' }
+      ]
+    }
+  ]
+};

@@ -1,0 +1,26 @@
+/* Guarda o painel e os apps para abrir sem internet. Troque VERSAO quando quiser forçar a atualização. */
+const VERSAO = 'painel-2026-12-13b';
+const ESSENCIAIS = ['./', 'index.html', 'projetos.js', 'manifest.webmanifest', 'risco/', 'risco/manifest.webmanifest',
+  'icons/painel-64.png', 'icons/painel-180.png', 'icons/painel-192.png', 'icons/risco-64.png', 'icons/risco-180.png', 'icons/risco-192.png'];
+const EXTERNOS = /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ESSENCIAIS)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  const proprio = u.origin === self.location.origin, externo = EXTERNOS.test(u.hostname);
+  if (!proprio && !externo) return;
+  const guardar = res => { if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(VERSAO).then(c => c.put(r, cp)); } return res; };
+  if (proprio && (r.mode === 'navigate' || /(\.html|\.js|\.webmanifest|\/)$/.test(u.pathname))) {
+    /* páginas e listas: internet primeiro, para pegar a versão nova; sem internet, a guardada */
+    e.respondWith(fetch(r).then(guardar).catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('./'))));
+    return;
+  }
+  /* bibliotecas, fontes e ícones: a guardada primeiro */
+  e.respondWith(caches.match(r).then(m => m || fetch(r).then(guardar)));
+});

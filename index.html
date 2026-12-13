@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meu painel</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#151a22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/painel-64.png">
+<link rel="apple-touch-icon" href="icons/painel-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Painel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Painel pessoal: menu lateral escuro com os assuntos, área clara com números, acesso rápido e projetos */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f1f0ec,#0d1015);--card:light-dark(#ffffff,#171c24);--ink:light-dark(#16191e,#e8ecf1);--muted:light-dark(#5f6872,#96a1ad);
+  --line:light-dark(#e1ddd5,#262e39);--soft:light-dark(#ebe8e1,#1e252f);--side:#141920;--side2:#1d242e;--sidetx:#c9d1da;--sidemu:#7f8b98;
+  --accent:#2456e6;--orange:#ff5a1f;--r:16px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+a{color:inherit}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100%}
+/* menu lateral */
+.side{background:var(--side);color:var(--sidetx);display:flex;flex-direction:column;gap:4px;padding:calc(18px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto}
+.mark{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:#fff;padding:2px 8px 18px;letter-spacing:-.01em}
+.mark svg{width:30px;height:30px;flex:none}
+.nav{display:flex;align-items:center;gap:11px;width:100%;border:0;background:transparent;border-radius:11px;padding:10px 10px;text-align:left;cursor:pointer;color:var(--sidetx);font-weight:600;font-size:15px;text-decoration:none;min-height:44px}
+.nav:hover{background:var(--side2)}
+.nav.on{background:#243045;color:#fff}
+.nav svg{width:20px;height:20px;flex:none;opacity:.9}
+.nav .dot{width:11px;height:11px;border-radius:4px;flex:none;margin:0 4px}
+.nav .n{margin-left:auto;font-size:12.5px;color:var(--sidemu);background:var(--side2);border-radius:999px;padding:1px 8px;font-weight:700}
+.nav.on .n{background:#33405a;color:#dfe6ef}
+.sideh{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sidemu);padding:16px 10px 6px}
+.sidesp{flex:1}
+.sidefoot{border-top:1px solid #262f3b;padding-top:10px;margin-top:10px;display:flex;flex-direction:column;gap:2px}
+/* área principal */
+.main{min-width:0;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:14px;padding:calc(18px + env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) 14px 28px;position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.bar h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sp{flex:1}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:44px;width:min(340px,40vw)}
+.search svg{width:18px;height:18px;color:var(--muted);flex:none}
+.search input{border:0;background:transparent;outline:none;width:100%;font-size:15px;min-height:42px}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.content{padding:6px max(28px,env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) 28px;max-width:1280px;width:100%}
+.hello{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:6px 0 20px}
+.hello h2{margin:0;font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.hello p{margin:6px 0 0;color:var(--muted);font-size:16px}
+.date{color:var(--muted);font-size:14.5px;font-weight:600}
+/* números */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 26px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.kpi b{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:13.5px;font-weight:600}
+/* seções */
+.sec{margin:0 0 28px}
+.sech{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+.sech h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.01em}
+.sech span{color:var(--muted);font-size:14px}
+.sech .more{margin-left:auto;border:0;background:transparent;color:var(--accent);font-weight:700;font-size:14px;cursor:pointer;padding:6px 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+/* cartões de projeto */
+.tile{position:relative;display:flex;flex-direction:column;gap:9px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-decoration:none;min-height:148px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgb(0 0 0/.07);border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.tile:focus-visible,.acard:focus-visible,.nav:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);flex:none}
+.ic svg{width:23px;height:23px}
+.tile b{font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.01em}
+.tile p{margin:0;color:var(--muted);font-size:14px;line-height:1.45;flex:1}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.go{color:var(--c);display:flex;align-items:center;gap:4px}
+.go svg{width:15px;height:15px}
+.tag{border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--soft)}
+.tile.big{grid-column:span 2;background:var(--c);border-color:var(--c);color:#fff;min-height:176px}
+.tile.big .ic{background:rgb(255 255 255/.17);color:#fff;width:52px;height:52px}
+.tile.big b{font-size:23px}
+.tile.big p{color:rgb(255 255 255/.86);font-size:15px;max-width:48ch}
+.tile.big .foot,.tile.big .go{color:#fff}
+.tile.big .tag{background:rgb(255 255 255/.15);border-color:rgb(255 255 255/.3)}
+.tile .where{font-size:12px;font-weight:700;color:var(--c);text-transform:uppercase;letter-spacing:.05em}
+.tile.big .where{color:rgb(255 255 255/.8)}
+/* recentes */
+.recent{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ritem{display:flex;align-items:center;gap:12px;padding:11px 14px;text-decoration:none;border-top:1px solid var(--line);min-height:56px}
+.ritem:first-child{border-top:0}
+.ritem:hover{background:var(--soft)}
+.ritem .ic{width:36px;height:36px;border-radius:10px}
+.ritem .ic svg{width:19px;height:19px}
+.ritem b{font-size:15px;font-weight:700;display:block}
+.ritem small{color:var(--muted);font-size:13px}
+.ritem .when{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
+.emptyr{padding:18px 16px;color:var(--muted);font-size:14.5px}
+/* cartões de assunto */
+.acard{text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;text-align:left;cursor:pointer;border-top:5px solid var(--c);min-height:170px}
+.acard:hover{box-shadow:0 10px 24px rgb(0 0 0/.07)}
+.acard .t{display:flex;align-items:center;gap:10px}
+.acard .t b{font-size:18px;font-weight:800}
+.acard .t .n{margin-left:auto;color:var(--muted);font-size:13px;font-weight:700}
+.acard p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}
+.acard ul{list-style:none;margin:2px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+.acard li{display:flex;align-items:center;gap:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.acard li i{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
+.acard .see{margin-top:auto;color:var(--c);font-weight:700;font-size:14px;display:flex;align-items:center;gap:4px}
+.acard .see svg{width:15px;height:15px}
+.add{border:1.5px dashed var(--line);background:transparent;border-top:1.5px dashed var(--line);justify-content:center;color:var(--ink)}
+.add .ic{background:var(--soft);color:var(--muted)}
+/* cabeçalho de um assunto */
+.ahero{background:var(--c);color:#fff;border-radius:20px;padding:22px 24px;margin:0 0 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ahero .ic{background:rgb(255 255 255/.17);color:#fff;width:54px;height:54px}
+.ahero h2{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em}
+.ahero p{margin:4px 0 0;color:rgb(255 255 255/.85);font-size:15.5px}
+.ahero .stats{margin-left:auto;display:flex;gap:18px}
+.ahero .stats div{text-align:right}
+.ahero .stats b{display:block;font-size:26px;font-weight:800;line-height:1}
+.ahero .stats span{font-size:12.5px;color:rgb(255 255 255/.8);font-weight:600}
+.note{color:var(--muted);font-size:13.5px;line-height:1.5;border-top:1px solid var(--line);padding-top:14px;margin-top:8px}
+.nores{color:var(--muted);font-size:15.5px;padding:10px 2px}
+/* janelas */
+dialog{border:none;border-radius:18px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--card);color:var(--ink);box-shadow:0 24px 60px rgb(0 0 0/.35)}
+dialog::backdrop{background:rgb(10 14 18/.55)}
+.dlg{padding:22px 22px 18px}
+.dlg h3{margin:0 0 8px;font-size:21px;font-weight:800}
+.dlg ol{padding-left:22px;line-height:1.6;font-size:15.5px;margin:10px 0}
+.dlg code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:13.5px}
+.dlg pre{background:var(--soft);border-radius:10px;padding:12px;font-size:12.5px;overflow:auto;white-space:pre}
+.dlg .row{display:flex;justify-content:flex-end;margin-top:12px}
+.btn{border:none;background:var(--accent);color:#fff;border-radius:10px;min-height:42px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
+/* iPad em pé e celular: menu vira faixa no topo */
+.topnav{display:none}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{display:none}
+  .topnav{display:flex;flex-direction:column;background:var(--side);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));position:sticky;top:0;z-index:6}
+  .topnav .row1{display:flex;align-items:center;gap:10px}
+  .topnav .mark{padding:0}
+  .topnav .sp{flex:1}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chips .nav{width:auto;flex:none;padding:7px 12px;min-height:38px;font-size:14px;background:var(--side2)}
+  .chips .nav.on{background:#fff;color:var(--side)}
+  .chips .nav .n{display:none}
+  .bar{position:static;padding:16px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;flex-wrap:wrap}
+  .bar h1{display:none}
+  .search{width:100%}
+  .content{padding:4px max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){.tile.big{grid-column:auto}.grid{grid-template-columns:1fr}.ahero .stats{margin-left:0}.date{display:none}}
+.ibtn{border:1px solid #39424e;background:#202733;color:#fff;border-radius:10px;min-height:38px;padding:0 12px;font-weight:700;font-size:14px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Menu do painel">
+    <div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#232b37"/><rect x="7.5" y="7.5" width="7.5" height="7.5" rx="2" fill="#2456e6"/><rect x="17" y="7.5" width="7.5" height="7.5" rx="2" fill="#fff"/><rect x="7.5" y="17" width="7.5" height="7.5" rx="2" fill="#fff"/><rect x="17" y="17" width="7.5" height="7.5" rx="2" fill="#ff5a1f"/></svg>Meu painel</div>
+    <nav id="sideNav"></nav>
+    <div class="sidesp"></div>
+    <div class="sidefoot">
+      <button class="nav" type="button" data-act="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Adicionar projeto</button>
+      <button class="nav" type="button" data-act="install" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Instalar no aparelho</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topnav">
+      <div class="row1"><div class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="7" fill="#232b37"/><rect x="7.5" y="7.5" width="7.5" height="7.5" rx="2" fill="#2456e6"/><rect x="17" y="7.5" width="7.5" height="7.5" rx="2" fill="#fff"/><rect x="7.5" y="17" width="7.5" height="7.5" rx="2" fill="#fff"/><rect x="17" y="17" width="7.5" height="7.5" rx="2" fill="#ff5a1f"/></svg>Meu painel</div><div class="sp"></div><button class="ibtn" type="button" data-act="add" aria-label="Adicionar projeto">+ Adicionar</button><button class="ibtn" type="button" data-act="install" hidden>Instalar</button></div>
+      <nav class="chips" id="chipNav" aria-label="Assuntos"></nav>
+    </header>
+    <div class="bar"><h1 id="title">Início</h1><div class="sp"></div><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" placeholder="Buscar projeto" autocomplete="off" aria-label="Buscar projeto"></label></div>
+    <main class="content" id="view"></main>
+  </div>
+</div>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<script src="projetos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const ICONS = {
+    inicio: '<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',
+    casa: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
+    lapis: '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16v4z"/><path d="m14 6 4 4"/>',
+    cubo: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+    folha: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19 13 11"/>',
+    planilha: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 15h16M10 4v16"/>',
+    documento: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    grafico: '<path d="M4 20h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
+    dinheiro: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
+    saude: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    bola: '<circle cx="12" cy="12" r="8.5"/><path d="m12 7.5 3.4 2.5-1.3 4H9.9l-1.3-4z"/>',
+    prato: '<circle cx="12" cy="13" r="6.5"/><path d="M4 4v6M2.5 4v3.5a1.5 1.5 0 0 0 3 0V4M20.5 4c-1.5 1-2 3-2 5.5h2V20"/>',
+    pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    mais: '<path d="M12 5v14M5 12h14"/>',
+    seta: '<path d="M5 12h13M13 6l6 6-6 6"/>'
+  };
+  const svg = (k, w) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 1.9) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[k] || ICONS.pasta) + '</svg>';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeColor = c => /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#2456e6';
+  const safeLink = l => { const s = String(l || '').trim(); return /^(https:\/\/|\.\/|[a-z0-9_-]+\/)/i.test(s) ? s : '#'; };
+  const deacc = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const slugify = s => deacc(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'assunto';
+  const P = window.PAINEL || { assuntos: [] };
+  const AS = (Array.isArray(P.assuntos) ? P.assuntos : []).map(a => ({
+    nome: String(a.nome || 'Assunto'), descricao: a.descricao || '', cor: safeColor(a.cor), slug: slugify(a.nome), icone: a.icone || 'pasta',
+    itens: (Array.isArray(a.itens) ? a.itens : []).map(it => {
+      const link = safeLink(it.link);
+      return { titulo: String(it.titulo || 'Projeto'), descricao: it.descricao || '', link, icone: it.icone || 'pasta', destaque: !!it.destaque, claude: /^https:\/\/claude\.ai\//i.test(link), ext: /^https:/i.test(link) };
+    })
+  }));
+  AS.forEach(a => a.itens.forEach(it => { it.assunto = a; }));
+  const ALL = AS.flatMap(a => a.itens);
+  /* abertos recentemente (ficam só neste aparelho) */
+  const RK = 'painel.recentes';
+  const getRec = () => { try { const v = JSON.parse(localStorage.getItem(RK) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+  const addRec = link => { try { const r = getRec().filter(x => x.link !== link); r.unshift({ link, at: Date.now() }); localStorage.setItem(RK, JSON.stringify(r.slice(0, 8))); } catch (_) { } };
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'agora'; if (m < 60) return 'há ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'há ' + h + ' h'; const d = Math.round(h / 24); return d === 1 ? 'ontem' : 'há ' + d + ' dias'; };
+  const kind = it => it.claude ? 'No Claude' : it.ext ? 'Site externo' : 'App';
+  const tile = (it, showWhere) => '<a class="tile' + (it.destaque ? ' big' : '') + '" style="--c:' + it.assunto.cor + '" href="' + esc(it.link) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : '') + ' data-link="' + esc(it.link) + '">' +
+    '<div class="ic">' + svg(it.icone) + '</div>' + (showWhere ? '<span class="where">' + esc(it.assunto.nome) + '</span>' : '') + '<b>' + esc(it.titulo) + '</b><p>' + esc(it.descricao) + '</p>' +
+    '<div class="foot"><span class="tag">' + kind(it) + '</span><span class="go">Abrir ' + svg('seta', 2.2) + '</span></div></a>';
+  const addCard = '<button type="button" class="acard add" data-act="add"><div class="ic">' + svg('mais') + '</div><b style="font-size:17px">Novo assunto ou projeto</b><p>Como colocar outro projeto do Claude neste painel.</p></button>';
+  const view = document.getElementById('view'), title = document.getElementById('title'), q = document.getElementById('q');
+  function renderNav(cur) {
+    const item = (href, ic, label, n, on, dot) => '<a class="nav' + (on ? ' on' : '') + '" href="' + href + '"' + (on ? ' aria-current="page"' : '') + '>' + (dot ? '<span class="dot" style="background:' + dot + '"></span>' : svg(ic)) + esc(label) + (n != null ? '<span class="n">' + n + '</span>' : '') + '</a>';
+    let side = item('#/', 'inicio', 'Início', null, cur === ''), chips = side;
+    side += '<div class="sideh">Assuntos</div>';
+    for (const a of AS) { const h = item('#/' + a.slug, null, a.nome, a.itens.length, cur === a.slug, a.cor); side += h; chips += h; }
+    document.getElementById('sideNav').innerHTML = side;
+    document.getElementById('chipNav').innerHTML = chips;
+  }
+  function renderHome() {
+    const h = new Date().getHours(), saud = h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+    const dt = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const nApps = ALL.filter(i => !i.ext).length, nClaude = ALL.filter(i => i.claude).length;
+    let s = '<div class="hello"><div><h2>' + saud + (P.nome ? ', ' + esc(P.nome) : '') + '.</h2><p>Escolha por onde quer começar.</p></div><div class="date">' + esc(dt.charAt(0).toUpperCase() + dt.slice(1)) + '</div></div>';
+    s += '<div class="kpis"><div class="kpi"><b>' + AS.length + '</b><span>' + (AS.length === 1 ? 'Assunto' : 'Assuntos') + '</span></div><div class="kpi"><b>' + ALL.length + '</b><span>Projetos</span></div><div class="kpi"><b>' + nApps + '</b><span>' + (nApps === 1 ? 'App no painel' : 'Apps no painel') + '</span></div><div class="kpi"><b>' + nClaude + '</b><span>No Claude</span></div></div>';
+    const fix = ALL.filter(i => i.destaque);
+    if (fix.length) s += '<section class="sec"><div class="sech"><h3>Acesso rápido</h3></div><div class="grid">' + fix.map(i => tile(i, true)).join('') + '</div></section>';
+    const rec = getRec().map(r => Object.assign({}, r, { it: ALL.find(i => i.link === r.link) })).filter(r => r.it).slice(0, 5);
+    s += '<section class="sec"><div class="sech"><h3>Abertos recentemente</h3></div><div class="recent">' + (rec.length ? rec.map(r => '<a class="ritem" style="--c:' + r.it.assunto.cor + '" href="' + esc(r.it.link) + '"' + (r.it.ext ? ' target="_blank" rel="noopener"' : '') + ' data-link="' + esc(r.it.link) + '"><div class="ic">' + svg(r.it.icone) + '</div><div><b>' + esc(r.it.titulo) + '</b><small>' + esc(r.it.assunto.nome) + ' · ' + kind(r.it) + '</small></div><span class="when">' + ago(r.at) + '</span></a>').join('') : '<div class="emptyr">Os projetos que você abrir por aqui aparecem nesta lista.</div>') + '</div></section>';
+    s += '<section class="sec"><div class="sech"><h3>Assuntos</h3><span>' + AS.length + '</span></div><div class="grid">' + AS.map(a => '<a class="acard" style="--c:' + a.cor + '" href="#/' + a.slug + '"><div class="t"><b>' + esc(a.nome) + '</b><span class="n">' + a.itens.length + (a.itens.length === 1 ? ' projeto' : ' projetos') + '</span></div>' + (a.descricao ? '<p>' + esc(a.descricao) + '</p>' : '') + '<ul>' + a.itens.slice(0, 4).map(i => '<li><i></i>' + esc(i.titulo) + '</li>').join('') + (a.itens.length > 4 ? '<li style="color:var(--muted)">+ ' + (a.itens.length - 4) + ' outros</li>' : '') + '</ul><span class="see">Ver tudo ' + svg('seta', 2.2) + '</span></a>').join('') + addCard + '</div></section>';
+    s += '<p class="note">Cada app guarda os seus dados no próprio aparelho, não neste site. O endereço deste painel é público: não coloque aqui documentos, salários ou senhas.</p>';
+    title.textContent = 'Início'; view.innerHTML = s;
+  }
+  function renderAssunto(a) {
+    const nApps = a.itens.filter(i => !i.ext).length;
+    let s = '<div class="ahero" style="--c:' + a.cor + '"><div class="ic">' + svg(a.itens[0] ? a.itens[0].icone : 'pasta') + '</div><div><h2>' + esc(a.nome) + '</h2>' + (a.descricao ? '<p>' + esc(a.descricao) + '</p>' : '') + '</div><div class="stats"><div><b>' + a.itens.length + '</b><span>projetos</span></div><div><b>' + nApps + '</b><span>' + (nApps === 1 ? 'app aqui' : 'apps aqui') + '</span></div></div></div>';
+    const main = a.itens.filter(i => !i.claude), cl = a.itens.filter(i => i.claude);
+    if (main.length) s += '<section class="sec"><div class="sech"><h3>Apps</h3><span>abrem neste painel</span></div><div class="grid">' + main.map(i => tile(i)).join('') + '</div></section>';
+    if (cl.length) s += '<section class="sec"><div class="sech"><h3>No Claude</h3><span>abrem com a sua conta</span></div><div class="grid">' + cl.map(i => tile(i)).join('') + '</div></section>';
+    if (!a.itens.length) s += '<p class="nores">Nenhum projeto neste assunto ainda.</p>';
+    title.textContent = a.nome; view.innerHTML = s;
+  }
+  function renderSearch(term) {
+    const t = deacc(term).trim();
+    const res = ALL.filter(i => deacc(i.titulo + ' ' + i.descricao + ' ' + i.assunto.nome).includes(t));
+    title.textContent = 'Busca';
+    view.innerHTML = '<section class="sec"><div class="sech"><h3>Resultados</h3><span>' + res.length + '</span></div>' + (res.length ? '<div class="grid">' + res.map(i => tile(Object.assign({}, i, { destaque: false }), true)).join('') + '</div>' : '<p class="nores">Nada encontrado para “' + esc(term) + '”.</p>') + '</section>';
+  }
+  function route() {
+    const slug = decodeURIComponent((location.hash || '').replace(/^#\/?/, ''));
+    const a = AS.find(x => x.slug === slug);
+    renderNav(a ? a.slug : '');
+    if (q.value.trim()) { renderSearch(q.value); return; }
+    if (a) renderAssunto(a); else renderHome();
+    window.scrollTo(0, 0);
+  }
+  q.addEventListener('input', () => { if (q.value.trim()) renderSearch(q.value); else route(); });
+  addEventListener('hashchange', () => { q.value = ''; route(); });
+  document.addEventListener('click', e => {
+    const l = e.target.closest('[data-link]'); if (l) addRec(l.dataset.link);
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    if (b.dataset.act === 'add') openAdd();
+    if (b.dataset.act === 'install') install();
+  });
+  /* janelas */
+  const dlg = document.getElementById('dlg'), body = document.getElementById('dlgBody');
+  const open = inner => { body.innerHTML = inner + '<div class="row"><button class="btn" type="button" id="dlgOk">Entendi</button></div>'; document.getElementById('dlgOk').onclick = () => dlg.close(); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); };
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  function openAdd() {
+    open('<h3>Adicionar ao painel</h3>' +
+      '<ol><li><b>Pelo Claude (mais fácil):</b> numa conversa, peça "coloque o projeto X no meu painel, no assunto Y". O Claude atualiza o site.</li>' +
+      '<li><b>Você mesmo, no GitHub:</b> abra o arquivo <code>projetos.js</code>, toque no lápis para editar, copie um bloco de projeto e troque o título, a descrição e o link. Toque em <b>Commit changes</b>; o painel atualiza em 1 ou 2 minutos.</li></ol>' +
+      '<pre>{ titulo: \'Novo projeto\', descricao: \'Para que serve\',\n  link: \'https://claude.ai/artifact/...\', icone: \'pasta\' },</pre>' +
+      '<p style="color:var(--muted);font-size:14px;margin:6px 0 0">Links do Claude só abrem com a sua conta conectada. Um app copiado para dentro deste site (como o Risco) abre para qualquer pessoa com o endereço, mas os dados ficam só no seu aparelho.</p>');
+  }
+  /* instalar na tela de início */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const instBtns = () => document.querySelectorAll('[data-act=install]');
+  let evt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); evt = e; instBtns().forEach(b => { b.hidden = false; }); });
+  if (isIOS && !standalone) instBtns().forEach(b => { b.hidden = false; });
+  async function install() {
+    if (evt) { const ev = evt; evt = null; ev.prompt(); try { const r = await ev.userChoice; if (r.outcome === 'accepted') instBtns().forEach(b => { b.hidden = true; }); } catch (_) { } return; }
+    open('<h3>Instalar no iPad</h3><ol><li>Abra este painel no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li></ol><p style="color:var(--muted);font-size:14px;margin:6px 0 0">Use sempre pelo ícone: no iPad, o app da tela de início guarda os projetos separado do Safari.</p>');
+  }
+  route();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+})();
+</script>
+</body>
+</html>
