@@ -43,7 +43,7 @@ const event = (title, start, end, allDay) => ({
 async function pages(first, load, next, items) {
   let url = first;
   const rows = [];
-  for (let index = 0; url && index < 20; index += 1) {
+  for (let index = 0; url && index < 6; index += 1) {
     const data = await load(url);
     rows.push(...items(data));
     url = next(data);
@@ -52,7 +52,7 @@ async function pages(first, load, next, items) {
   return rows;
 }
 
-function createProviders(config, redirect) {
+export function createProviders(config, redirect) {
   const googleEvents = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
   const graphEvents = 'https://graph.microsoft.com/v1.0/me/calendarView';
   return {
@@ -112,5 +112,3 @@ function createProviders(config, redirect) {
     }
   };
 }
-
-module.exports = { createProviders };
