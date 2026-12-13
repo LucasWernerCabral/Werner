@@ -9,6 +9,7 @@ Painel pessoal com os meus projetos. O primeiro assunto é **Construções**, co
 | `index.html` | A página do painel |
 | `projetos.js` | A lista de assuntos e projetos do painel (é aqui que se adiciona coisa nova) |
 | `risco/` | O app Criar plantas, de desenho de plantas |
+| `travessia/` | Prévia do app de intercâmbio Travessia, instalável no celular. Os dados de teste ficam só no aparelho; o código completo está na pasta `travessia/` do branch `main` |
 | `beach-house/` | Protótipo da plataforma de reservas da Beach House (página da casa, reserva e painel do proprietário), com as fotos em `beach-house/img/` |
 | `cardapio/` | Editor do cardápio do Gunga & Empório (PT, EN e ES) com downloads para a gráfica. Os dados em `cardapio/menu.json` são uma cópia; a versão em uso, que salva para todos, fica no Claude |
 | `icons/` | Ícones da tela de início do iPad |
@@ -47,7 +48,7 @@ Abra `projetos.js` no GitHub, no branch `gh-pages` (link direto: https://github.
 
 Para um assunto novo, copie um bloco inteiro de assunto (`nome`, `descricao`, `cor`, `itens`). Clique em **Commit changes**; o painel atualiza em 1 ou 2 minutos.
 
-Ícones disponíveis: casa, lapis, cubo, folha, planilha, documento, grafico, dinheiro, saude, bola, prato, pasta, link.
+Ícones disponíveis: casa, lapis, cubo, folha, planilha, documento, grafico, dinheiro, saude, bola, prato, aviao, pasta, link.
 
 ## Diferenças entre o Criar plantas no site e no Claude
 
