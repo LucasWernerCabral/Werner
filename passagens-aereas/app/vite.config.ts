@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => {
     base: './',
     plugins: [react(), ...(arquivoUnico ? [viteSingleFile()] : [])],
     build: { outDir: arquivoUnico ? `dist-${mode}` : 'dist', emptyOutDir: true },
+    server: { fs: { allow: ['..'] } },
     test: { environment: 'jsdom' },
   };
 });

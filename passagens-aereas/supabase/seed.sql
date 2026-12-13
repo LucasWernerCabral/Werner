@@ -1,14 +1,9 @@
--- Dados iniciais: o projeto e a lista de fontes do item 3 (mais os serviços do item 24.1).
--- Não há contatos nem usuários aqui: o repositório é público. Os contatos são cadastrados pelo app.
-
-insert into public.projetos (id, slug, nome, descricao) values
-  ('7a0e5d1c-3b2f-4c8a-9e61-2d4f8b0c5a01', 'passagens-aereas', 'Passagens Aéreas Inteligente',
-   'Central de pesquisa, comparação e monitoramento de passagens aéreas com alertas no WhatsApp')
-on conflict (id) do nothing;
+-- Dados iniciais: a lista de fontes do item 3, mais os serviços escolhidos no item 24.1.
+-- Não há e-mails, contatos nem chaves aqui: o repositório é público.
 
 insert into public.fontes (id, nome, categoria, observacao, ordem) values
   -- 3.1 Comparadores
-  ('google-flights', 'Google Flights', 'comparador', 'Sem API pública; avaliar acesso por provedor autorizado.', 10),
+  ('google-flights-site', 'Google Flights', 'comparador', 'Consultado pela SerpApi (ver Provedores de dados).', 10),
   ('skyscanner', 'Skyscanner', 'comparador', '', 11),
   ('kayak', 'Kayak', 'comparador', '', 12),
   ('momondo', 'Momondo', 'comparador', '', 13),
@@ -51,9 +46,14 @@ insert into public.fontes (id, nome, categoria, observacao, ordem) values
   ('flybondi', 'Flybondi', 'low_cost', '', 66),
   ('transavia', 'Transavia', 'low_cost', '', 67),
   -- 24.1 Provedores de dados de voos
-  ('duffel', 'Duffel', 'provedor_dados', 'Provedor citado no item 24.1; comparar cobertura e custo por consulta na Fase 2.', 70),
-  ('amadeus', 'Amadeus', 'provedor_dados', 'Portal Self-Service encerrado em 17/07/2026; hoje só por contrato Enterprise.', 71),
+  ('travelpayouts', 'Aviasales (Travelpayouts)', 'provedor_dados', 'Preços vistos por outros viajantes nas últimas 48 h. Usado no Explorador, no calendário e nas datas flexíveis. Grátis.', 68),
+  ('google-flights', 'Google Flights (SerpApi)', 'provedor_dados', 'Preço em tempo real para rota e datas. Plano grátis com 250 consultas por mês.', 69),
+  ('duffel', 'Duffel', 'provedor_dados', 'Alternativa em tempo real (cerca de US$ 0,005 por pesquisa). Não usada.', 70),
+  ('amadeus', 'Amadeus', 'provedor_dados', 'Portal Self-Service encerrado em 17/07/2026; hoje só por contrato Enterprise. Não usada.', 71),
   -- 13 e 15 Mensagens e IA
-  ('whatsapp-cloud', 'WhatsApp Business Cloud API', 'mensagens', 'API oficial da Meta (item 13). Configurada na Fase 5.', 80),
-  ('ia-linguagem', 'API de modelos de linguagem', 'ia', 'Pesquisa por linguagem natural e análises (item 15). Configurada na Fase 6.', 90)
+  ('whatsapp-cloud', 'WhatsApp Business Cloud API', 'mensagens', 'API oficial da Meta, com o número de teste (grátis para até 5 números).', 80),
+  ('ia-linguagem', 'Interpretador de frases', 'ia', 'Entende pesquisas escritas como conversa por regras fixas, sem custo de IA.', 90)
 on conflict (id) do nothing;
+
+update public.fontes set habilitada = true, limite_mensal = case id when 'google-flights' then 250 else null end
+where id in ('travelpayouts', 'google-flights', 'whatsapp-cloud', 'ia-linguagem');
