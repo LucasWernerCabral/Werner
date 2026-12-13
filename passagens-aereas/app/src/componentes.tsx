@@ -144,8 +144,19 @@ export function GraficoLinha({ pontos, altura = 200 }: { pontos: { rotulo: strin
   );
 }
 
-/** Baixa um arquivo; onde o navegador não deixar (ex.: dentro do Claude), copia o conteúdo. */
+type Downloads = { save(r: { filename: string; data: string }): Promise<unknown> };
+
+/** Baixa um arquivo. Dentro do Claude usa o salvamento do próprio Claude; onde não houver, copia o conteúdo. */
 export async function baixarOuCopiar(nome: string, conteudo: string, tipo: string): Promise<string> {
+  const w = window as unknown as { claude?: { use?: (n: string) => Promise<unknown> } };
+  if (typeof w.claude?.use === 'function') {
+    const d = (await Promise.race([w.claude.use('downloads').catch(() => null), new Promise((r) => setTimeout(() => r(null), 4000))])) as Downloads | null;
+    if (d) {
+      try { await d.save({ filename: nome, data: conteudo }); return `Arquivo ${nome} salvo.`; }
+      catch (e) { if ((e as { code?: string })?.code === 'declined') return 'Download cancelado.'; }
+    }
+    try { await navigator.clipboard.writeText(conteudo); return 'Aqui não dá para baixar: o conteúdo foi copiado.'; } catch { return 'Não foi possível baixar nem copiar aqui.'; }
+  }
   try {
     const url = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
     const a = document.createElement('a');
