@@ -1,23 +1,26 @@
 import { createContext, useContext } from 'react';
 import type { IdModulo } from './modulos';
-import type { Perfil, ProjetoAcessivel, Repositorio } from './dados/tipos';
+import type { Oferta, ParametrosPesquisa, Tarefa } from './dados/motor';
+import type { Perfil, Preferencias, Repositorio } from './dados/tipos';
+
+/** O que uma tela entrega para outra (ex.: a pergunta em português abre a pesquisa já preenchida). */
+export type Entrega =
+  | { tipo: 'pesquisa'; parametros: ParametrosPesquisa; rodar: boolean }
+  | { tipo: 'tarefa'; tarefa: Partial<Tarefa> }
+  | { tipo: 'comparar'; ofertas: Oferta[] }
+  | { tipo: 'historico'; chaveRota: string };
 
 export interface Contexto {
   repo: Repositorio;
   eu: Perfil;
-  projeto: ProjetoAcessivel;
-  projetos: ProjetoAcessivel[];
-  admin: boolean;
-  /** dono ou editor do projeto (ou administrador) */
-  podeEditar: boolean;
-  /** dono do projeto (ou administrador): libera acesso de outras pessoas */
-  podeGerir: boolean;
+  prefs: Preferencias;
   /** muda sempre que algo é salvo, para as telas recarregarem */
   versao: number;
   atualizar(): void;
   avisar(msg: string): void;
-  ir(id: IdModulo): void;
-  trocarProjeto(id: string): void;
+  ir(id: IdModulo, entrega?: Entrega): void;
+  /** entrega pendente para a tela atual (lida uma vez) */
+  receber<T extends Entrega['tipo']>(tipo: T): Extract<Entrega, { tipo: T }> | null;
 }
 
 export const Ctx = createContext<Contexto | null>(null);

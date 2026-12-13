@@ -1,60 +1,50 @@
-// Modo demonstração: tudo fica no navegador e segue as mesmas regras do banco
-// (permissões, convites, registro de atividades, pelo menos um administrador).
-import { compartilhaProjeto, ehAdmin, podeEditarProjeto, podeGerirProjeto, podeVerProjeto } from './permissoes';
-import { CONTATOS_PUBLICOS, PROJETO_PRINCIPAL, contatosIniciaisDoAmbiente, fontesIniciais } from './sementes';
+// Modo demonstração: tudo fica no navegador, com preços SIMULADOS (nunca apresentados como reais)
+// e as mesmas regras do servidor (motor de pesquisa, alertas sem repetição, agenda, mensagens).
+import { avaliarAlertas, pontosParaHistorico, proximaExecucao, textoDoAlerta } from '../../../supabase/functions/_shared/alertas.ts';
+import { hojeMaceio, somarDias } from '../../../supabase/functions/_shared/datas.ts';
+import { executarPesquisa } from '../../../supabase/functions/_shared/motor.ts';
+import { simulado } from '../../../supabase/functions/_shared/provedores.ts';
+import { CONTATOS_PUBLICOS, contatosIniciaisDoAmbiente, fontesIniciais } from './sementes';
 import { validarE164 } from './telefone';
 import {
   ErroApp,
-  type Atividade, type Contato, type ContatoEntrada, type Convite, type Fonte, type Membro, type NovoConvite,
-  type Perfil, type Preferencias, type Projeto, type ProjetoAcessivel, type Repositorio, type Sessao,
+  type Alerta, type Atividade, type Configuracoes, type Contato, type Execucao, type Favorito, type Fonte, type Mensagem, type ParametrosPesquisa,
+  type PesquisaResumo, type Perfil, type PontoHistorico, type Preferencias, type Repositorio, type ResultadoPesquisa, type Tarefa, type UsoIntegracao,
 } from './tipos';
 
 export interface EstadoDemo {
-  versao: 1;
-  sessaoId: string | null;
-  perfis: Perfil[];
-  projetos: Projeto[];
-  membros: Membro[];
-  convites: Convite[];
+  versao: 2;
+  logado: boolean;
+  semeado: boolean;
+  perfil: Perfil;
   contatos: Contato[];
   fontes: Fonte[];
-  preferencias: Record<string, Preferencias>;
+  prefs: Preferencias;
+  config: Configuracoes;
   atividades: Atividade[];
-  proxAtividade: number;
+  proxId: number;
+  pesquisas: (PesquisaResumo & { resultado: ResultadoPesquisa })[];
+  tarefas: Tarefa[];
+  execucoes: Execucao[];
+  alertas: Alerta[];
+  mensagens: Mensagem[];
+  historico: PontoHistorico[];
+  uso: UsoIntegracao[];
+  favoritos: Favorito[];
 }
 
-export interface Armazenamento {
-  ler(): string | null;
-  gravar(v: string): void;
-  apagar(): void;
-}
-
-const SEM_PERMISSAO = 'Você não tem permissão para isso.';
-const PREF_PADRAO: Preferencias = { moeda: 'BRL', origem_padrao: 'MCZ', aeroportos_proximos: ['REC', 'AJU'] };
-const NOME_PAPEL_LOG: Record<string, string> = { dono: 'dono', editor: 'editor', leitor: 'leitor', admin: 'administrador', usuario: 'usuário' };
+export interface Armazenamento { ler(): string | null; gravar(v: string): void; apagar(): void }
 
 function novoId(): string {
-  try {
-    return crypto.randomUUID();
-  } catch {
-    return 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-  }
+  try { return crypto.randomUUID(); } catch { return 'id-' + Math.random().toString(36).slice(2) + Date.now().toString(36); }
 }
 
 export function armazenamentoNavegador(chave: string): Armazenamento {
   let memoria: string | null = null;
   return {
-    ler() {
-      try { return localStorage.getItem(chave) ?? memoria; } catch { return memoria; }
-    },
-    gravar(v) {
-      memoria = v;
-      try { localStorage.setItem(chave, v); } catch { /* sem localStorage: fica só na memória desta aba */ }
-    },
-    apagar() {
-      memoria = null;
-      try { localStorage.removeItem(chave); } catch { /* idem */ }
-    },
+    ler() { try { return localStorage.getItem(chave) ?? memoria; } catch { return memoria; } },
+    gravar(v) { memoria = v; try { localStorage.setItem(chave, v); } catch { /* sem localStorage: fica na memória desta aba */ } },
+    apagar() { memoria = null; try { localStorage.removeItem(chave); } catch { /* idem */ } },
   };
 }
 
@@ -63,373 +53,299 @@ export function armazenamentoMemoria(): Armazenamento {
   return { ler: () => v, gravar: (x) => { v = x; }, apagar: () => { v = null; } };
 }
 
-/** Estado inicial: Lucas como administrador e dono, um visitante só leitor e os dois contatos do WhatsApp. */
 export function estadoInicial(agora = new Date()): EstadoDemo {
-  const t = (minAtras: number) => new Date(agora.getTime() - minAtras * 60000).toISOString();
-  const lucas: Perfil = { id: 'demo-lucas', nome: 'Lucas Werner', email: 'lucas@demonstracao.local', papel: 'admin', ativo: true, criado_em: t(60) };
-  const visitante: Perfil = { id: 'demo-visitante', nome: 'Visitante', email: 'visitante@demonstracao.local', papel: 'usuario', ativo: true, criado_em: t(50) };
+  const t = agora.toISOString();
   const privados = contatosIniciaisDoAmbiente();
   const base = privados
     ? privados.map((c) => ({ nome: c.nome, telefone: c.telefone, oculto: undefined as string | undefined }))
     : CONTATOS_PUBLICOS.map((c) => ({ nome: c.nome, telefone: '', oculto: `+55 (82) 9••••-${c.final}` }));
-  const contatos: Contato[] = base.map((c, i) => ({
-    id: `demo-contato-${i + 1}`,
-    projeto_id: PROJETO_PRINCIPAL.id,
-    nome: c.nome,
-    telefone: c.telefone,
-    ...(c.oculto ? { telefone_oculto: c.oculto } : {}),
-    ativo: true,
-    envio_inicio: '08:00',
-    envio_fim: '22:00',
-    consentimento_em: null,
-    consentimento_obs: '',
-    criado_em: t(40 - i),
-    atualizado_em: t(40 - i),
-  }));
-  const atividades: Atividade[] = [
-    { id: 1, projeto_id: null, usuario_id: lucas.id, acao: 'conta', detalhe: 'Primeira conta criada: Lucas Werner entrou como administrador', criado_em: t(60) },
-    { id: 2, projeto_id: PROJETO_PRINCIPAL.id, usuario_id: lucas.id, acao: 'permissao', detalhe: 'Acesso ao projeto: Visitante como leitor', criado_em: t(50) },
-    ...contatos.map((c, i) => ({ id: 3 + i, projeto_id: PROJETO_PRINCIPAL.id, usuario_id: lucas.id, acao: 'contato', detalhe: 'Contato do WhatsApp incluído: ' + c.nome, criado_em: c.criado_em })),
-  ];
   return {
-    versao: 1,
-    sessaoId: null,
-    perfis: [lucas, visitante],
-    projetos: [PROJETO_PRINCIPAL],
-    membros: [
-      { projeto_id: PROJETO_PRINCIPAL.id, usuario_id: lucas.id, papel: 'dono' },
-      { projeto_id: PROJETO_PRINCIPAL.id, usuario_id: visitante.id, papel: 'leitor' },
-    ],
-    convites: [],
-    contatos,
-    fontes: fontesIniciais(t(60)),
-    preferencias: { [lucas.id]: { ...PREF_PADRAO }, [visitante.id]: { ...PREF_PADRAO } },
-    atividades,
-    proxAtividade: atividades.length + 1,
+    versao: 2, logado: false, semeado: false,
+    perfil: { id: 'demo', nome: 'Lucas e Amanda', email: 'demonstracao@passagens.local' },
+    contatos: base.map((c, i) => ({
+      id: `demo-contato-${i + 1}`, nome: c.nome, telefone: c.telefone, ...(c.oculto ? { telefone_oculto: c.oculto } : {}),
+      ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: t, consentimento_obs: 'Demonstração', criado_em: t, atualizado_em: t,
+    })),
+    fontes: fontesIniciais(t),
+    prefs: { moeda: 'BRL', origem_padrao: 'MCZ', aeroportos_proximos: ['REC', 'AJU'], adultos_padrao: 2 },
+    config: { limite_tempo_real_mes: 250, limite_mensagens_mes: 300, horario_relatorio: '08:00' },
+    atividades: [], proxId: 1, pesquisas: [], tarefas: [], execucoes: [], alertas: [], mensagens: [], historico: [], uso: [], favoritos: [],
   };
 }
 
-function validarEstado(x: unknown): x is EstadoDemo {
+function valido(x: unknown): x is EstadoDemo {
   const e = x as EstadoDemo;
-  return !!e && e.versao === 1 && Array.isArray(e.perfis) && Array.isArray(e.projetos) && Array.isArray(e.membros)
-    && Array.isArray(e.convites) && Array.isArray(e.contatos) && Array.isArray(e.fontes) && Array.isArray(e.atividades)
-    && typeof e.preferencias === 'object' && typeof e.proxAtividade === 'number';
+  return !!e && e.versao === 2 && Array.isArray(e.contatos) && Array.isArray(e.tarefas) && Array.isArray(e.historico) && !!e.prefs;
+}
+
+/** Monitoramento de exemplo, com 10 dias de histórico simulado. */
+export function tarefaExemplo(agora: Date, destinatarios: string[]): Tarefa {
+  const hoje = hojeMaceio(agora);
+  const ano = Number(hoje.slice(0, 4)) + (Number(hoje.slice(5, 7)) >= 1 ? 1 : 0);
+  return {
+    id: 'demo-tarefa-1', nome: `Férias de janeiro de ${ano}`, descricao: 'Destinos nacionais e internacionais saindo de Maceió, de 7 a 10 dias.',
+    parametros: { modalidade: 'exploratoria', origens: ['MCZ'], destinos: [], adultos: 2, periodoInicio: `${ano}-01-01`, periodoFim: `${ano}-01-31`, duracaoMin: 7, duracaoMax: 10, escopo: 'ambos' },
+    companhiasPreferidas: [], fontes: ['travelpayouts', 'google_flights'], frequencia: 'diaria', horarios: ['08:00'], diasSemana: [],
+    inicio: null, fim: `${ano}-01-15`, criterios: { quedaPct: 8, menorPreco: true, novoDestino: true, precoMaxInternacional: 3000 },
+    intervaloMinHoras: 24, modoEnvio: 'imediato', destinatarios, status: 'ativa', proximaExecucao: null, ultimaExecucao: null, criadoEm: somarDias(hoje, -10) + 'T12:00:00Z',
+  };
 }
 
 export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = () => new Date()): Repositorio {
   let e: EstadoDemo = (() => {
     const bruto = arm.ler();
-    if (bruto) {
-      try {
-        const lido = JSON.parse(bruto);
-        if (validarEstado(lido)) return lido;
-      } catch { /* dado corrompido: recomeça */ }
-    }
+    if (bruto) { try { const l = JSON.parse(bruto); if (valido(l)) return l; } catch { /* recomeça */ } }
     return estadoInicial(relogio());
   })();
   const ouvintes = new Set<() => void>();
-  const agora = () => relogio().toISOString();
   const salvar = () => arm.gravar(JSON.stringify(e));
   const avisar = () => ouvintes.forEach((cb) => cb());
-
-  const eu = (): Perfil | null => e.perfis.find((p) => p.id === e.sessaoId) ?? null;
-  const exigirSessao = (): Perfil => {
-    const u = eu();
-    if (!u) throw new ErroApp('Entre na sua conta para continuar.');
-    return u;
+  const exigir = () => { if (!e.logado) throw new ErroApp('Entre para continuar.'); };
+  const registrar = (acao: string, detalhe: string) => {
+    e.atividades.push({ id: e.proxId++, usuario_id: 'demo', acao, detalhe, criado_em: relogio().toISOString() });
+    if (e.atividades.length > 300) e.atividades = e.atividades.slice(-300);
   };
-  const exigir = (ok: boolean) => { if (!ok) throw new ErroApp(SEM_PERMISSAO); };
-  const registrar = (projeto_id: string | null, acao: string, detalhe: string) => {
-    e.atividades.push({ id: e.proxAtividade++, projeto_id, usuario_id: e.sessaoId, acao, detalhe, criado_em: agora() });
-    if (e.atividades.length > 500) e.atividades = e.atividades.slice(-500);
+  const contarUso = (n: number, agora: Date) => {
+    const mes = hojeMaceio(agora).slice(0, 7);
+    let u = e.uso.find((x) => x.fonte === 'simulado' && x.mes === mes);
+    if (!u) { u = { fonte: 'simulado', mes, consultas: 0, erros: 0, tempoMedioMs: 0, custoEstimado: 0, ultimaConsulta: null }; e.uso.push(u); }
+    u.consultas += n; u.ultimaConsulta = agora.toISOString(); u.tempoMedioMs = 35;
   };
-  const nomeDe = (id: string) => e.perfis.find((p) => p.id === id)?.nome ?? 'usuário';
+  const fontesSimuladas = (agora: Date) => {
+    const sim = simulado({ agora: () => agora });
+    const usados = e.uso.filter((u) => u.mes === hojeMaceio(agora).slice(0, 7)).reduce((s, u) => s + u.consultas, 0);
+    return { periodo: sim, tempoReal: sim, saldoTempoReal: Math.max(0, e.config.limite_tempo_real_mes - usados) };
+  };
 
-  function aplicarConvitesDe(perfil: Perfil) {
-    for (const c of e.convites.filter((x) => x.email === perfil.email && !x.usado_em)) {
-      if (c.papel_global === 'admin') perfil.papel = 'admin';
-      if (c.projeto_id && c.papel_projeto) {
-        const m = e.membros.find((x) => x.projeto_id === c.projeto_id && x.usuario_id === perfil.id);
-        if (m) m.papel = c.papel_projeto;
-        else e.membros.push({ projeto_id: c.projeto_id, usuario_id: perfil.id, papel: c.papel_projeto });
+  async function rodar(t: Tarefa, agora: Date): Promise<Execucao> {
+    const exec: Execucao = { id: novoId(), tarefaId: t.id, inicio: agora.toISOString(), fim: null, status: 'ok', ofertas: 0, alertas: 0, consultas: {}, erro: '' };
+    const r = await executarPesquisa(t.parametros, fontesSimuladas(agora), agora);
+    contarUso(Object.values(r.consultas).reduce((s, n) => s + (n ?? 0), 0), agora);
+    const novos = avaliarAlertas({ tarefa: t, ofertas: r.ofertas, historico: e.historico.filter((h) => h.tarefaId === t.id), recentes: e.alertas.filter((a) => a.tarefaId === t.id), agora });
+    e.historico.push(...pontosParaHistorico(r.ofertas, t, agora));
+    if (e.historico.length > 6000) e.historico = e.historico.slice(-6000);
+    for (const a of novos) {
+      const alerta: Alerta = { ...a, id: novoId(), enviado: false };
+      e.alertas.push(alerta);
+      if (t.modoEnvio !== 'relatorio_diario') {
+        for (const c of e.contatos.filter((x) => t.destinatarios.includes(x.id) && x.ativo && x.consentimento_em)) {
+          e.mensagens.push({
+            id: novoId(), alertaId: alerta.id, tarefaId: t.id, contatoId: c.id, contatoNome: c.nome, telefone: c.telefone || c.telefone_oculto || '',
+            conteudo: textoDoAlerta(alerta, agora), status: 'simulada', erro: 'Demonstração: nada é enviado de verdade', tentativas: 0, custoEstimado: 0, criadoEm: agora.toISOString(),
+          });
+          alerta.enviado = true;
+        }
       }
-      c.usado_em = agora();
     }
+    e.alertas = e.alertas.slice(-400); e.mensagens = e.mensagens.slice(-400);
+    Object.assign(exec, { fim: agora.toISOString(), ofertas: r.ofertas.length, alertas: novos.length, consultas: r.consultas, status: r.avisos.some((x) => /indisponível/.test(x)) ? 'parcial' : 'ok' });
+    e.execucoes.push(exec);
+    e.execucoes = e.execucoes.slice(-300);
+    t.ultimaExecucao = agora.toISOString();
+    t.proximaExecucao = proximaExecucao(t, agora);
+    if (t.fim && !t.proximaExecucao && t.frequencia !== 'manual' && t.status === 'ativa') t.status = 'encerrada';
+    return exec;
+  }
+
+  async function semear() {
+    if (e.semeado) return;
+    const agora = relogio();
+    const t = tarefaExemplo(agora, e.contatos.map((c) => c.id));
+    e.tarefas.push(t);
+    for (let d = 10; d >= 1; d--) await rodar(t, new Date(agora.getTime() - d * 86400000));
+    e.semeado = true;
+    salvar();
+  }
+
+  /** Na demonstração as tarefas só rodam com o app aberto: as vencidas rodam ao abrir a lista. */
+  async function emDia() {
+    const agora = relogio();
+    const vencidas = e.tarefas.filter((t) => t.status === 'ativa' && t.proximaExecucao && t.proximaExecucao <= agora.toISOString()).slice(0, 2);
+    for (const t of vencidas) await rodar(t, agora);
+    if (vencidas.length) salvar();
   }
 
   const repo: Repositorio = {
     modo: 'demo',
-
-    async sessao(): Promise<Sessao | null> {
-      const u = eu();
-      return u ? { usuario: { ...u } } : null;
-    },
-    aoMudarSessao(cb) {
-      ouvintes.add(cb);
-      return () => { ouvintes.delete(cb); };
-    },
-    async entrar(email) {
-      const p = e.perfis.find((x) => x.email === email.trim().toLowerCase());
-      if (!p) throw new ErroApp('Não há conta com esse e-mail. Use "Criar conta".');
-      e.sessaoId = p.id;
-      salvar(); avisar();
-    },
-    async criarConta(nome, email) {
-      const em = email.trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw new ErroApp('E-mail inválido.');
-      if (e.perfis.some((p) => p.email === em)) throw new ErroApp('Já existe uma conta com esse e-mail.');
-      const primeiro = e.perfis.length === 0;
-      const perfil: Perfil = {
-        id: novoId(), nome: (nome.trim() || em.split('@')[0]).slice(0, 80), email: em,
-        papel: primeiro ? 'admin' : 'usuario', ativo: true, criado_em: agora(),
-      };
-      e.perfis.push(perfil);
-      e.preferencias[perfil.id] = { ...PREF_PADRAO };
-      if (primeiro) e.projetos.forEach((p) => e.membros.push({ projeto_id: p.id, usuario_id: perfil.id, papel: 'dono' }));
-      else aplicarConvitesDe(perfil);
-      e.sessaoId = perfil.id;
-      registrar(null, 'conta', primeiro ? `Primeira conta criada: ${perfil.nome} entrou como administrador` : `Conta criada: ${perfil.nome}`);
-      salvar(); avisar();
-      return { confirmarEmail: false };
-    },
-    async recuperarSenha() {
-      throw new ErroApp('Na demonstração não há senha: escolha a conta e entre.');
-    },
-    async definirSenha() { /* sem senha na demonstração */ },
-    async sair() {
-      e.sessaoId = null;
-      salvar(); avisar();
-    },
-    async contasDemo() {
-      return e.perfis.map((p) => ({ ...p }));
-    },
-    async entrarComo(id) {
-      if (!e.perfis.some((p) => p.id === id)) throw new ErroApp('Conta não encontrada.');
-      e.sessaoId = id;
-      salvar(); avisar();
-    },
-    exportar() {
-      return JSON.stringify({ ...e, sessaoId: null }, null, 1);
-    },
+    async sessao() { return e.logado ? { usuario: { ...e.perfil }, autorizado: true } : null; },
+    aoMudarSessao(cb) { ouvintes.add(cb); return () => { ouvintes.delete(cb); }; },
+    async entrar() { await repo.entrarDemo!(); },
+    async criarConta() { await repo.entrarDemo!(); return { confirmarEmail: false }; },
+    async recuperarSenha() { throw new ErroApp('Na demonstração não há senha.'); },
+    async definirSenha() { /* sem senha */ },
+    async sair() { e.logado = false; salvar(); avisar(); },
+    async atualizarNome(nome) { exigir(); if (!nome.trim()) throw new ErroApp('Informe o nome.'); e.perfil.nome = nome.trim().slice(0, 80); salvar(); avisar(); },
+    async entrarDemo() { await semear(); e.logado = true; salvar(); avisar(); },
+    exportar() { return JSON.stringify({ ...e, logado: false }); },
     importar(json) {
-      let lido: unknown;
-      try { lido = JSON.parse(json); } catch { throw new ErroApp('O texto colado não é uma cópia válida.'); }
-      if (!validarEstado(lido)) throw new ErroApp('O texto colado não é uma cópia desta demonstração.');
-      e = { ...lido, sessaoId: e.sessaoId && lido.perfis.some((p) => p.id === e.sessaoId) ? e.sessaoId : null };
-      salvar(); avisar();
+      let l: unknown;
+      try { l = JSON.parse(json); } catch { throw new ErroApp('O texto colado não é uma cópia válida.'); }
+      if (!valido(l)) throw new ErroApp('O texto colado não é uma cópia desta demonstração.');
+      e = { ...l, logado: e.logado }; salvar(); avisar();
     },
-    reiniciar() {
-      e = estadoInicial(relogio());
-      arm.apagar();
-      salvar(); avisar();
-    },
+    reiniciar() { e = estadoInicial(relogio()); arm.apagar(); salvar(); avisar(); },
 
-    async projetos(): Promise<ProjetoAcessivel[]> {
-      const u = exigirSessao();
-      return e.projetos
-        .filter((p) => podeVerProjeto(u, e.membros, p.id))
-        .map((p) => ({ ...p, meuPapel: ehAdmin(u) ? 'admin' : e.membros.find((m) => m.projeto_id === p.id && m.usuario_id === u.id)!.papel }));
-    },
-    async perfis() {
-      const u = exigirSessao();
-      return e.perfis
-        .filter((p) => p.id === u.id || ehAdmin(u) || compartilhaProjeto(u, e.membros, p.id))
-        .map((p) => ({ ...p }))
-        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    },
-    async membros(projetoId) {
-      const u = exigirSessao();
-      exigir(podeVerProjeto(u, e.membros, projetoId));
-      return e.membros.filter((m) => m.projeto_id === projetoId).map((m) => ({ ...m }));
-    },
-    async definirAcesso(projetoId, usuarioId, papel) {
-      const u = exigirSessao();
-      exigir(podeGerirProjeto(u, e.membros, projetoId));
-      const i = e.membros.findIndex((m) => m.projeto_id === projetoId && m.usuario_id === usuarioId);
-      if (papel === null) {
-        if (i < 0) return;
-        e.membros.splice(i, 1);
-        registrar(projetoId, 'permissao', 'Acesso ao projeto removido: ' + nomeDe(usuarioId));
-      } else {
-        if (i >= 0 && e.membros[i].papel === papel) return;
-        if (i >= 0) e.membros[i].papel = papel;
-        else e.membros.push({ projeto_id: projetoId, usuario_id: usuarioId, papel });
-        registrar(projetoId, 'permissao', `Acesso ao projeto: ${nomeDe(usuarioId)} como ${NOME_PAPEL_LOG[papel]}`);
-      }
-      salvar();
-    },
-    async atualizarPerfil(id, dados) {
-      const u = exigirSessao();
-      const alvo = e.perfis.find((p) => p.id === id);
-      if (!alvo) throw new ErroApp('Pessoa não encontrada.');
-      exigir(id === u.id || ehAdmin(u));
-      const novo = { ...alvo };
-      if (dados.nome !== undefined) {
-        const n = dados.nome.trim();
-        if (!n || n.length > 80) throw new ErroApp('O nome precisa ter de 1 a 80 letras.');
-        novo.nome = n;
-      }
-      if (ehAdmin(u)) {
-        if (dados.papel !== undefined) novo.papel = dados.papel;
-        if (dados.ativo !== undefined) novo.ativo = dados.ativo;
-      }
-      const perdeAdmin = alvo.papel === 'admin' && alvo.ativo && (novo.papel !== 'admin' || !novo.ativo);
-      if (perdeAdmin && !e.perfis.some((p) => p.id !== id && p.papel === 'admin' && p.ativo)) {
-        throw new ErroApp('É preciso manter pelo menos um administrador ativo.');
-      }
-      if (alvo.ativo !== novo.ativo) registrar(null, 'usuario', (novo.ativo ? 'Usuário reativado: ' : 'Usuário desativado: ') + novo.nome);
-      else if (alvo.papel !== novo.papel) registrar(null, 'usuario', `Perfil de ${novo.nome}: ${NOME_PAPEL_LOG[novo.papel]}`);
-      Object.assign(alvo, novo);
-      salvar(); avisar();
-    },
-    async convites() {
-      const u = exigirSessao();
-      return e.convites
-        .filter((c) => ehAdmin(u) || (c.projeto_id !== null && podeGerirProjeto(u, e.membros, c.projeto_id)))
-        .map((c) => ({ ...c }));
-    },
-    async convidar(c: NovoConvite) {
-      const u = exigirSessao();
-      const email = c.email.trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ErroApp('E-mail inválido.');
-      if ((c.projeto_id === null) !== (c.papel_projeto === null)) throw new ErroApp('Escolha o acesso ao projeto.');
-      exigir(ehAdmin(u) || (c.papel_global === 'usuario' && c.projeto_id !== null && podeGerirProjeto(u, e.membros, c.projeto_id)));
-      if (e.convites.some((x) => !x.usado_em && x.email === email && x.projeto_id === c.projeto_id)) {
-        throw new ErroApp('Já existe um convite pendente para esse e-mail.');
-      }
-      const conv: Convite = { id: novoId(), email, papel_global: c.papel_global, projeto_id: c.projeto_id, papel_projeto: c.papel_projeto, criado_em: agora(), usado_em: null };
-      e.convites.push(conv);
-      registrar(conv.projeto_id, 'convite', `Convite para ${email}` + (conv.papel_projeto ? ` como ${NOME_PAPEL_LOG[conv.papel_projeto]}` : ''));
-      // quem já tem conta recebe o acesso na hora (o banco faz o mesmo)
-      const existente = e.perfis.find((p) => p.email === email);
-      if (existente) {
-        if (conv.papel_global === 'admin' && existente.papel !== 'admin') {
-          existente.papel = 'admin';
-          registrar(null, 'usuario', `Perfil de ${existente.nome}: administrador`);
-        }
-        if (conv.projeto_id && conv.papel_projeto) {
-          const m = e.membros.find((x) => x.projeto_id === conv.projeto_id && x.usuario_id === existente.id);
-          if (!m || m.papel !== conv.papel_projeto) {
-            if (m) m.papel = conv.papel_projeto;
-            else e.membros.push({ projeto_id: conv.projeto_id, usuario_id: existente.id, papel: conv.papel_projeto });
-            registrar(conv.projeto_id, 'permissao', `Acesso ao projeto: ${existente.nome} como ${NOME_PAPEL_LOG[conv.papel_projeto]}`);
-          }
-        }
-        conv.usado_em = agora();
-      }
-      salvar();
-    },
-    async cancelarConvite(id) {
-      const u = exigirSessao();
-      const c = e.convites.find((x) => x.id === id);
-      if (!c || c.usado_em) return;
-      exigir(ehAdmin(u) || (c.projeto_id !== null && podeGerirProjeto(u, e.membros, c.projeto_id)));
-      e.convites = e.convites.filter((x) => x.id !== id);
-      salvar();
-    },
-
-    async contatos(projetoId) {
-      const u = exigirSessao();
-      exigir(podeVerProjeto(u, e.membros, projetoId));
-      return e.contatos
-        .filter((c) => c.projeto_id === projetoId)
-        .map((c) => ({ ...c }))
-        .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    },
-    async salvarContato(c: ContatoEntrada) {
-      const u = exigirSessao();
-      exigir(podeEditarProjeto(u, e.membros, c.projeto_id));
+    async contatos() { exigir(); return e.contatos.map((c) => ({ ...c })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); },
+    async salvarContato(c) {
+      exigir();
       const nome = c.nome.trim();
       if (!nome || nome.length > 80) throw new ErroApp('O nome precisa ter de 1 a 80 letras.');
       if (!validarE164(c.telefone).ok) throw new ErroApp('Informe o número no formato internacional, ex.: +55 82 99999-0000.');
-      if (!/^\d{2}:\d{2}$/.test(c.envio_inicio) || !/^\d{2}:\d{2}$/.test(c.envio_fim)) throw new ErroApp('Horário inválido.');
-      if (c.consentimento_obs.length > 300) throw new ErroApp('A observação pode ter até 300 letras.');
-      if (e.contatos.some((x) => x.projeto_id === c.projeto_id && x.telefone === c.telefone && x.id !== c.id)) {
-        throw new ErroApp('Já existe um contato com esse número neste projeto.');
-      }
-      const t = agora();
+      if (e.contatos.some((x) => x.telefone === c.telefone && x.id !== c.id)) throw new ErroApp('Já existe um contato com esse número.');
+      const t = relogio().toISOString();
       if (c.id) {
-        const atual = e.contatos.find((x) => x.id === c.id && x.projeto_id === c.projeto_id);
-        if (!atual) throw new ErroApp('Contato não encontrado.');
-        const det = atual.ativo && !c.ativo ? 'Contato do WhatsApp desativado: '
-          : !atual.ativo && c.ativo ? 'Contato do WhatsApp reativado: '
-          : !atual.consentimento_em && c.consentimento_em ? 'Consentimento registrado: '
-          : 'Contato do WhatsApp alterado: ';
-        Object.assign(atual, { ...c, nome, atualizado_em: t });
-        delete atual.telefone_oculto;
-        registrar(c.projeto_id, 'contato', det + nome);
+        const a = e.contatos.find((x) => x.id === c.id);
+        if (!a) throw new ErroApp('Contato não encontrado.');
+        const det = a.ativo && !c.ativo ? 'desativado' : !a.ativo && c.ativo ? 'reativado' : !a.consentimento_em && c.consentimento_em ? 'consentimento registrado' : 'alterado';
+        Object.assign(a, { ...c, nome, atualizado_em: t });
+        delete a.telefone_oculto;
+        registrar('contato', `Contato do WhatsApp ${det}: ${nome}`);
       } else {
         e.contatos.push({ ...c, id: novoId(), nome, criado_em: t, atualizado_em: t });
-        registrar(c.projeto_id, 'contato', 'Contato do WhatsApp incluído: ' + nome);
+        registrar('contato', 'Contato do WhatsApp incluído: ' + nome);
       }
       salvar();
     },
     async excluirContato(id) {
-      const u = exigirSessao();
+      exigir();
       const c = e.contatos.find((x) => x.id === id);
       if (!c) return;
-      exigir(podeEditarProjeto(u, e.membros, c.projeto_id));
       e.contatos = e.contatos.filter((x) => x.id !== id);
-      registrar(c.projeto_id, 'contato', 'Contato do WhatsApp excluído: ' + c.nome);
+      e.tarefas.forEach((t) => { t.destinatarios = t.destinatarios.filter((d) => d !== id); });
+      registrar('contato', 'Contato do WhatsApp excluído: ' + c.nome);
       salvar();
     },
-
-    async fontes() {
-      const u = exigirSessao();
-      if (!u.ativo) return [];
-      return e.fontes.map((f) => ({ ...f })).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR'));
+    async enviarTeste(id) {
+      exigir();
+      const c = e.contatos.find((x) => x.id === id);
+      if (!c) throw new ErroApp('Contato não encontrado.');
+      e.mensagens.push({ id: novoId(), alertaId: null, tarefaId: null, contatoId: c.id, contatoNome: c.nome, telefone: c.telefone || c.telefone_oculto || '', conteudo: 'Mensagem de teste', status: 'simulada', erro: 'Demonstração: nada é enviado de verdade', tentativas: 0, custoEstimado: 0, criadoEm: relogio().toISOString() });
+      salvar();
+      return 'Na demonstração nada é enviado: a mensagem aparece só na Central de alertas.';
     },
+
+    async fontes() { exigir(); return e.fontes.map((f) => ({ ...f })).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR')); },
     async salvarFonte(f, nova) {
-      const u = exigirSessao();
-      exigir(ehAdmin(u));
+      exigir();
       const nome = f.nome.trim();
-      if (!nome || nome.length > 80) throw new ErroApp('O nome precisa ter de 1 a 80 letras.');
-      if (f.observacao.length > 300) throw new ErroApp('A observação pode ter até 300 letras.');
-      const atual = e.fontes.find((x) => x.id === f.id);
+      if (!nome) throw new ErroApp('Informe o nome.');
+      const a = e.fontes.find((x) => x.id === f.id);
       if (nova) {
-        if (!/^[a-z0-9-]{2,40}$/.test(f.id)) throw new ErroApp('Identificador inválido.');
-        if (atual) throw new ErroApp('Já existe uma fonte com esse nome.');
-        const ordem = Math.max(0, ...e.fontes.filter((x) => x.categoria === f.categoria).map((x) => x.ordem)) + 1;
-        e.fontes.push({ ...f, nome, ordem, atualizado_em: agora() });
-        registrar(null, 'fonte', 'Fonte incluída: ' + nome);
-      } else {
-        if (!atual) throw new ErroApp('Fonte não encontrada.');
-        const det = atual.habilitada !== f.habilitada ? (f.habilitada ? 'Fonte habilitada: ' : 'Fonte desabilitada: ') : 'Fonte alterada: ';
-        const mudou = atual.habilitada !== f.habilitada || atual.situacao !== f.situacao || atual.observacao !== f.observacao || atual.nome !== nome || atual.categoria !== f.categoria;
-        Object.assign(atual, { ...f, nome, atualizado_em: agora() });
-        if (mudou) registrar(null, 'fonte', det + nome);
+        if (a) throw new ErroApp('Já existe uma fonte com esse nome.');
+        e.fontes.push({ ...f, nome, ordem: Math.max(0, ...e.fontes.filter((x) => x.categoria === f.categoria).map((x) => x.ordem)) + 1, atualizado_em: relogio().toISOString() });
+        registrar('fonte', 'Fonte incluída: ' + nome);
+      } else if (a) {
+        const det = a.habilitada !== f.habilitada ? (f.habilitada ? 'habilitada' : 'desabilitada') : 'alterada';
+        Object.assign(a, { ...f, nome, atualizado_em: relogio().toISOString() });
+        registrar('fonte', `Fonte ${det}: ${nome}`);
       }
       salvar();
     },
     async excluirFonte(id) {
-      const u = exigirSessao();
-      exigir(ehAdmin(u));
+      exigir();
       const f = e.fontes.find((x) => x.id === id);
       if (!f) return;
       e.fontes = e.fontes.filter((x) => x.id !== id);
-      registrar(null, 'fonte', 'Fonte excluída: ' + f.nome);
+      registrar('fonte', 'Fonte excluída: ' + f.nome);
       salvar();
+    },
+    async uso() { exigir(); return e.uso.map((u) => ({ ...u })); },
+    async statusServidor() {
+      const mes = hojeMaceio(relogio()).slice(0, 7);
+      const usados = e.uso.filter((u) => u.mes === mes).reduce((s, u) => s + u.consultas, 0);
+      return { travelpayouts: false, googleFlights: false, whatsapp: false, modelo: null, saldoTempoReal: Math.max(0, e.config.limite_tempo_real_mes - usados) };
     },
 
-    async atividades(limite) {
-      const u = exigirSessao();
-      return e.atividades
-        .filter((a) => ehAdmin(u) || a.usuario_id === u.id || (a.projeto_id !== null && podeVerProjeto(u, e.membros, a.projeto_id)))
-        .slice(-limite)
-        .reverse()
-        .map((a) => ({ ...a }));
-    },
-    async preferencias() {
-      const u = exigirSessao();
-      return { ...PREF_PADRAO, ...e.preferencias[u.id] };
-    },
+    async preferencias() { exigir(); return { ...e.prefs }; },
     async salvarPreferencias(p) {
-      const u = exigirSessao();
+      exigir();
       if (!/^[A-Z]{3}$/.test(p.origem_padrao)) throw new ErroApp('Use o código do aeroporto com 3 letras, ex.: MCZ.');
-      if (p.aeroportos_proximos.some((a) => !/^[A-Z]{3}$/.test(a))) throw new ErroApp('Aeroportos próximos: use códigos de 3 letras.');
-      e.preferencias[u.id] = { moeda: p.moeda, origem_padrao: p.origem_padrao, aeroportos_proximos: [...new Set(p.aeroportos_proximos)] };
+      e.prefs = { ...p, aeroportos_proximos: [...new Set(p.aeroportos_proximos)] };
       salvar();
     },
+    async configuracoes() { exigir(); return { ...e.config }; },
+    async salvarConfiguracoes(c) { exigir(); e.config = { ...c }; registrar('configuracao', 'Limites e horários alterados'); salvar(); },
+    async atividades(limite) { exigir(); return e.atividades.slice(-limite).reverse().map((a) => ({ ...a })); },
+
+    async pesquisar(p: ParametrosPesquisa) {
+      exigir();
+      const agora = relogio();
+      const r = await executarPesquisa(p, fontesSimuladas(agora), agora);
+      contarUso(Object.values(r.consultas).reduce((s, n) => s + (n ?? 0), 0), agora);
+      const id = novoId();
+      e.pesquisas.unshift({ id, parametros: p, total: r.ofertas.length, criadoEm: agora.toISOString(), tarefaId: null, resultado: { ...r, ofertas: r.ofertas.slice(0, 400) } });
+      e.pesquisas = e.pesquisas.slice(0, 8);
+      e.historico.push(...pontosParaHistorico(r.ofertas, { id: null, parametros: p }, agora));
+      salvar();
+      return { ...r, pesquisaId: id };
+    },
+    async pesquisasRecentes(limite) { exigir(); return e.pesquisas.slice(0, limite).map(({ resultado: _r, ...x }) => ({ ...x })); },
+    async resultadoDaPesquisa(id) { exigir(); return e.pesquisas.find((x) => x.id === id)?.resultado ?? null; },
+
+    async tarefas() { exigir(); await emDia(); return e.tarefas.map((t) => structuredClone(t)).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)); },
+    async salvarTarefa(entrada) {
+      exigir();
+      if (!entrada.nome.trim()) throw new ErroApp('Dê um nome para a tarefa.');
+      if (!entrada.parametros.origens.length) throw new ErroApp('Informe a origem.');
+      if (entrada.inicio && entrada.fim && entrada.fim < entrada.inicio) throw new ErroApp('O fim precisa ser depois do início.');
+      const agora = relogio();
+      const atual = entrada.id ? e.tarefas.find((x) => x.id === entrada.id) : undefined;
+      const t: Tarefa = { ...(atual ?? { id: novoId(), criadoEm: agora.toISOString(), ultimaExecucao: null }), ...structuredClone(entrada), proximaExecucao: null } as Tarefa;
+      t.proximaExecucao = proximaExecucao(t, agora);
+      if (atual) {
+        registrar('tarefa', atual.status !== t.status ? `Tarefa ${t.status === 'pausada' ? 'pausada' : t.status === 'ativa' ? 'reativada' : 'encerrada'}: ${t.nome}` : 'Tarefa alterada: ' + t.nome);
+        Object.assign(atual, t);
+      } else { e.tarefas.push(t); registrar('tarefa', 'Tarefa criada: ' + t.nome); }
+      salvar();
+      return structuredClone(t);
+    },
+    async excluirTarefa(id) {
+      exigir();
+      const t = e.tarefas.find((x) => x.id === id);
+      if (!t) return;
+      e.tarefas = e.tarefas.filter((x) => x.id !== id);
+      e.execucoes = e.execucoes.filter((x) => x.tarefaId !== id);
+      e.alertas = e.alertas.filter((x) => x.tarefaId !== id);
+      e.historico.forEach((h) => { if (h.tarefaId === id) h.tarefaId = null; });
+      registrar('tarefa', 'Tarefa excluída: ' + t.nome);
+      salvar();
+    },
+    async executarTarefa(id) {
+      exigir();
+      const t = e.tarefas.find((x) => x.id === id);
+      if (!t) throw new ErroApp('Tarefa não encontrada.');
+      const x = await rodar(t, relogio());
+      salvar();
+      return { status: x.status === 'erro' ? 'erro' : x.status === 'parcial' ? 'parcial' : 'ok', erro: x.erro, ofertas: x.ofertas, alertas: x.alertas };
+    },
+    async execucoes(tarefaId, limite) { exigir(); return e.execucoes.filter((x) => !tarefaId || x.tarefaId === tarefaId).slice(-limite).reverse().map((x) => ({ ...x })); },
+    async alertas(limite) {
+      exigir();
+      const nomes = new Map(e.tarefas.map((t) => [t.id, t.nome]));
+      return e.alertas.slice(-limite).reverse().map((a) => ({ ...a, tarefaNome: nomes.get(a.tarefaId) ?? a.tarefaNome }));
+    },
+    async mensagens(limite) { exigir(); return e.mensagens.slice(-limite).reverse().map((m) => ({ ...m })); },
+
+    async rotasMonitoradas() {
+      exigir();
+      const m = new Map<string, PontoHistorico[]>();
+      for (const h of e.historico) m.set(h.chaveRota, [...(m.get(h.chaveRota) ?? []), h]);
+      return [...m.entries()].map(([chaveRota, ps]) => {
+        const u = ps[ps.length - 1];
+        return { chaveRota, origem: u.origem, destino: u.destino, pontos: ps.length, ultimo: u.precoPorPessoa, ultimoEm: u.registradoEm };
+      }).sort((a, b) => b.pontos - a.pontos || b.ultimoEm.localeCompare(a.ultimoEm));
+    },
+    async historico(chave) { exigir(); return e.historico.filter((h) => h.chaveRota === chave).map((h) => ({ ...h })); },
+
+    async favoritos() { exigir(); return e.favoritos.map((f) => ({ ...f })).sort((a, b) => b.criado_em.localeCompare(a.criado_em)); },
+    async salvarFavorito(f) {
+      exigir();
+      if (!f.titulo.trim()) throw new ErroApp('Dê um nome.');
+      const a = f.id ? e.favoritos.find((x) => x.id === f.id) : undefined;
+      if (a) Object.assign(a, f); else e.favoritos.push({ ...f, id: novoId(), criado_em: relogio().toISOString() });
+      salvar();
+    },
+    async excluirFavorito(id) { exigir(); e.favoritos = e.favoritos.filter((x) => x.id !== id); salvar(); },
   };
   return repo;
 }

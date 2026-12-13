@@ -1,72 +1,35 @@
-// Tipos do app. Os nomes seguem as tabelas do banco (supabase/migrations).
+// Tipos do app. Os do motor (ofertas, tarefas, alertas…) vêm de supabase/functions/_shared/tipos.ts.
+import type { Alerta, CategoriaFonteBase, Execucao, Mensagem, ParametrosPesquisa, PontoHistorico, ResultadoPesquisa, Tarefa, UsoIntegracao } from './motor';
 
-export type PapelGlobal = 'admin' | 'usuario';
-export type PapelProjeto = 'dono' | 'editor' | 'leitor';
+export type { Alerta, Execucao, Mensagem, ParametrosPesquisa, PontoHistorico, ResultadoPesquisa, Tarefa, UsoIntegracao };
 
-export interface Perfil {
-  id: string;
-  nome: string;
-  email: string;
-  papel: PapelGlobal;
-  ativo: boolean;
-  criado_em: string;
-}
+export interface Perfil { id: string; nome: string; email: string }
 
-export interface Projeto {
-  id: string;
-  slug: string;
-  nome: string;
-  descricao: string;
-}
-
-/** Projeto visto por quem está logado: o papel dele no projeto ('admin' quando é administrador geral). */
-export interface ProjetoAcessivel extends Projeto {
-  meuPapel: PapelProjeto | 'admin';
-}
-
-export interface Membro {
-  projeto_id: string;
-  usuario_id: string;
-  papel: PapelProjeto;
-}
-
-export interface Convite {
-  id: string;
-  email: string;
-  papel_global: PapelGlobal;
-  projeto_id: string | null;
-  papel_projeto: PapelProjeto | null;
-  criado_em: string;
-  usado_em: string | null;
-}
-
-export interface NovoConvite {
-  email: string;
-  papel_global: PapelGlobal;
-  projeto_id: string | null;
-  papel_projeto: PapelProjeto | null;
+export interface Sessao {
+  usuario: Perfil;
+  /** o e-mail está na lista de autorizados */
+  autorizado: boolean;
 }
 
 export interface Contato {
   id: string;
-  projeto_id: string;
   nome: string;
   /** Formato internacional (+5582999990000). Vazio só na prévia pública, onde os números não aparecem. */
   telefone: string;
-  /** Só na prévia pública: o número com dígitos escondidos, para mostrar no lugar do completo. */
+  /** Só na prévia pública: o número com dígitos escondidos. */
   telefone_oculto?: string;
   ativo: boolean;
-  envio_inicio: string; // HH:MM
-  envio_fim: string; // HH:MM
+  envio_inicio: string;
+  envio_fim: string;
   consentimento_em: string | null;
   consentimento_obs: string;
   criado_em: string;
   atualizado_em: string;
 }
 
-export type ContatoEntrada = Pick<Contato, 'projeto_id' | 'nome' | 'telefone' | 'ativo' | 'envio_inicio' | 'envio_fim' | 'consentimento_em' | 'consentimento_obs'> & { id?: string };
+export type ContatoEntrada = Pick<Contato, 'nome' | 'telefone' | 'ativo' | 'envio_inicio' | 'envio_fim' | 'consentimento_em' | 'consentimento_obs'> & { id?: string };
 
-export type CategoriaFonte = 'comparador' | 'agencia' | 'cia_nacional' | 'cia_internacional' | 'low_cost' | 'provedor_dados' | 'mensagens' | 'ia';
+export type CategoriaFonte = CategoriaFonteBase;
 export type SituacaoFonte = 'nao_configurada' | 'em_avaliacao' | 'conectada' | 'com_falha';
 
 export interface Fonte {
@@ -76,37 +39,45 @@ export interface Fonte {
   habilitada: boolean;
   situacao: SituacaoFonte;
   observacao: string;
+  limite_mensal: number | null;
   ordem: number;
   atualizado_em: string;
 }
 
-export interface Atividade {
-  id: number;
-  projeto_id: string | null;
-  usuario_id: string | null;
-  acao: string;
-  detalhe: string;
-  criado_em: string;
-}
+export type FonteEntrada = Pick<Fonte, 'id' | 'nome' | 'categoria' | 'habilitada' | 'situacao' | 'observacao' | 'limite_mensal'>;
+
+export interface Atividade { id: number; usuario_id: string | null; acao: string; detalhe: string; criado_em: string }
 
 export type Moeda = 'BRL' | 'USD' | 'EUR' | 'GBP';
 
-export interface Preferencias {
-  moeda: Moeda;
-  origem_padrao: string;
-  aeroportos_proximos: string[];
+export interface Preferencias { moeda: Moeda; origem_padrao: string; aeroportos_proximos: string[]; adultos_padrao: number }
+
+export interface Configuracoes { limite_tempo_real_mes: number; limite_mensagens_mes: number; horario_relatorio: string }
+
+export interface PesquisaResumo { id: string; parametros: ParametrosPesquisa; total: number; criadoEm: string; tarefaId: string | null }
+
+export interface Favorito {
+  id: string;
+  tipo: 'destino' | 'pesquisa' | 'oferta' | 'viagem';
+  titulo: string;
+  dados: Record<string, unknown>;
+  comprado: boolean;
+  criado_em: string;
 }
 
-export interface Sessao {
-  usuario: Perfil;
-}
+export interface RotaMonitorada { chaveRota: string; origem: string; destino: string; pontos: number; ultimo: number; ultimoEm: string }
+
+export interface StatusServidor { travelpayouts: boolean; googleFlights: boolean; whatsapp: boolean; modelo: string | null; saldoTempoReal: number }
+
+export interface ResumoExecucao { status: 'ok' | 'erro' | 'parcial'; erro: string; ofertas: number; alertas: number }
+
+export type TarefaEntrada = Omit<Tarefa, 'id' | 'proximaExecucao' | 'ultimaExecucao' | 'criadoEm'> & { id?: string };
 
 export type ModoDados = 'demo' | 'supabase';
 
 export interface Repositorio {
   modo: ModoDados;
 
-  // Conta
   sessao(): Promise<Sessao | null>;
   aoMudarSessao(cb: () => void): () => void;
   entrar(email: string, senha: string): Promise<void>;
@@ -114,38 +85,48 @@ export interface Repositorio {
   recuperarSenha(email: string): Promise<void>;
   definirSenha(senha: string): Promise<void>;
   sair(): Promise<void>;
-  /** Só na demonstração: contas para entrar sem senha. */
-  contasDemo?(): Promise<Perfil[]>;
-  entrarComo?(id: string): Promise<void>;
-  /** Só na demonstração: cópia de segurança dos dados guardados no navegador. */
+  atualizarNome(nome: string): Promise<void>;
+  /** Só na demonstração */
+  entrarDemo?(): Promise<void>;
   exportar?(): string;
   importar?(json: string): void;
   reiniciar?(): void;
 
-  // Projetos, pessoas e permissões
-  projetos(): Promise<ProjetoAcessivel[]>;
-  perfis(): Promise<Perfil[]>;
-  membros(projetoId: string): Promise<Membro[]>;
-  definirAcesso(projetoId: string, usuarioId: string, papel: PapelProjeto | null): Promise<void>;
-  atualizarPerfil(id: string, dados: Partial<Pick<Perfil, 'nome' | 'papel' | 'ativo'>>): Promise<void>;
-  convites(): Promise<Convite[]>;
-  convidar(c: NovoConvite): Promise<void>;
-  cancelarConvite(id: string): Promise<void>;
-
-  // Contatos do WhatsApp
-  contatos(projetoId: string): Promise<Contato[]>;
+  contatos(): Promise<Contato[]>;
   salvarContato(c: ContatoEntrada): Promise<void>;
   excluirContato(id: string): Promise<void>;
+  enviarTeste(id: string): Promise<string>;
 
-  // Fontes e integrações
   fontes(): Promise<Fonte[]>;
-  salvarFonte(f: Pick<Fonte, 'id' | 'nome' | 'categoria' | 'habilitada' | 'situacao' | 'observacao'>, nova: boolean): Promise<void>;
+  salvarFonte(f: FonteEntrada, nova: boolean): Promise<void>;
   excluirFonte(id: string): Promise<void>;
+  uso(): Promise<UsoIntegracao[]>;
+  statusServidor(): Promise<StatusServidor>;
 
-  // Registro e preferências
-  atividades(limite: number): Promise<Atividade[]>;
   preferencias(): Promise<Preferencias>;
   salvarPreferencias(p: Preferencias): Promise<void>;
+  configuracoes(): Promise<Configuracoes>;
+  salvarConfiguracoes(c: Configuracoes): Promise<void>;
+  atividades(limite: number): Promise<Atividade[]>;
+
+  pesquisar(p: ParametrosPesquisa): Promise<ResultadoPesquisa & { pesquisaId: string }>;
+  pesquisasRecentes(limite: number): Promise<PesquisaResumo[]>;
+  resultadoDaPesquisa(id: string): Promise<ResultadoPesquisa | null>;
+
+  tarefas(): Promise<Tarefa[]>;
+  salvarTarefa(t: TarefaEntrada): Promise<Tarefa>;
+  excluirTarefa(id: string): Promise<void>;
+  executarTarefa(id: string): Promise<ResumoExecucao>;
+  execucoes(tarefaId: string | null, limite: number): Promise<Execucao[]>;
+  alertas(limite: number): Promise<Alerta[]>;
+  mensagens(limite: number): Promise<Mensagem[]>;
+
+  rotasMonitoradas(): Promise<RotaMonitorada[]>;
+  historico(chaveRota: string): Promise<PontoHistorico[]>;
+
+  favoritos(): Promise<Favorito[]>;
+  salvarFavorito(f: Omit<Favorito, 'id' | 'criado_em'> & { id?: string }): Promise<void>;
+  excluirFavorito(id: string): Promise<void>;
 }
 
 /** Erro com mensagem pronta para mostrar na tela. */

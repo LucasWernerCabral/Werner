@@ -1,139 +1,118 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { armazenamentoMemoria, criarRepositorioDemo } from '../src/dados/demo';
-import { PROJETO_PRINCIPAL } from '../src/dados/sementes';
 import type { Repositorio } from '../src/dados/tipos';
 
-const P = PROJETO_PRINCIPAL.id;
+const AGORA = new Date('2026-12-13T18:00:00Z');
 let repo: Repositorio;
+let arm: ReturnType<typeof armazenamentoMemoria>;
 
 beforeEach(() => {
-  repo = criarRepositorioDemo(armazenamentoMemoria(), () => new Date('2026-12-13T18:00:00Z'));
+  arm = armazenamentoMemoria();
+  repo = criarRepositorioDemo(arm, () => AGORA);
 });
 
-const entrar = (id: string) => repo.entrarComo!(id);
-
-describe('demonstração', () => {
-  it('começa com o administrador, um leitor, os dois contatos sem número (prévia pública) e 42 fontes', async () => {
+describe('demonstração com acesso único', () => {
+  it('começa fora e, ao entrar, traz os dois contatos ocultos, as fontes e uma tarefa de exemplo com histórico', async () => {
     expect(await repo.sessao()).toBeNull();
-    await entrar('demo-lucas');
-    expect((await repo.sessao())!.usuario.papel).toBe('admin');
-    const contatos = await repo.contatos(P);
+    await expect(repo.contatos()).rejects.toThrow('Entre');
+    await repo.entrarDemo!();
+    const s = (await repo.sessao())!;
+    expect(s.autorizado).toBe(true);
+    const contatos = await repo.contatos();
     expect(contatos.map((c) => c.nome)).toEqual(['Amanda Fontan', 'Lucas Werner']);
     expect(contatos.every((c) => c.telefone === '' && c.telefone_oculto?.includes('••••'))).toBe(true);
-    expect(contatos.every((c) => c.consentimento_em === null)).toBe(true);
-    expect((await repo.fontes()).length).toBe(42);
-    expect((await repo.projetos())[0].meuPapel).toBe('admin');
+    expect((await repo.fontes()).length).toBeGreaterThan(40);
+    const tarefas = await repo.tarefas();
+    expect(tarefas).toHaveLength(1);
+    expect(tarefas[0].nome).toBe('Férias de janeiro de 2027');
+    expect((await repo.rotasMonitoradas()).length).toBeGreaterThan(5);
+    expect((await repo.execucoes(null, 50)).length).toBeGreaterThanOrEqual(10);
   });
 
-  it('leitor vê, mas não altera contatos, fontes nem permissões', async () => {
-    await entrar('demo-visitante');
-    expect((await repo.projetos())[0].meuPapel).toBe('leitor');
-    expect((await repo.contatos(P)).length).toBe(2);
-    await expect(repo.salvarContato({ projeto_id: P, nome: 'X', telefone: '+5582900000001', ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: null, consentimento_obs: '' }))
-      .rejects.toThrow('permissão');
-    await expect(repo.salvarFonte({ id: 'x', nome: 'X', categoria: 'comparador', habilitada: false, situacao: 'nao_configurada', observacao: '' }, true)).rejects.toThrow('permissão');
-    await expect(repo.definirAcesso(P, 'demo-visitante', 'dono')).rejects.toThrow('permissão');
-    await repo.atualizarPerfil('demo-visitante', { papel: 'admin', nome: 'Visita' });
-    const eu = (await repo.sessao())!.usuario;
-    expect(eu.papel).toBe('usuario');
-    expect(eu.nome).toBe('Visita');
-    await expect(repo.atualizarPerfil('demo-lucas', { nome: 'Outro' })).rejects.toThrow('permissão');
+  it('explora destinos e separa Brasil e exterior, um resultado por destino', async () => {
+    await repo.entrarDemo!();
+    const r = await repo.pesquisar({ modalidade: 'exploratoria', origens: ['MCZ'], destinos: [], adultos: 2, periodoInicio: '2027-01-01', periodoFim: '2027-01-31', duracaoMin: 7, duracaoMax: 10, escopo: 'ambos' });
+    expect(r.ofertas.some((o) => o.nacional)).toBe(true);
+    expect(r.ofertas.some((o) => !o.nacional)).toBe(true);
+    const chaves = r.ofertas.map((o) => `${o.origem}-${o.destino}`);
+    expect(new Set(chaves).size).toBe(chaves.length);
+    expect(r.ofertas.every((o) => o.precoTotal === o.precoPorPessoa * 2)).toBe(true);
+    const lista = await repo.pesquisasRecentes(5);
+    expect(lista[0].id).toBe(r.pesquisaId);
+    expect((await repo.resultadoDaPesquisa(r.pesquisaId))!.ofertas.length).toBe(r.ofertas.length);
   });
 
-  it('administrador inclui contato com consentimento e tudo fica registrado', async () => {
-    await entrar('demo-lucas');
-    await repo.salvarContato({ projeto_id: P, nome: 'Teste', telefone: '+5582900000001', ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: null, consentimento_obs: '' });
-    await expect(repo.salvarContato({ projeto_id: P, nome: 'Repetido', telefone: '+5582900000001', ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: null, consentimento_obs: '' }))
-      .rejects.toThrow('Já existe');
-    await expect(repo.salvarContato({ projeto_id: P, nome: 'Sem formato', telefone: '82900000001', ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: null, consentimento_obs: '' }))
-      .rejects.toThrow('formato internacional');
-    const c = (await repo.contatos(P)).find((x) => x.nome === 'Teste')!;
-    await repo.salvarContato({ ...c, consentimento_em: '2026-12-13T12:00:00Z', consentimento_obs: 'respondeu SIM' });
-    await repo.salvarContato({ ...c, consentimento_em: '2026-12-13T12:00:00Z', ativo: false });
-    await repo.excluirContato(c.id);
-    const log = (await repo.atividades(10)).map((a) => a.detalhe);
-    expect(log.slice(0, 4)).toEqual([
-      'Contato do WhatsApp excluído: Teste',
-      'Contato do WhatsApp desativado: Teste',
-      'Consentimento registrado: Teste',
-      'Contato do WhatsApp incluído: Teste',
-    ]);
+  it('pesquisa com datas exatas devolve só aquelas datas', async () => {
+    await repo.entrarDemo!();
+    const r = await repo.pesquisar({ modalidade: 'tradicional', origens: ['MCZ'], destinos: ['GRU'], adultos: 1, ida: '2027-02-10', volta: '2027-02-17' });
+    expect(r.ofertas.length).toBeGreaterThan(0);
+    expect(r.ofertas.every((o) => o.ida === '2027-02-10' && o.volta === '2027-02-17')).toBe(true);
   });
 
-  it('informar o número de um contato da prévia pública tira o número oculto', async () => {
-    await entrar('demo-lucas');
-    const c = (await repo.contatos(P))[0];
-    await repo.salvarContato({ ...c, telefone: '+5582900000009' });
-    const depois = (await repo.contatos(P))[0];
-    expect(depois.telefone).toBe('+5582900000009');
-    expect(depois.telefone_oculto).toBeUndefined();
+  it('cria, executa, pausa e exclui tarefas; alertas viram mensagens simuladas', async () => {
+    await repo.entrarDemo!();
+    const contatos = await repo.contatos();
+    const t = await repo.salvarTarefa({
+      nome: 'Lisboa em maio', descricao: '', parametros: { modalidade: 'flexivel', origens: ['MCZ'], destinos: ['LIS'], adultos: 2, periodoInicio: '2027-05-01', periodoFim: '2027-05-31', duracaoMin: 7, duracaoMax: 10 },
+      companhiasPreferidas: [], fontes: [], frequencia: 'diaria', horarios: ['08:00'], diasSemana: [], inicio: null, fim: null,
+      criterios: { menorPreco: true, precoMax: 99999 }, intervaloMinHoras: 12, modoEnvio: 'imediato', destinatarios: contatos.map((c) => c.id), status: 'ativa',
+    });
+    expect(t.proximaExecucao).toBe('2026-12-14T11:00:00.000Z');
+    const r = await repo.executarTarefa(t.id);
+    expect(r.status).toBe('ok');
+    expect(r.alertas).toBeGreaterThan(0);
+    const msgs = (await repo.mensagens(50)).filter((m) => m.tarefaId === t.id);
+    expect(msgs.length).toBe(r.alertas * 2);
+    expect(msgs.every((m) => m.status === 'simulada')).toBe(true);
+    await repo.salvarTarefa({ ...t, status: 'pausada' });
+    expect((await repo.tarefas()).find((x) => x.id === t.id)!.proximaExecucao).toBeNull();
+    await repo.excluirTarefa(t.id);
+    expect((await repo.tarefas()).some((x) => x.id === t.id)).toBe(false);
   });
 
-  it('mantém sempre um administrador ativo', async () => {
-    await entrar('demo-lucas');
-    await expect(repo.atualizarPerfil('demo-lucas', { papel: 'usuario' })).rejects.toThrow('pelo menos um administrador');
-    await expect(repo.atualizarPerfil('demo-lucas', { ativo: false })).rejects.toThrow('pelo menos um administrador');
-    await repo.atualizarPerfil('demo-visitante', { papel: 'admin' });
-    await repo.atualizarPerfil('demo-lucas', { papel: 'usuario' });
-    expect((await repo.sessao())!.usuario.papel).toBe('usuario');
+  it('não envia para contato sem consentimento', async () => {
+    await repo.entrarDemo!();
+    await repo.salvarContato({ nome: 'Teste', telefone: '+5582900000001', ativo: true, envio_inicio: '00:00', envio_fim: '23:59', consentimento_em: null, consentimento_obs: '' });
+    const novo = (await repo.contatos()).find((c) => c.nome === 'Teste')!;
+    const t = await repo.salvarTarefa({
+      nome: 'Só teste', descricao: '', parametros: { modalidade: 'tradicional', origens: ['MCZ'], destinos: ['GRU'], adultos: 1, ida: '2027-02-10', volta: '2027-02-17' },
+      companhiasPreferidas: [], fontes: [], frequencia: 'manual', horarios: [], diasSemana: [], inicio: null, fim: null,
+      criterios: { precoMax: 99999 }, intervaloMinHoras: 0, modoEnvio: 'imediato', destinatarios: [novo.id], status: 'ativa',
+    });
+    await repo.executarTarefa(t.id);
+    expect((await repo.mensagens(100)).some((m) => m.contatoId === novo.id)).toBe(false);
   });
 
-  it('convite: aplicado ao criar a conta e na hora para quem já tem conta', async () => {
-    await entrar('demo-lucas');
-    await repo.convidar({ email: 'Nova@Teste.dev', papel_global: 'usuario', projeto_id: P, papel_projeto: 'editor' });
-    await expect(repo.convidar({ email: 'nova@teste.dev', papel_global: 'usuario', projeto_id: P, papel_projeto: 'leitor' })).rejects.toThrow('pendente');
-    await repo.convidar({ email: 'visitante@demonstracao.local', papel_global: 'usuario', projeto_id: P, papel_projeto: 'editor' });
-    const membros = await repo.membros(P);
-    expect(membros.find((m) => m.usuario_id === 'demo-visitante')!.papel).toBe('editor');
-    await repo.sair();
-    await repo.criarConta('Nova Pessoa', 'nova@teste.dev', '');
-    const s = (await repo.sessao())!;
-    expect(s.usuario.email).toBe('nova@teste.dev');
-    expect((await repo.projetos())[0].meuPapel).toBe('editor');
-    await repo.sair();
-    await repo.criarConta('Sem convite', 'sem@teste.dev', '');
-    expect(await repo.projetos()).toEqual([]);
-    expect((await repo.perfis()).length).toBe(1);
+  it('valida contatos e registra atividades', async () => {
+    await repo.entrarDemo!();
+    await expect(repo.salvarContato({ nome: 'X', telefone: '82999', ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: null, consentimento_obs: '' })).rejects.toThrow('formato internacional');
+    await repo.salvarContato({ nome: 'Maria', telefone: '+5582900000002', ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: AGORA.toISOString(), consentimento_obs: 'aceitou' });
+    await expect(repo.salvarContato({ nome: 'Outra', telefone: '+5582900000002', ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: null, consentimento_obs: '' })).rejects.toThrow('Já existe');
+    expect((await repo.atividades(5))[0].detalhe).toContain('Maria');
   });
 
-  it('conta desativada perde acesso a tudo', async () => {
-    await entrar('demo-lucas');
-    await repo.atualizarPerfil('demo-visitante', { ativo: false });
-    await entrar('demo-visitante');
-    expect(await repo.projetos()).toEqual([]);
-    expect(await repo.fontes()).toEqual([]);
-    await expect(repo.contatos(P)).rejects.toThrow('permissão');
-  });
-
-  it('administrador inclui, habilita e exclui fontes', async () => {
-    await entrar('demo-lucas');
-    await repo.salvarFonte({ id: 'nova', nome: 'Nova', categoria: 'agencia', habilitada: false, situacao: 'em_avaliacao', observacao: '' }, true);
-    const f = (await repo.fontes()).find((x) => x.id === 'nova')!;
-    expect(f.categoria).toBe('agencia');
-    await repo.salvarFonte({ ...f, habilitada: true }, false);
-    await repo.excluirFonte('nova');
-    expect((await repo.atividades(3)).map((a) => a.detalhe)).toEqual(['Fonte excluída: Nova', 'Fonte habilitada: Nova', 'Fonte incluída: Nova']);
-  });
-
-  it('cópia de segurança volta igual e recusa texto inválido', async () => {
-    await entrar('demo-lucas');
-    await repo.salvarPreferencias({ moeda: 'EUR', origem_padrao: 'REC', aeroportos_proximos: ['MCZ'] });
-    const copia = repo.exportar!();
-    repo.reiniciar!();
-    expect(await repo.sessao()).toBeNull();
-    await entrar('demo-lucas');
-    expect((await repo.preferencias()).moeda).toBe('BRL');
-    repo.importar!(copia);
+  it('guarda favoritos, preferências e limites; exporta e importa', async () => {
+    await repo.entrarDemo!();
+    await repo.salvarFavorito({ tipo: 'viagem', titulo: 'Europa em julho', dados: { periodo: 'julho de 2027' }, comprado: false });
+    expect((await repo.favoritos())[0].titulo).toBe('Europa em julho');
+    await repo.salvarPreferencias({ moeda: 'BRL', origem_padrao: 'REC', aeroportos_proximos: ['MCZ'], adultos_padrao: 1 });
     expect((await repo.preferencias()).origem_padrao).toBe('REC');
-    expect(() => repo.importar!('{"x":1}')).toThrow('cópia');
+    await repo.salvarConfiguracoes({ limite_tempo_real_mes: 100, limite_mensagens_mes: 50, horario_relatorio: '09:00' });
+    expect((await repo.configuracoes()).limite_tempo_real_mes).toBe(100);
+    const copia = repo.exportar!();
+    const outro = criarRepositorioDemo(armazenamentoMemoria(), () => AGORA);
+    await outro.entrarDemo!();
+    outro.importar!(copia);
+    expect((await outro.favoritos())[0].titulo).toBe('Europa em julho');
+    expect(() => outro.importar!('{"x":1}')).toThrow('não é uma cópia');
   });
 
-  it('guarda os dados entre aberturas', async () => {
-    const arm = armazenamentoMemoria();
-    const r1 = criarRepositorioDemo(arm);
-    await r1.entrarComo!('demo-lucas');
-    await r1.atualizarPerfil('demo-lucas', { nome: 'Lucas W.' });
-    const r2 = criarRepositorioDemo(arm);
-    expect((await r2.sessao())!.usuario.nome).toBe('Lucas W.');
+  it('mantém os dados ao reabrir e sai', async () => {
+    await repo.entrarDemo!();
+    await repo.atualizarNome('Lucas Werner');
+    const reaberto = criarRepositorioDemo(arm, () => AGORA);
+    expect((await reaberto.sessao())!.usuario.nome).toBe('Lucas Werner');
+    await reaberto.sair();
+    expect(await reaberto.sessao()).toBeNull();
   });
 });

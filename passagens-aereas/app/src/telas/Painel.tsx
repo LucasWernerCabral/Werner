@@ -1,134 +1,165 @@
+import { useEffect, useState } from 'react';
+import { serie } from '../../../supabase/functions/_shared/analise.ts';
+import { br, brCurta, hojeMaceio } from '../../../supabase/functions/_shared/datas.ts';
+import { NOME_ALERTA } from '../../../supabase/functions/_shared/alertas.ts';
+import { GraficoLinha, reais, rotuloLocal } from '../componentes';
 import { useApp } from '../contexto';
-import { NOME_CATEGORIA } from '../dados/sementes';
-import type { CategoriaFonte } from '../dados/tipos';
-import { FASES, FASE_ATUAL } from '../modulos';
-import { Cabecalho, Icone, Vazio, haQuanto, useCarregar } from '../ui';
+import type { Alerta, Oferta, PontoHistorico, Tarefa } from '../dados/motor';
+import type { Atividade, StatusServidor, UsoIntegracao } from '../dados/tipos';
+import { FASES } from '../modulos';
+import { Cabecalho, Icone, Vazio, dataHora, haQuanto } from '../ui';
+import { descreverChave } from './Historico';
 
-const css = `
-.fases{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:6px 0 4px}
-.fases .f{border-radius:12px;padding:10px;background:var(--soft);min-height:92px;display:flex;flex-direction:column;gap:4px}
-.fases .f b{font:700 13px var(--hf);color:var(--ink2)}
-.fases .f span{font-size:12.5px;color:var(--muted);line-height:1.3}
-.fases .f.feita{background:var(--brand);color:#fff}
-.fases .f.feita b,.fases .f.feita span{color:#fff}
-.fases .f.prox{background:var(--accent-tint);outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent)}
-.fases .f.prox b{color:var(--accent-ink)}
-@media (max-width:760px){.fases{grid-template-columns:minmax(0,1fr)}.fases .f{min-height:0;flex-direction:row;align-items:baseline;gap:10px}.fases .f b{min-width:62px}}
-.hero{background:linear-gradient(150deg,#0b3b4f,#0e5c6b 60%,#0d9488);color:#fff;border:0}
-.hero h2{color:#fff}
-.hero .sub{color:#cdeeea;margin:-6px 0 14px;font-size:14.5px}
-.hero .fases .f{background:rgba(255,255,255,.1)}
-.hero .fases .f b{color:#fff}.hero .fases .f span{color:#cfe9e6}
-.hero .fases .f.feita{background:#fff}.hero .fases .f.feita b{color:#0b3b4f}.hero .fases .f.feita span{color:#335a63}
-.hero .fases .f.prox{background:#f97316;outline:0}.hero .fases .f.prox b,.hero .fases .f.prox span{color:#fff}
-.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--sh)}
-.kpi .rot{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px;font-weight:500}
-.kpi .rot svg{color:var(--brand-ink)}
-.kpi strong{display:block;font:700 clamp(26px,5vw,34px)/1.1 var(--hf);margin-top:8px;color:var(--ink)}
-.kpi small{color:var(--muted);font-size:13px}
-.futuros{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
-.futuro{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;border:1px dashed var(--line)}
-.futuro b{font-size:14px;font-weight:600;color:var(--ink2);flex:1}
-.futuro em{font-style:normal;font:600 18px var(--hf);color:var(--muted)}
-.cats{display:grid;gap:8px}
-.cat{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px}
-.cat .barra{grid-column:1/-1;height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
-.cat .barra i{display:block;height:100%;background:var(--brand);border-radius:99px}
-`;
+interface Dados {
+  pesquisas: number; tarefas: Tarefa[]; alertas: Alerta[]; enviados: number; atividades: Atividade[]; uso: UsoIntegracao[]; status: StatusServidor;
+  ranking: { nac: Oferta[]; int: Oferta[]; quando: string } | null; evolucao: { titulo: string; sub: string; pontos: PontoHistorico[] } | null; custoMsgs: number;
+}
 
-const FUTUROS: [string, number][] = [
-  ['Pesquisas realizadas', 2], ['Menor preço nacional', 3], ['Menor preço internacional', 3], ['Oportunidades identificadas', 3],
-  ['Tarefas ativas e pausadas', 4], ['Próximas pesquisas programadas', 4], ['Alertas enviados', 5], ['Economia potencial', 3],
-  ['Ranking de destinos nacionais', 3], ['Ranking de destinos internacionais', 3], ['Evolução dos preços', 6], ['Custos das integrações', 2],
-];
+const DIAS: [number, string][] = [[7, '7 dias'], [30, '30 dias'], [90, '90 dias'], [0, 'Tudo']];
 
 export function Painel() {
-  const { repo, eu, projeto, versao, podeEditar } = useApp();
-  const { dados, erro } = useCarregar(async () => {
-    const [membros, contatos, fontes, atividades, pref] = await Promise.all([
-      repo.membros(projeto.id), repo.contatos(projeto.id), repo.fontes(), repo.atividades(8), repo.preferencias(),
-    ]);
-    return { membros, contatos, fontes, atividades, pref };
-  }, [repo, projeto.id, versao]);
+  const { repo, versao, ir } = useApp();
+  const demo = repo.modo === 'demo';
+  const [d, setD] = useState<Dados | null>(null);
+  const [dias, setDias] = useState(30);
 
-  const primeiro = eu.nome.split(' ')[0];
-  if (erro) return <div className="aviso"><Icone nome="alerta" />{erro}</div>;
-  const d = dados;
-  const ativos = d?.contatos.filter((c) => c.ativo) ?? [];
-  const comConsent = ativos.filter((c) => c.consentimento_em).length;
-  const habilitadas = d?.fontes.filter((f) => f.habilitada).length ?? 0;
-  const conectadas = d?.fontes.filter((f) => f.situacao === 'conectada').length ?? 0;
-  const porCat = new Map<CategoriaFonte, number>();
-  d?.fontes.forEach((f) => porCat.set(f.categoria, (porCat.get(f.categoria) ?? 0) + 1));
-  const maxCat = Math.max(1, ...porCat.values());
+  useEffect(() => {
+    let vivo = true;
+    (async () => {
+      const [ps, tarefas, alertas, msgs, atividades, uso, status, rotas] = await Promise.all([
+        repo.pesquisasRecentes(1000), repo.tarefas(), repo.alertas(1000), repo.mensagens(1000), repo.atividades(8), repo.uso(), repo.statusServidor(), repo.rotasMonitoradas(),
+      ]);
+      const desde = dias ? Date.now() - dias * 864e5 : 0;
+      const exp = ps.find((p) => p.parametros.modalidade === 'exploratoria');
+      let ranking: Dados['ranking'] = null;
+      if (exp) {
+        const r = await repo.resultadoDaPesquisa(exp.id);
+        if (r) { const ord = [...r.ofertas].sort((a, b) => a.precoPorPessoa - b.precoPorPessoa); ranking = { nac: ord.filter((o) => o.nacional).slice(0, 5), int: ord.filter((o) => !o.nacional).slice(0, 5), quando: exp.criadoEm }; }
+      }
+      const top = rotas[0];
+      const evolucao = top ? { titulo: `${top.origem} → ${rotuloLocal(top.destino)}`, sub: descreverChave(top.chaveRota), pontos: await repo.historico(top.chaveRota) } : null;
+      const mes = hojeMaceio().slice(0, 7);
+      if (vivo) setD({
+        pesquisas: ps.filter((p) => Date.parse(p.criadoEm) >= desde).length, tarefas, alertas: alertas.filter((a) => Date.parse(a.criadoEm) >= desde),
+        enviados: msgs.filter((m) => Date.parse(m.criadoEm) >= desde && ['enviada', 'entregue', 'lida', 'simulada'].includes(m.status)).length,
+        atividades, uso: uso.filter((u) => u.mes === mes), status, ranking, evolucao,
+        custoMsgs: msgs.filter((m) => m.criadoEm.slice(0, 7) === mes).reduce((s, m) => s + (m.custoEstimado || 0), 0),
+      });
+    })();
+    return () => { vivo = false; };
+  }, [repo, versao, dias]);
+
+  if (!d) return <p className="muted">Carregando…</p>;
+  const ativas = d.tarefas.filter((t) => t.status === 'ativa');
+  const pausadas = d.tarefas.filter((t) => t.status === 'pausada').length;
+  const economia = d.alertas.reduce((s, a) => s + (a.economiaPorPessoa ?? 0) * a.oferta.adultos, 0);
+  const menorNac = d.alertas.filter((a) => a.oferta.nacional).sort((a, b) => a.oferta.precoPorPessoa - b.oferta.precoPorPessoa)[0]?.oferta ?? d.ranking?.nac[0];
+  const menorInt = d.alertas.filter((a) => !a.oferta.nacional).sort((a, b) => a.oferta.precoPorPessoa - b.oferta.precoPorPessoa)[0]?.oferta ?? d.ranking?.int[0];
+  const proximas = ativas.filter((t) => t.proximaExecucao).sort((a, b) => a.proximaExecucao!.localeCompare(b.proximaExecucao!)).slice(0, 5);
+  const consultas = d.uso.reduce((s, u) => s + u.consultas, 0);
+  const custo = d.uso.reduce((s, u) => s + u.custoEstimado, 0) + d.custoMsgs;
 
   return (
     <>
-      <style>{css}</style>
-      <Cabecalho titulo={`Olá, ${primeiro}`} texto={`${projeto.nome} · a estrutura da plataforma está pronta; a pesquisa de passagens entra na Fase 2.`}>
-        {podeEditar && <a className="btn pri" href="#contatos"><Icone nome="whatsapp" />Contatos</a>}
-        <a className="btn" href="#explorador"><Icone nome="globo" />Explorador</a>
+      <style>{PAINEL_CSS}</style>
+      <Cabecalho titulo="Dashboard geral" texto="O que as pesquisas e os monitoramentos encontraram, o que vem por aí e como estão as integrações.">
+        <div className="abas" role="tablist" style={{ margin: 0 }}>
+          {DIAS.map(([n, r]) => <button key={n} type="button" role="tab" aria-selected={dias === n} onClick={() => setDias(n)}>{r}</button>)}
+        </div>
       </Cabecalho>
 
-      <div className="pilha">
-        <section className="card hero">
-          <h2><Icone nome="aviao" />Andamento do projeto</h2>
-          <p className="sub">Fase {FASE_ATUAL} de 7 concluída. Próxima: {FASES[FASE_ATUAL].nome.toLowerCase()}.</p>
-          <div className="fases">
-            {FASES.map((f) => (
-              <div key={f.n} className={'f' + (f.n <= FASE_ATUAL ? ' feita' : f.n === FASE_ATUAL + 1 ? ' prox' : '')}>
-                <b>Fase {f.n}</b><span>{f.nome}</span>
-              </div>
-            ))}
-          </div>
-        </section>
+      <div className="kpis" style={{ marginBottom: 14 }}>
+        <Kpi icone="busca" rot="Pesquisas" v={String(d.pesquisas)} sub="no período" />
+        <Kpi icone="relogio" rot="Tarefas" v={String(d.tarefas.length)} sub={`${ativas.length} ativas · ${pausadas} pausadas`} />
+        <Kpi icone="sino" rot="Oportunidades" v={String(d.alertas.length)} sub={`${d.enviados} mensagens enviadas`} />
+        <Kpi icone="estrela" rot="Economia potencial" v={reais(economia)} sub="soma das quedas, todos os passageiros" />
+        <Kpi icone="aviao" rot="Menor nacional" v={menorNac ? reais(menorNac.precoPorPessoa) : '—'} sub={menorNac ? `${menorNac.destinoNome} · ${brCurta(menorNac.ida)}` : 'sem dados'} />
+        <Kpi icone="globo" rot="Menor internacional" v={menorInt ? reais(menorInt.precoPorPessoa) : '—'} sub={menorInt ? `${menorInt.destinoNome} · ${brCurta(menorInt.ida)}` : 'sem dados'} />
+      </div>
 
-        <div className="kpis">
-          <div className="kpi"><div className="rot"><Icone nome="pessoas" />Pessoas com acesso</div><strong className="num">{d ? d.membros.length : '…'}</strong><small>neste projeto</small></div>
-          <div className="kpi"><div className="rot"><Icone nome="whatsapp" />Contatos do WhatsApp</div><strong className="num">{d ? ativos.length : '…'}</strong>
-            <small>{d ? (comConsent === ativos.length ? 'todos com consentimento' : `${ativos.length - comConsent} com consentimento pendente`) : ''}</small></div>
-          <div className="kpi"><div className="rot"><Icone nome="tomada" />Fontes cadastradas</div><strong className="num">{d ? d.fontes.length : '…'}</strong>
-            <small>{habilitadas} habilitadas · {conectadas} conectadas</small></div>
-          <div className="kpi"><div className="rot"><Icone nome="mapa" />Origem padrão</div><strong>{d ? d.pref.origem_padrao : '…'}</strong>
-            <small>{d && d.pref.aeroportos_proximos.length ? 'e também ' + d.pref.aeroportos_proximos.join(', ') : 'sem aeroportos próximos'}</small></div>
-        </div>
-
-        <div className="dupla">
-          <section className="card">
-            <h2><Icone nome="relogio" />Últimas atividades<a className="mais" href="#configuracoes">Ver todas</a></h2>
-            {!d ? <Vazio>Carregando…</Vazio> : d.atividades.length === 0 ? <Vazio>Nenhuma atividade ainda.</Vazio> : (
-              <div className="lista">
-                {d.atividades.map((a) => (
-                  <div className="item" key={a.id}>
-                    <div className="txt"><b style={{ fontWeight: 500 }}>{a.detalhe}</b><small>{haQuanto(a.criado_em)}</small></div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-          <section className="card">
-            <h2><Icone nome="tomada" />Fontes de pesquisa<a className="mais" href="#integracoes">Abrir</a></h2>
-            {!d ? <Vazio>Carregando…</Vazio> : (
-              <div className="cats">
-                {[...porCat.entries()].map(([c, n]) => (
-                  <div className="cat" key={c}><span>{NOME_CATEGORIA[c]}</span><span className="num muted">{n}</span><div className="barra"><i style={{ width: `${(n / maxCat) * 100}%` }} /></div></div>
-                ))}
-                <p className="muted" style={{ fontSize: 13.5, margin: '6px 0 0' }}>Nenhuma fonte está conectada ainda: as conexões começam na Fase 2.</p>
-              </div>
-            )}
-          </section>
-        </div>
-
+      <div className="dupla" style={{ marginBottom: 14 }}>
         <section className="card">
-          <h2><Icone nome="grafico" />Indicadores das próximas fases</h2>
-          <div className="futuros">
-            {FUTUROS.map(([nome, fase]) => (
-              <div className="futuro" key={nome}><b>{nome}</b><em>—</em><span className="chip">Fase {fase}</span></div>
-            ))}
+          <div className="cab-sec"><h3>Últimas oportunidades</h3><button className="btn peq leve" type="button" onClick={() => ir('alertas')}>Ver todas</button></div>
+          {!d.alertas.length ? <Vazio icone="sino">Nenhuma no período.</Vazio> : (
+            <div className="lista">
+              {d.alertas.slice(0, 5).map((a) => (
+                <div className="item" key={a.id}>
+                  <div className="txt"><b>{a.oferta.origem} → {a.oferta.destinoNome}</b><small>{NOME_ALERTA[a.tipo]} · {br(a.oferta.ida)}{a.oferta.volta ? ` a ${br(a.oferta.volta)}` : ''} · {haQuanto(a.criadoEm)}</small></div>
+                  <div style={{ textAlign: 'right' }}><b className="num">{reais(a.oferta.precoPorPessoa)}</b>{a.economiaPorPessoa ? <small style={{ display: 'block', color: 'var(--ok)', fontSize: 12.5 }}>−{reais(a.economiaPorPessoa)}</small> : null}</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="card">
+          <div className="cab-sec"><h3>Próximas pesquisas</h3><button className="btn peq leve" type="button" onClick={() => ir('tarefas')}>Tarefas</button></div>
+          {!proximas.length ? <Vazio icone="relogio">Nenhuma tarefa ativa com horário.</Vazio> : (
+            <div className="lista">{proximas.map((t) => <div className="item" key={t.id}><div className="txt"><b>{t.nome}</b><small>{t.ultimaExecucao ? 'última: ' + haQuanto(t.ultimaExecucao) : 'ainda não rodou'}</small></div><span className="chip marca">{dataHora(t.proximaExecucao!)}</span></div>)}</div>
+          )}
+        </section>
+      </div>
+
+      {d.ranking && (
+        <div className="dupla" style={{ marginBottom: 14 }}>
+          {([['Destinos nacionais mais baratos', d.ranking.nac], ['Destinos internacionais mais baratos', d.ranking.int]] as [string, Oferta[]][]).map(([t, l]) => (
+            <section className="card" key={t}>
+              <div className="cab-sec"><h3>{t}</h3><button className="btn peq leve" type="button" onClick={() => ir('explorador')}>Explorar</button></div>
+              <p className="muted" style={{ fontSize: 13, margin: '-4px 0 6px' }}>Última exploração, {dataHora(d.ranking!.quando)}</p>
+              <ol className="rank">{l.map((o) => <li key={o.chave}><span>{o.destinoNome}<small> · {brCurta(o.ida)}{o.volta ? '–' + brCurta(o.volta) : ''}</small></span><b className="num">{reais(o.precoPorPessoa)}</b></li>)}</ol>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <div className="dupla" style={{ marginBottom: 14 }}>
+        <section className="card">
+          <div className="cab-sec"><h3>Evolução dos preços</h3><button className="btn peq leve" type="button" onClick={() => ir('historico')}>Histórico</button></div>
+          {!d.evolucao ? <Vazio icone="grafico">Sem histórico ainda.</Vazio> : <>
+            <p style={{ margin: '0 0 8px', fontSize: 14 }}><b>{d.evolucao.titulo}</b> <span className="muted">· {d.evolucao.sub}</span></p>
+            <GraficoLinha pontos={serie(d.evolucao.pontos).map((p) => ({ rotulo: brCurta(p.registradoEm.slice(0, 10)), valor: p.precoPorPessoa }))} altura={180} />
+          </>}
+        </section>
+        <section className="card">
+          <div className="cab-sec"><h3>Integrações e custos do mês</h3><button className="btn peq leve" type="button" onClick={() => ir('integracoes')}>Detalhes</button></div>
+          <div className="lista">
+            <Status demo={demo} n="Travelpayouts (preços por período)" ok={d.status.travelpayouts} />
+            <Status demo={demo} n="Google Flights (tempo real)" ok={d.status.googleFlights} extra={`${d.status.saldoTempoReal} consultas restantes`} />
+            <Status demo={demo} n="WhatsApp (Meta)" ok={d.status.whatsapp} />
           </div>
+          <p style={{ fontSize: 14, marginBottom: 0 }}>{consultas} consultas às fontes neste mês · custo estimado {reais(custo, true)}</p>
+        </section>
+      </div>
+
+      <div className="dupla">
+        <section className="card">
+          <h3>Atividades recentes</h3>
+          {!d.atividades.length ? <Vazio>Nada ainda.</Vazio> : <div className="lista">{d.atividades.map((a) => <div className="item" key={a.id}><div className="txt"><b style={{ fontWeight: 500 }}>{a.detalhe}</b><small>{haQuanto(a.criado_em)}</small></div></div>)}</div>}
+        </section>
+        <section className="card">
+          <h3>Fases do projeto</h3>
+          <div className="lista">{FASES.map((f) => <div className="item" key={f.n}><div className="txt"><b style={{ fontWeight: 500 }}>Fase {f.n} · {f.nome}</b></div><span className={'chip ' + (f.situacao === 'pronta' ? 'ok' : 'atencao')}>{f.situacao === 'pronta' ? 'Pronta' : 'Em validação'}</span></div>)}</div>
         </section>
       </div>
     </>
   );
 }
+
+function Kpi({ icone, rot, v, sub }: { icone: string; rot: string; v: string; sub: string }) {
+  return <div className="kpi"><div className="rot"><Icone nome={icone} tam={18} />{rot}</div><strong className="num">{v}</strong><small>{sub}</small></div>;
+}
+
+function Status({ n, ok, extra, demo }: { n: string; ok: boolean; extra?: string; demo: boolean }) {
+  if (demo) return <div className="item"><div className="txt"><b style={{ fontWeight: 500 }}>{n}</b>{extra && <small>{extra}</small>}</div><span className="chip destaque">Simulada</span></div>;
+  return <div className="item"><div className="txt"><b style={{ fontWeight: 500 }}>{n}</b>{extra && <small>{extra}</small>}</div><span className={'chip ' + (ok ? 'ok' : 'atencao')}>{ok ? 'Ligada' : 'Falta a chave'}</span></div>;
+}
+
+const PAINEL_CSS = `
+.cab-sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.cab-sec h3{margin:0}
+.rank{margin:0;padding-left:22px;display:grid;gap:6px}
+.rank li{padding-left:4px}
+.rank li>span{display:inline}
+.rank li{display:list-item}
+.rank li b{float:right}
+.rank small{color:var(--muted)}
+`;

@@ -30,6 +30,13 @@ const ICONES: Record<string, ReactNode> = {
   fechar: <path d="M6 6l12 12M18 6 6 18" />,
   copiar: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
   seta: <path d="M5 12h14M13 6l6 6-6 6" />,
+  estrela: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />,
+  download: <><path d="M12 4v11M7 10l5 5 5-5" /><path d="M5 20h14" /></>,
+  imprimir: <><path d="M7 9V3h10v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></>,
+  play: <path d="M7 4v16l13-8z" />,
+  pausa: <><path d="M8 5v14M16 5v14" /></>,
+  duplicar: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
+  externo: <><path d="M14 4h6v6M20 4 10 14" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
   grade: <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>,
 };
 
@@ -67,13 +74,15 @@ export function haQuanto(iso: string, agora = Date.now()): string {
 
 export function Janela({ titulo, texto, aoFechar, children }: { titulo: string; texto?: string; aoFechar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const fechar = useRef(aoFechar);
+  fechar.current = aoFechar;
   useEffect(() => {
     const anterior = document.activeElement as HTMLElement | null;
     ref.current?.querySelector<HTMLElement>('input,select,textarea,button')?.focus();
-    const tecla = (ev: KeyboardEvent) => { if (ev.key === 'Escape') aoFechar(); };
+    const tecla = (ev: KeyboardEvent) => { if (ev.key === 'Escape') fechar.current(); };
     document.addEventListener('keydown', tecla);
     return () => { document.removeEventListener('keydown', tecla); anterior?.focus?.(); };
-  }, [aoFechar]);
+  }, []);
   return (
     <div className="fundo" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) aoFechar(); }}>
       <div className="janela" role="dialog" aria-modal="true" aria-label={titulo} ref={ref}>

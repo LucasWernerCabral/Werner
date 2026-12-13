@@ -10,7 +10,8 @@
     "previa": "tsc --noEmit && vite build --mode previa",
     "previa:privada": "tsc --noEmit && vite build --mode privada",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "app": "tsc --noEmit && vite build --mode app"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
