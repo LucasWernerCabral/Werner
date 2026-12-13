@@ -1,6 +1,6 @@
 # Meu painel
 
-Painel pessoal com os meus projetos. O primeiro assunto é **Construções**, com o Risco (desenho de plantas) funcionando direto neste site.
+Painel pessoal com os meus projetos. O primeiro assunto é **Construções**, com o Criar plantas (desenho de plantas) funcionando direto neste site.
 
 ## O que tem aqui
 
@@ -8,7 +8,7 @@ Painel pessoal com os meus projetos. O primeiro assunto é **Construções**, co
 |---|---|
 | `index.html` | A página do painel |
 | `projetos.js` | A lista de assuntos e projetos do painel (é aqui que se adiciona coisa nova) |
-| `risco/` | O app Risco, de desenho de plantas |
+| `risco/` | O app Criar plantas, de desenho de plantas |
 | `icons/` | Ícones da tela de início do iPad |
 | `manifest.webmanifest`, `sw.js` | Deixam o painel instalável e funcionando sem internet |
 
@@ -30,10 +30,10 @@ O repositório é público: qualquer pessoa com o endereço vê o painel e o có
 
 No site, cada aparelho guarda os seus projetos. Para levar de um para outro:
 
-1. No Risco, abra **Projetos** e toque em **Backup de tudo**. Um arquivo `.json` é baixado.
-2. No outro aparelho, abra o Risco, toque em **Projetos → Restaurar backup** e escolha o arquivo.
+1. No Criar plantas, abra **Projetos** e toque em **Backup de tudo**. Um arquivo `.json` é baixado.
+2. No outro aparelho, abra o Criar plantas, toque em **Projetos → Restaurar backup** e escolha o arquivo.
 
-O mesmo vale para trazer os projetos que você já fez no Risco dentro do Claude: faça o backup lá e restaure aqui.
+O mesmo vale para trazer os projetos que você já fez no Criar plantas dentro do Claude: faça o backup lá e restaure aqui.
 
 ## Adicionar um projeto ou assunto
 
@@ -47,7 +47,7 @@ Para um assunto novo, copie um bloco inteiro de assunto (`nome`, `descricao`, `c
 
 Ícones disponíveis: casa, lapis, cubo, folha, planilha, documento, grafico, dinheiro, saude, bola, prato, pasta, link.
 
-## Diferenças entre o Risco no site e no Claude
+## Diferenças entre o Criar plantas no site e no Claude
 
 | | No site | No Claude |
 |---|---|---|

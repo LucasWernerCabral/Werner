@@ -20,8 +20,8 @@ window.PAINEL = {
       descricao: 'Plantas, casa, sítio e pontos comerciais',
       cor: '#2456e6',
       itens: [
-        { titulo: 'Risco – plantas', descricao: 'Desenhe plantas com a caneta no iPad ou com o mouse: 3D ao vivo, validação, Adequar e planta baixa. Projetos sincronizados entre iPad, celular e computador.', link: 'https://claude.ai/artifact/SNVvT5g1gaGwiHjkHEaYvo', icone: 'lapis', destaque: true },
-        { titulo: 'Risco sem internet', descricao: 'A mesma ferramenta funcionando sem internet. Os projetos ficam só neste aparelho; use Backup para levar ao Risco do Claude.', link: 'risco/', icone: 'lapis' },
+        { titulo: 'Criar plantas', descricao: 'Desenhe plantas com a caneta no iPad ou com o mouse: 3D ao vivo, validação, Adequar e planta baixa. Projetos sincronizados entre iPad, celular e computador.', link: 'https://claude.ai/artifact/SNVvT5g1gaGwiHjkHEaYvo', icone: 'lapis', destaque: true },
+        { titulo: 'Criar plantas sem internet', descricao: 'A mesma ferramenta funcionando sem internet. Os projetos ficam só neste aparelho; use Backup para levar à versão do Claude.', link: 'risco/', icone: 'lapis' },
         { titulo: 'Casa em 3D', descricao: 'Maquete 3D da casa.', link: 'https://claude.ai/artifact/FKPM1jvsZEoyRqN2B8V3Sa', icone: 'cubo' },
         { titulo: 'Parecer técnico da casa', descricao: 'Análise do projeto feito no Sweet Home 3D.', link: 'https://claude.ai/artifact/92Q17DXvdn4fYJqqovtWQd', icone: 'documento' },
         { titulo: 'Sítio do Vale – plantas', descricao: 'Cabana e lago no vale de eucaliptos.', link: 'https://claude.ai/artifact/ErZ5zwv9R2t7kKtGL2MXDU', icone: 'folha' },

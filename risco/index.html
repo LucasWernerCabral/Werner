@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Risco – plantas</title>
+<title>Criar plantas</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icons/risco-64.png">
 <link rel="apple-touch-icon" href="../icons/risco-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Risco">
+<meta name="apple-mobile-web-app-title" content="Criar plantas">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#151a22">
 <script>window.RISCO_PAINEL='../';if('serviceWorker' in navigator&&location.protocol!=='file:'&&!window.claude)addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{}));</script>
@@ -57,6 +57,14 @@ a.brand{color:inherit;text-decoration:none;border-radius:10px;padding:2px 6px 2p
 .tb.primary{background:var(--accent);color:#fff}
 .badge{display:inline-flex;gap:4px;font-size:12px;font-weight:600}
 .badge i{font-style:normal;border-radius:99px;padding:1px 7px;color:#fff}
+/* barra do topo cabe na largura do iPad: some primeiro o texto dos botões, depois o resto */
+@media (max-width:1440px){.seg button span{display:none}.seg button{padding:6px 9px}}
+@media (max-width:1260px){#bValidate .lbl,#bAdeq .lbl{display:none}}
+@media (max-width:1100px){.sync{display:none}.pname{max-width:170px}}
+@media (max-width:960px){#bPlanta .lbl{display:none}.pname{max-width:140px}}
+@media (max-width:860px){.brand .bt{display:none}}
+@media (max-width:1040px){#top{gap:6px}.pname{max-width:120px}}
+@media (max-width:800px){#bImport,#bVersions{display:none}.pname{max-width:110px}}
 .badge .e{background:#d9443e}.badge .w{background:#c98a14}.badge .k{background:#1f9a5c}
 #main{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 300px;min-height:0}
 body.lefty #main{grid-template-columns:300px minmax(0,1fr) auto}
@@ -64,19 +72,19 @@ body.lefty #tools{order:3}body.lefty #props{order:1}body.lefty #work{order:2}
 </style>
 <div id="app">
 <header id="top">
-  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="6" fill="#2456e6"/><path d="M9 23V10h9v7h5v6z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 25.5 24.5 9" stroke="#ff5a1f" stroke-width="2.4" stroke-linecap="round"/></svg>Risco</div>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="6" fill="#2456e6"/><path d="M9 23V10h9v7h5v6z" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M8 25.5 24.5 9" stroke="#ff5a1f" stroke-width="2.4" stroke-linecap="round"/></svg><span class="bt">Criar plantas</span></div>
   <button id="projName" class="pname" title="Renomear projeto">Projeto</button>
   <span id="sync" class="sync"></span>
   <div class="grow"></div>
   <div class="seg" id="modeSeg" role="group" aria-label="Interface">
-    <button data-mode="desktop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>Computador</button>
-    <button data-mode="tablet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m14 17 5-9"/></svg>iPad</button>
+    <button data-mode="desktop" title="Interface de computador (mouse e teclado)" aria-label="Interface de computador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg><span>Computador</span></button>
+    <button data-mode="tablet" title="Interface de iPad (caneta)" aria-label="Interface de iPad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m14 17 5-9"/></svg><span>iPad</span></button>
   </div>
   <button id="bUndo" class="ib" title="Desfazer (Ctrl+Z)" aria-label="Desfazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button id="bRedo" class="ib" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
-  <button id="bValidate" class="tb" title="Validar o desenho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Validar <span id="vBadge" class="badge"></span></button>
-  <button id="bAdeq" class="tb" title="Realizar adequações: reorganiza a casa para sol, vento e espaço"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 10.5-10.5M13 6l1-3 1 3 3 1-3 1-1 3-1-3-3-1zM19 13l.6 1.4L21 15l-1.4.6L19 17l-.6-1.4L17 15l1.4-.6z"/></svg>Adequar</button>
-  <button id="bPlanta" class="tb primary" title="Gerar planta baixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 12h7V4M11 16v4M15 12h5"/></svg>Planta baixa</button>
+  <button id="bValidate" class="tb" title="Validar o desenho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span class="lbl">Validar</span> <span id="vBadge" class="badge"></span></button>
+  <button id="bAdeq" class="tb" title="Realizar adequações: reorganiza a casa para sol, vento e espaço"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 10.5-10.5M13 6l1-3 1 3 3 1-3 1-1 3-1-3-3-1zM19 13l.6 1.4L21 15l-1.4.6L19 17l-.6-1.4L17 15l1.4-.6z"/></svg><span class="lbl">Adequar</span></button>
+  <button id="bPlanta" class="tb primary" title="Gerar planta baixa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 12h7V4M11 16v4M15 12h5"/></svg><span class="lbl">Planta baixa</span></button>
   <button id="bInstall" class="tb hidden" title="Instalar como aplicativo no computador">Instalar app</button>
   <button id="bImport" class="ib" title="Importar planta: Sweet Home 3D, imagem ou PDF (I)" aria-label="Importar planta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/></svg></button>
   <button id="bVersions" class="ib" title="Versões do projeto (Ctrl+S salva uma)" aria-label="Versões"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 4v4.5H8M12 7.5V12l3 2"/></svg></button>
@@ -3260,7 +3268,7 @@ function initSite() {
   if (typeof window.RISCO_PAINEL === 'string') {
     const br = $('.brand');
     if (br) {
-      const a = document.createElement('a'); a.href = window.RISCO_PAINEL; a.className = 'brand'; a.title = 'Voltar ao painel'; a.setAttribute('aria-label', 'Risco: voltar ao painel');
+      const a = document.createElement('a'); a.href = window.RISCO_PAINEL; a.className = 'brand'; a.title = 'Voltar ao painel'; a.setAttribute('aria-label', 'Criar plantas: voltar ao painel');
       a.innerHTML = '<span class="back" aria-hidden="true">‹</span>' + br.innerHTML;
       a.addEventListener('click', e => { if (S.dirty) saveNow(); });
       br.replaceWith(a);
@@ -3274,7 +3282,7 @@ async function siteInstall() {
     try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === 'accepted') $('#bInstall').classList.add('hidden'); } catch (_) { }
     return;
   }
-  openModal(mHead('Instalar o Risco no iPad', 'Ele vira um ícone na tela de início e abre em tela cheia, sem a barra do Safari.') +
+  openModal(mHead('Instalar o Criar plantas no iPad', 'Ele vira um ícone na tela de início e abre em tela cheia, sem a barra do Safari.') +
     '<div class="mbody"><ol class="steps"><li>Abra esta página no <b>Safari</b>.</li><li>Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li></ol>' +
     '<div class="note">Os projetos ficam guardados neste aparelho. Para levar ao computador, use Projetos → Backup de tudo e, no outro aparelho, Restaurar backup.</div></div><div class="mfoot"><button type="button" class="btn pri" data-m="close">Entendi</button></div>', false, 'install');
 }
@@ -3292,7 +3300,7 @@ async function backupAll() {
   }
   const d = new Date();
   const data = { risco_backup: 1, criado: d.toISOString(), projetos: projs, versoes, decalques };
-  saveFile('Risco backup ' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '.json', JSON.stringify(data));
+  saveFile('Criar plantas backup ' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '.json', JSON.stringify(data));
 }
 function restoreBackup(data) {
   let novos = 0, atual = 0, iguais = 0, nv = 0;
@@ -4084,9 +4092,9 @@ function renderImport() {
   let body = '', foot = '', kind = 'import';
   if (IMP.step === 'choose') {
     body = errH + '<div class="impopts">' +
-      '<button type="button" class="impopt" data-m="impimg"><b>Foto, imagem ou PDF da planta</b><span>' + (IN_CLAUDE ? 'A IA lê cômodos, cotas, portas e janelas e monta o projeto com 3D. Ou use a imagem como decalque e redesenhe por cima com a caneta.' : 'Use a imagem como decalque e redesenhe por cima com a caneta. A leitura automática com IA funciona no Risco aberto pelo Claude.') + '</span></button>' +
+      '<button type="button" class="impopt" data-m="impimg"><b>Foto, imagem ou PDF da planta</b><span>' + (IN_CLAUDE ? 'A IA lê cômodos, cotas, portas e janelas e monta o projeto com 3D. Ou use a imagem como decalque e redesenhe por cima com a caneta.' : 'Use a imagem como decalque e redesenhe por cima com a caneta. A leitura automática com IA funciona na versão aberta pelo Claude.') + '</span></button>' +
       '<button type="button" class="impopt" data-m="impsh3d"><b>Sweet Home 3D (.sh3d)</b><span>Paredes, cômodos, portas e janelas com as medidas exatas do arquivo.</span></button>' +
-      '<button type="button" class="impopt" data-m="impjson"><b>Projeto ou backup do Risco (.json)</b><span>Arquivo exportado por este app, ou o Backup de tudo feito em outro aparelho.</span></button></div>' +
+      '<button type="button" class="impopt" data-m="impjson"><b>Projeto ou backup (.json)</b><span>Arquivo exportado por este app, ou o Backup de tudo feito em outro aparelho.</span></button></div>' +
       '<div class="note">Depois de importar, a maquete 3D aparece na hora e o botão Adequar funciona como num desenho feito aqui. O projeto importado vira um projeto novo; o atual fica salvo. No computador, também dá para arrastar o arquivo para a área de desenho.</div>';
   } else if (IMP.step === 'image') {
     const ai = SAMPLE;
@@ -4094,7 +4102,7 @@ function renderImport() {
       (IMP.pages > 1 ? '<div class="pager"><button type="button" class="btn" data-m="imppg" data-d="-1"' + (IMP.page <= 1 ? ' disabled' : '') + ' aria-label="Página anterior">‹</button><span>Página ' + IMP.page + ' de ' + IMP.pages + '</span><button type="button" class="btn" data-m="imppg" data-d="1"' + (IMP.page >= IMP.pages ? ' disabled' : '') + ' aria-label="Próxima página">›</button></div>' : '') +
       '<div class="kv" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (IMP.crop ? 'Recorte marcado: só essa parte será usada.' : 'Se a folha tiver cortes, fachadas ou carimbo, arraste sobre a imagem para recortar só a planta baixa.') + (IMP.crop ? ' <button type="button" class="btn" data-m="impnocrop">Usar a imagem toda</button>' : '') + '</div>' +
       (ai !== null ? '<div class="pgrid" style="margin-top:8px"><div class="f full"><label for="imp_hint">Medidas que ajudam a leitura (opcional)</label><input id="imp_hint" autocomplete="off" placeholder="ex.: terreno 10 × 20; quarto 1 com 3,00 × 3,50"></div></div>' : '') +
-      '<div class="note">' + (ai === null ? (IN_CLAUDE ? 'A leitura automática com IA não está disponível aqui.' : 'A leitura automática com IA só funciona no Risco aberto pelo Claude.') + ' Use o decalque: a imagem fica por baixo do desenho, você calibra a escala com uma medida conhecida e redesenha por cima.' : 'A leitura com IA usa a sua conta Claude e leva de 30 segundos a 2 minutos. Ela pode errar medidas: a imagem original fica por baixo do desenho para você conferir.') + '</div>';
+      '<div class="note">' + (ai === null ? (IN_CLAUDE ? 'A leitura automática com IA não está disponível aqui.' : 'A leitura automática com IA só funciona na versão aberta pelo Claude.') + ' Use o decalque: a imagem fica por baixo do desenho, você calibra a escala com uma medida conhecida e redesenha por cima.' : 'A leitura com IA usa a sua conta Claude e leva de 30 segundos a 2 minutos. Ela pode errar medidas: a imagem original fica por baixo do desenho para você conferir.') + '</div>';
     foot = '<button type="button" class="btn" data-m="impback">Voltar</button><button type="button" class="btn" data-m="imptrace">Usar como decalque</button>' +
       (ai === null ? '' : '<button type="button" class="btn pri" data-m="impai"' + (ai === undefined ? ' disabled' : '') + '>' + (ai === undefined ? 'Verificando a IA…' : 'Ler com IA e gerar 3D') + '</button>');
   } else if (IMP.step === 'reading') {
@@ -4192,7 +4200,7 @@ function importFile(f) {
   IMP.step = 'choose';
   if (/\.(dwg|dxf)$/.test(n)) return impError('Arquivos do AutoCAD (DWG e DXF) não entram direto. No AutoCAD, exporte a planta em PDF e importe o PDF aqui.');
   if (/\.(skp|rvt|ifc|pln)$/.test(n)) return impError('Esse formato não entra direto. Exporte a planta baixa em PDF ou imagem e importe aqui.');
-  impError('Esse tipo de arquivo não é aceito. Use imagem (JPG, PNG), PDF, Sweet Home 3D (.sh3d) ou .json do Risco.');
+  impError('Esse tipo de arquivo não é aceito. Use imagem (JPG, PNG), PDF, Sweet Home 3D (.sh3d) ou .json exportado por este app.');
 }
 async function importJSONFile(f) {
   try {
@@ -4203,7 +4211,7 @@ async function importJSONFile(f) {
     if (Store.projects[p.id]) p.id = uid();
     p.sample = false; p.updatedAt = Date.now();
     Store.projects[p.id] = p; closeModal(); openProject(p); saveNow(); toast('Projeto importado.');
-  } catch (_) { toast('Arquivo inválido. Use um .json exportado pelo Risco.'); }
+  } catch (_) { toast('Arquivo inválido. Use um .json exportado por este app.'); }
 }
 $('#impIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importFile(f); });
 function pickImport(accept) { const i = $('#impIn'); i.accept = accept; i.value = ''; i.click(); }
@@ -4639,7 +4647,7 @@ function showHelp() {
     '<section><h3>Versões, local e sol</h3><ul><li>No botão do relógio (topo) você salva versões: Etapa 1, Etapa 2… Carregar uma versão guarda antes uma cópia automática do que está aberto. Ctrl+S salva a próxima etapa.</li><li>A bússola no 2D mostra o norte, o sol e o vento. Toque nela para informar a cidade e para onde a frente do lote está virada.</li><li>No 3D, o botão do sol muda a data e a hora e mostra as sombras.</li><li>No banheiro, use <b>Inverter louças</b> e <b>Louças na outra parede</b> para mudar a disposição.</li><li><b>Adequar</b> reorganiza o projeto: muda cômodos de lado (quartos para o nascente, banheiro para os fundos), corrige medidas mínimas, refaz portas e janelas para a casa ficar mais arejada e mostra o que mudou, com Desfazer.</li></ul></section>' +
     '<section><h3>Importar uma planta pronta</h3><ul><li>Toque no botão de importar (seta para cima, no topo) ou tecle <kbd class="k">I</kbd>. No computador, também dá para arrastar o arquivo para a área de desenho.</li><li><b>Sweet Home 3D (.sh3d):</b> entram paredes, cômodos, portas, janelas e o muro com as medidas exatas. Cômodos sem nome têm o tipo reconhecido pelos móveis.</li><li><b>Foto, imagem ou PDF:</b> recorte só a planta baixa se a folha tiver outras vistas. <b>Ler com IA</b> mede os cômodos pelas cotas e monta o projeto; a imagem original fica por baixo para você conferir. A IA pode errar medidas: confira antes de gerar a planta.</li><li><b>Decalque:</b> a imagem fica por baixo do desenho. Toque em <b>Calibrar</b>, risque sobre uma medida conhecida e digite quanto ela mede; depois redesenhe por cima com a caneta. A barra do decalque também move, clareia, oculta ou remove a imagem.</li><li>A maquete 3D aparece na hora e o <b>Adequar</b> funciona na planta importada.</li><li><b>Backup:</b> em Projetos, <b>Backup de tudo</b> guarda todos os projetos, com versões, num arquivo .json. Em outro aparelho (ou no site), <b>Restaurar backup</b> traz tudo de volta.</li></ul></section>' +
     '<section><h3>Validar e gerar a planta</h3><ul><li>O selo no botão <b>Validar</b> se atualiza enquanto você desenha.</li><li>Além das normas, a validação confere o projeto: acesso a todos os cômodos, banheiro abrindo para a cozinha, suíte sem banheiro social, quarto de passagem, porta batendo em louça ou em outra porta, box na entrada, ventilação cruzada, janela de frente para o muro e quartos com sol da tarde.</li><li>A validação confere pé-direito (NBR 15575), janelas perto da divisa (Código Civil, art. 1.301), recuos, taxa de ocupação, áreas mínimas, iluminação, portas, amarração das paredes e vãos.</li><li>O padrão é a zona ZOR 5 de Marechal Deodoro (Barra Nova). Em <b>Configurações</b> você troca para ZTUR 2 ou ajusta os valores.</li><li>Depois do seu OK, a planta baixa sai no padrão das suas plantas: NBR 6492, escala 1:50 em folha A2 (ou a maior escala que couber), paredes de 15 cm, cotas, área útil de cada ambiente, esquadrias com código (P1, J1, PG) e quadros de áreas, índices e esquadrias, com norte e carimbo. Baixe em PDF, PNG ou SVG.</li><li>Medidas são de eixo a eixo das paredes; as áreas úteis já descontam a espessura.</li></ul></section></div>';
-  openModal(mHead('Como usar o Risco') + '<div class="mbody">' + body + '</div><div class="mfoot"><button type="button" class="btn pri" data-m="close">Entendi</button></div>', true, 'help');
+  openModal(mHead('Como usar o Criar plantas') + '<div class="mbody">' + body + '</div><div class="mfoot"><button type="button" class="btn pri" data-m="close">Entendi</button></div>', true, 'help');
 }
 $('#modal').addEventListener('change', e => {
   const t = e.target;
@@ -4915,7 +4923,7 @@ $('#bInstall').addEventListener('click', async () => {
   const d = S.desktop, b = $('#bInstall'); if (b.dataset.st === 'site') return siteInstall(); if (!d || !d.install) return;
   try {
     const r = b.dataset.st === 'installed' ? await d.install.open() : await d.install.request();
-    if (r === 'installed') { toast('Instalando: o Risco vai aparecer nos seus aplicativos, com janela própria.'); b.dataset.st = 'installed'; b.textContent = 'Abrir app'; if (!d.install.open) b.classList.add('hidden'); }
+    if (r === 'installed') { toast('Instalando: o Criar plantas vai aparecer nos seus aplicativos, com janela própria.'); b.dataset.st = 'installed'; b.textContent = 'Abrir app'; if (!d.install.open) b.classList.add('hidden'); }
     else if (r === 'failed' || r === 'unavailable') toast('Não foi possível instalar agora.');
   } catch (_) { toast('Não foi possível instalar agora.'); }
 });
