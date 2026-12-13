@@ -30,6 +30,14 @@ window.PAINEL = {
       ]
     },
     {
+      nome: 'Saúde',
+      descricao: 'Evolução física com o personal, academia e futebol',
+      cor: '#0d8a6a',
+      itens: [
+        { titulo: 'Evolução física', descricao: 'Trilha até a meta de peso, avaliações mensais do personal com fotos de antes e depois, academia, rachas do Senadinho FC e condicionamento. Os dados ficam no Claude e só abrem para quem você convidar.', link: 'https://claude.ai/artifact/GSypCcED6gqCemw1w4N5nR', icone: 'saude', destaque: true }
+      ]
+    },
+    {
       nome: 'Beach House',
       descricao: 'Casa de temporada na Barra Nova e a plataforma de reservas diretas',
       cor: '#d99a00',
