@@ -10,6 +10,7 @@ Painel pessoal com os meus projetos. O primeiro assunto é **Construções**, co
 | `projetos.js` | A lista de assuntos e projetos do painel (é aqui que se adiciona coisa nova) |
 | `risco/` | O app Criar plantas, de desenho de plantas |
 | `beach-house/` | Protótipo da plataforma de reservas da Beach House (página da casa, reserva e painel do proprietário), com as fotos em `beach-house/img/` |
+| `cardapio/` | Editor do cardápio do Gunga & Empório (PT, EN e ES) com downloads para a gráfica. Os dados em `cardapio/menu.json` são uma cópia; a versão em uso, que salva para todos, fica no Claude |
 | `icons/` | Ícones da tela de início do iPad |
 | `manifest.webmanifest`, `sw.js` | Deixam o painel instalável e funcionando sem internet |
 

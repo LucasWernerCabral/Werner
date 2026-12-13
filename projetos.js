@@ -37,6 +37,15 @@ window.PAINEL = {
         { titulo: 'Beach House – reservas', descricao: 'Protótipo navegável: página da casa, reserva em 6 etapas, PIX parcelado, contrato, área do hóspede e painel do proprietário.', link: 'beach-house/', icone: 'casa', destaque: true },
         { titulo: 'Beach House – versão no Claude', descricao: 'A mesma página publicada no Claude, onde as alterações são feitas.', link: 'https://claude.ai/artifact/UhyQ4kkjC4EZZaaRC5UKuv', icone: 'link' }
       ]
+    },
+    {
+      nome: 'Restaurante',
+      descricao: 'Cardápio do Gunga & Empório em português, inglês e espanhol',
+      cor: '#c8471b',
+      itens: [
+        { titulo: 'Cardápio Gunga & Empório', descricao: 'Edite preços e pratos na tela, gere o código de cada item novo para o sistema e baixe para a gráfica em PDF, imagem, CorelDRAW, PowerPoint ou Excel. O Salvar grava para todos.', link: 'https://claude.ai/artifact/CvtJSU7Vni4Cfesi31jGZj', icone: 'prato', destaque: true },
+        { titulo: 'Cardápio no site', descricao: 'A mesma ferramenta sem precisar entrar no Claude, boa para ver e baixar. O que for alterado aqui fica só neste aparelho; use a cópia de segurança para levar ao Claude.', link: 'cardapio/', icone: 'prato' }
+      ]
     }
   ]
 };
