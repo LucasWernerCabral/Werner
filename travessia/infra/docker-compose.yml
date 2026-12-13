@@ -1,0 +1,20 @@
+# Postgres local para desenvolvimento da API (sem Supabase).
+# Em homologação/produção use um projeto Supabase e aplique as migrations sem o shim 0000.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: travessia
+    ports:
+      - "54322:5432"
+    volumes:
+      - travessia-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  travessia-db:
