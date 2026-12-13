@@ -283,6 +283,12 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   .pchips{margin-left:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.agenda-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.agenda-dots{display:flex;gap:3px;justify-content:center;position:absolute;bottom:3px;left:0;right:0}
+.day.agenda-marked{position:relative}
+.agenda-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--event-color);flex:none}
+.agenda-filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.agenda-title{display:inline-flex;align-items:center;gap:6px}
 </style>
 </head>
 <body>
@@ -315,6 +321,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 <script src="nuvem.js"></script>
+<script src="agenda-config.js"></script>
 <script src="projetos.js"></script>
 <script>
 (function () {
@@ -421,7 +428,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const r = ST.route === 'p' ? 'projetos' : ST.route;
     $('#nav').innerHTML = NAV.map(n => '<button class="nav' + (r === n[0] ? ' on' : '') + '" type="button" data-go="' + n[0] + '"' + (r === n[0] ? ' aria-current="page"' : '') + '>' + svg(n[2]) + n[1] + '</button>').join('');
     const c = $('#navCfg'); c.className = 'nav' + (r === 'configuracoes' ? ' on' : ''); c.innerHTML = svg('gear') + 'Configurações';
-    const dot = $('#bellDot'); if (dot) dot.classList.toggle('hidden', !ST.agenda.some(e => e.data === today()));
+    const dot = $('#bellDot'); if (dot) dot.classList.toggle('hidden', !agendaAll().some(e => onDay(e, today())));
   }
   /* ---------- telas ---------- */
   const card = p => {
@@ -456,24 +463,157 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const ativos = vis.filter(p => (prog(p) == null ? 0 : prog(p)) < 100).length;
     const metasAnd = ST.metas.filter(m => (m.progresso || 0) < 100).length;
     const concl = vis.filter(p => prog(p) === 100).length + ST.metas.filter(m => (m.progresso || 0) >= 100).length;
-    const hoje = ST.agenda.filter(e => e.data === today()).length;
+    const hoje = agendaAll().filter(e => onDay(e, today())).length;
     return '<div class="kpis">' + k(' first', 'var(--blue)', 'layers', ativos, 'Projetos ativos') + k('', 'var(--green)', 'target', metasAnd, 'Metas em andamento') + k('', 'var(--cyan)', 'check', concl, 'Entregas concluídas') + k('', '#a855f7', 'calendar', hoje, 'Compromissos hoje') + '</div>';
   }
   const QUOTE = '<div class="quote"><q>“</q><p>Disciplina hoje,<br>resultados maiores amanhã.</p><i></i></div>';
-  function agendaCard() {
+  const agendaNames = { lucas: 'Lucas', amanda: 'Amanda', beach: 'Beach House' };
+  const agendaColors = { lucas: '#dc2626', amanda: '#db2777', beach: '#0e7490', manual: 'var(--blue)' };
+  const agendaSlots = ['lucas-google', 'lucas-microsoft', 'amanda-google', 'amanda-microsoft'];
+  const agendaStatus = {};
+  let imported = [], agendaFilter = 'todos', agendaRequest = 0;
+  const agendaApi = window.WERNER_AGENDA_API;
+  const agendaPerson = e => e.person || 'manual';
+  const agendaAll = () => ST.agenda.concat(imported);
+  const agendaVisible = () => agendaAll().filter(e => agendaFilter === 'todos' || agendaPerson(e) === agendaFilter);
+  const onDay = (e, date) => e.data <= date && (e.last || e.data) >= date;
+  const addCalendarDays = (date, n) => {
+    const d = new Date(date + 'T12:00:00');
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  };
+  function calendarEvent(e, slot) {
+    const start = new Date(e.start);
+    const end = new Date(e.end);
+    const data = e.allDay ? e.start : iso(start);
+    const last = e.allDay ? addCalendarDays(e.end, -1) : iso(new Date(end.getTime() - 1));
+    if (!/^\d{4}-\d\d-\d\d$/.test(data) || !/^\d{4}-\d\d-\d\d$/.test(last)) return null;
+    return { titulo: e.title, data, last: last < data ? data : last,
+      starts: e.allDay ? 0 : start.getTime(), ends: e.allDay ? 0 : end.getTime(),
+      person: slot.split('-')[0], imported: true };
+  }
+  const eventOrder = (a, b) => a.data.localeCompare(b.data) || (a.starts || 0) - (b.starts || 0) ||
+    String(a.titulo).localeCompare(String(b.titulo));
+  const upcoming = (events, limit) => events.filter(e => (e.last || e.data) >= today() &&
+    (!e.ends || e.ends > Date.now())).sort(eventOrder).slice(0, limit);
+  const eventDot = person => '<i class="agenda-dot" style="--event-color:' + agendaColors[person] + '" aria-hidden="true"></i>';
+  const eventTitle = e => e.imported ? '<span class="agenda-title">' + eventDot(e.person) +
+    '<span class="agenda-sr">' + agendaNames[e.person] + ': </span>' + esc(e.titulo) + '</span>' : '<span>' + esc(e.titulo) + '</span>';
+  const eventDate = date => date === today() ? 'Hoje' : date.slice(8, 10) + '/' + date.slice(5, 7);
+  function eventRow(e) {
+    const date = eventDate(e.data);
+    const range = e.last && e.last !== e.data ? ' – ' + eventDate(e.last) : '';
+    return '<li' + (canEdit() && !e.imported ? ' class="ed" data-ev="' + esc(e.id) + '" tabindex="0"' : '') +
+      '>' + eventTitle(e) + '<em>' + date + range + '</em></li>';
+  }
+  async function agendaCall(path, body) {
+    const user = ST.user;
+    const token = await user.getIdToken();
+    const response = await fetch(agendaApi + path, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      cache: 'no-store', redirect: 'error', body: JSON.stringify(body), signal: AbortSignal.timeout(55000)
+    });
+    if (!response.ok || user !== ST.user) throw new Error('agenda');
+    return response.status === 204 ? null : response.json();
+  }
+  function clearAgendaSync() {
+    agendaRequest++;
+    imported = [];
+    agendaFilter = 'todos';
+    Object.keys(agendaStatus).forEach(key => delete agendaStatus[key]);
+  }
+  async function refreshAgenda() {
+    if (!agendaApi || !ST.owner || !ST.user) return;
+    const request = ++agendaRequest;
+    const start = offset => new Date(addCalendarDays(today(), offset) + 'T00:00:00').toISOString();
+    const from = start(-14), to = start(93);
+    try {
+      const calls = [agendaCall('/events', { from, to })];
+      const week = ST.semana * 7;
+      if (week < -13 || week > 84) calls.push(agendaCall('/events', { from: start(week - 6), to: start(week + 8) }));
+      const [main, extra] = await Promise.all(calls);
+      if (request !== agendaRequest) return;
+      imported = [];
+      for (const { slot, status, events } of main.results) {
+        agendaStatus[slot] = status;
+        const other = extra?.results.find(item => item.slot === slot);
+        const outside = other?.events.filter(e => (e.allDay ? e.end <= from.slice(0, 10) || e.start >= to.slice(0, 10) : Date.parse(e.end) <= Date.parse(from) || Date.parse(e.start) >= Date.parse(to))) || [];
+        imported.push(...events.concat(outside).map(e => calendarEvent(e, slot)).filter(Boolean));
+      }
+    } catch {
+      if (request !== agendaRequest) return;
+      imported = [];
+      for (const slot of agendaSlots.concat('beach')) agendaStatus[slot] = 'indisponível';
+    }
+    render();
+    if (popKind === 'bell') closePop();
+  }
+  async function manageAgenda(button) {
+    button.disabled = true;
+    const { agendaAction, slot } = button.dataset;
+    try {
+      if (agendaAction === 'connect') {
+        const { url } = await agendaCall('/connect', { slot });
+        const target = new URL(url);
+        if (!['https://accounts.google.com', 'https://login.microsoftonline.com'].includes(target.origin)) throw new Error('agenda');
+        location.assign(target.href);
+        return;
+      }
+      if (agendaAction === 'disconnect') {
+        await agendaCall('/disconnect', { slot });
+        imported = [];
+        render();
+      }
+      await refreshAgenda();
+    } catch {
+      toast('Não foi possível concluir a operação da agenda.');
+    } finally {
+      button.disabled = false;
+    }
+  }
+  function agendaSettings() {
+    let s = '<div class="cardbox"><h3>' + svg('calendar') + 'Calendários conectados</h3>';
+    if (!agendaApi) return s + '<p class="note">Integração aguardando configuração do serviço privado.</p></div>';
+    for (const slot of agendaSlots) {
+      const [person, provider] = slot.split('-');
+      const status = agendaStatus[slot] || 'verificando';
+      s += '<div class="person"><div class="pt"><b>' + agendaNames[person] + ' · ' +
+        (provider === 'google' ? 'Google' : 'Microsoft') + '</b><small>' + esc(status) + '</small></div>' +
+        '<button class="btn sec" type="button" data-agenda-action="connect" data-slot="' + slot + '">' +
+        (status === 'conectada' || status === 'reconectar' ? 'Reconectar' : 'Conectar') + '</button>' +
+        '<button class="btn sec" type="button" data-agenda-action="disconnect" data-slot="' + slot + '">Desvincular</button></div>';
+    }
+    s += '<p class="note">Beach House · ' + esc(agendaStatus.beach || 'verificando') + '</p>';
+    return s + '<button class="btn sec" type="button" data-agenda-action="refresh">Atualizar agenda</button></div>';
+  }
+  function agendaCard(full = false) {
     const base = new Date(); base.setHours(12, 0, 0, 0);
     const dow = (base.getDay() + 6) % 7;
     const mon = new Date(base); mon.setDate(base.getDate() - dow + ST.semana * 7);
     const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
     const mid = days[3];
-    const tdy = today(), withEv = new Set(ST.agenda.map(e => e.data));
-    let s = '<div class="wcard"><div class="wh">' + svg('calendar', 'wi') + '<b>Minha Agenda</b><span class="sp"></span><span class="mo">' + (ST.semana ? '<button class="ib" type="button" data-sem="-1" aria-label="Semana anterior">' + svg('left') + '</button>' : '') + MES[mid.getMonth()] + '/' + mid.getFullYear() + '<button class="ib" type="button" data-sem="1" aria-label="Próxima semana">' + svg('right') + '</button></span></div>';
-    s += '<div class="week">' + days.map((d, i) => { const k = iso(d); return '<div class="day' + (k === tdy ? ' today' : '') + (withEv.has(k) ? ' has' : '') + '"><small>' + DSEM[i] + '</small><span>' + pad(d.getDate()) + '</span></div>'; }).join('') + '</div>';
+    const tdy = today(), events = full ? agendaVisible() : agendaAll();
+    let s = '<div class="wcard"><div class="wh">' + svg('calendar', 'wi') + '<b>Minha Agenda</b><span class="sp"></span><span class="mo">' + ((full || ST.semana) ? '<button class="ib" type="button" data-sem="-1" aria-label="Semana anterior">' + svg('left') + '</button>' : '') + MES[mid.getMonth()] + '/' + mid.getFullYear() + '<button class="ib" type="button" data-sem="1" aria-label="Próxima semana">' + svg('right') + '</button></span></div>';
+    if (full && ST.owner) s += '<div class="agenda-filters">' + Object.entries({ todos: 'Todos', ...agendaNames, manual: 'Manuais' }).map(([id, label]) =>
+      '<button type="button" class="pc' + (agendaFilter === id ? ' on' : '') + '" data-agenda-filter="' + id +
+      '" aria-pressed="' + (agendaFilter === id) + '">' + label + '</button>').join('') + '</div>';
+    s += '<div class="week">' + days.map((d, i) => {
+      const k = iso(d);
+      const people = [...new Set(events.filter(e => onDay(e, k)).map(agendaPerson))];
+      return '<div class="day' + (k === tdy ? ' today' : '') + (people.length === 1 && people[0] === 'manual' ? ' has' : people.length ? ' agenda-marked' : '') + '"><small>' +
+        DSEM[i] + '</small><span>' + pad(d.getDate()) + '</span>' +
+        (people.some(p => p !== 'manual') ? '<div class="agenda-dots" aria-label="' + people.map(p => agendaNames[p] || 'Manual').join(', ') +
+          '">' + people.map(eventDot).join('') + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
     if (ST.mode === 'aberto') return s + '<p class="wempty">A agenda fica guardada no banco com login. <a href="#/configuracoes" style="color:var(--blue);font-weight:600">Ligar o login</a></p></div>';
-    const up = ST.agenda.filter(e => e.data >= tdy).sort((a, b) => a.data.localeCompare(b.data) || String(a.titulo).localeCompare(String(b.titulo))).slice(0, 5);
+    const up = full ? events.filter(e => e.data <= iso(days[6]) && (e.last || e.data) >= iso(days[0])).sort(eventOrder) :
+      upcoming(events, 5);
     const add = canEdit() ? '<button class="addl" type="button" data-act="ev-novo">' + svg('plus') + 'Novo compromisso</button>' : '';
-    if (!up.length) return s + '<p class="wempty">Nenhum compromisso pela frente.</p>' + add + '</div>';
-    return s + '<ul class="evs">' + up.map(e => '<li' + (canEdit() ? ' class="ed" data-ev="' + esc(e.id) + '" tabindex="0"' : '') + '><span>' + esc(e.titulo) + '</span><em>' + (e.data === tdy ? 'Hoje' : e.data.slice(8, 10) + '/' + e.data.slice(5, 7)) + '</em></li>').join('') + '</ul>' + add + '</div>';
+    if (full && ST.owner && Object.values(agendaStatus).some(status => ['reconectar', 'indisponível'].includes(status))) {
+      s += '<p class="note">Algumas fontes estão indisponíveis. Confira a conexão em <a href="#/configuracoes">Configurações</a>.</p>';
+    }
+    if (!up.length) return s + '<p class="wempty">' + (full ? 'Nenhum compromisso nesta semana.' : 'Nenhum compromisso pela frente.') + '</p>' + add + '</div>';
+    return s + '<ul class="evs">' + up.map(eventRow).join('') + '</ul>' + add + '</div>';
   }
   function metasCard() {
     let s = '<div class="wcard"><div class="wh">' + svg('target', 'wi') + '<b>Minhas Metas</b></div>';
@@ -524,6 +664,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const u = ST.user;
     s += '<div class="cardbox"><h3>' + svg('lock') + 'Sua conta</h3><div class="person" style="border:0">' + avatar({ email: u.email, nome: u.displayName || '' }) + '<div class="pt"><b>' + esc(u.email) + '</b><small>' + (ST.owner ? 'Dono do painel: vê tudo e decide quem vê cada projeto' : 'Convidado: vê os projetos liberados para você') + '</small></div><button class="btn sec" type="button" data-act="sair">' + svg('out') + 'Sair</button></div></div>';
     if (!ST.owner) return s;
+    s += agendaSettings();
     const ppl = people();
     s += '<div class="cardbox"><h3>' + svg('users') + 'Pessoas e permissões</h3><p class="note" style="margin:0 0 12px">Toque nos projetos para liberar ou tirar o acesso de cada pessoa.</p>';
     s += ppl.length ? ppl.map(pp => '<div class="pbox"><div class="person" style="border:0;padding:0">' + avatar(pp) + '<div class="pt"><b>' + esc(pp.nome || pp.email) + '</b><small>' + esc(pp.email) + '</small></div><button class="ib" type="button" data-rmp="' + esc(pp.email) + '" aria-label="Remover ' + esc(pp.nome || pp.email) + '" title="Remover pessoa">' + svg('trash') + '</button></div><div class="pchips">' + PROJ.map(p => { const on = ((ST.docs[p.id] && ST.docs[p.id].emails) || []).includes(pp.email); return '<button type="button" class="pc' + (on ? ' on' : '') + '" style="--c:' + p.cor + '" data-tog="' + esc(p.id) + '" data-email="' + esc(pp.email) + '" aria-pressed="' + on + '"><i></i>' + esc(p.titulo) + '</button>'; }).join('') + '</div></div>').join('') : '<p class="note" style="margin:0">Nenhuma pessoa ainda.</p>';
@@ -540,6 +681,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     if (r === 'projetos') { c = viewProjects(); side = false; }
     else if (r === 'p') { c = viewProject(byId(ST.arg)); side = false; }
     else if (r === 'configuracoes') { c = viewConfig(); side = false; }
+    else if (r === 'agenda') { c = '<div class="sech"><h2>Agenda</h2></div>' + agendaCard(true); side = false; }
     else if (SOON[r]) { c = viewSoon(r); }
     else c = viewHome();
     lay.classList.toggle('wide', !side);
@@ -568,8 +710,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     pop.style.left = Math.max(12, Math.min(window.innerWidth - pop.offsetWidth - 12, r.right - pop.offsetWidth)) + 'px';
     if (kind === 'busca') { pop.innerHTML = '<input type="search" id="q" placeholder="Buscar projeto ou app" autocomplete="off" aria-label="Buscar"><div id="qres"></div>'; searchRes(''); setTimeout(() => $('#q').focus(), 30); }
     else if (kind === 'avisos') {
-      const tdy = today(), evs = ST.agenda.filter(e => e.data >= tdy).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 6);
-      pop.innerHTML = '<h4>Próximos compromissos</h4>' + (ST.mode === 'login' && ST.owner ? (evs.length ? evs.map(e => '<div class="prow2" style="--c:var(--blue)"><div class="ii">' + svg('calendar') + '</div><div><b>' + esc(e.titulo) + '</b><small>' + (e.data === tdy ? 'Hoje' : e.data.slice(8, 10) + '/' + e.data.slice(5, 7) + '/' + e.data.slice(0, 4)) + '</small></div></div>').join('') : '<div class="none">Nada marcado por enquanto.</div>') : '<div class="none">Sem avisos.</div>');
+      const tdy = today(), evs = upcoming(agendaAll(), 6);
+      pop.innerHTML = '<h4>Próximos compromissos</h4>' + (ST.mode === 'login' && ST.owner ? (evs.length ? evs.map(e => '<div class="prow2" style="--c:' + agendaColors[agendaPerson(e)] + '"><div class="ii">' + svg('calendar') + '</div><div><b>' + eventTitle(e) + '</b><small>' + (e.data === tdy ? 'Hoje' : e.data.slice(8, 10) + '/' + e.data.slice(5, 7) + '/' + e.data.slice(0, 4)) + '</small></div></div>').join('') : '<div class="none">Nada marcado por enquanto.</div>') : '<div class="none">Sem avisos.</div>');
     } else {
       pop.innerHTML = '<h4>Todos os apps</h4>' + visible().map(p => p.itens.map(it => '<a class="prow2" style="--c:' + p.cor + '" href="' + esc(it.link) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : '') + '><div class="ii">' + svg(it.icone) + '</div><div><b>' + esc(it.titulo) + '</b><small>' + esc(p.titulo) + (it.claude ? ' · No Claude' : '') + '</small></div></a>').join('')).join('') || '<div class="none">Nenhum app liberado.</div>';
     }
@@ -645,6 +787,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   const docsMap = s => { const m = {}; s.forEach(d => { m[d.id] = d.data(); }); return m; };
   const docsList = s => { const a = []; s.forEach(d => a.push(Object.assign({ id: d.id }, d.data()))); return a; };
   async function enter(u) {
+    clearAgendaSync();
+    const callback = new URLSearchParams(location.search).get('agenda');
     ST.user = u; ST.docs = {}; ST.agenda = []; ST.metas = []; ST.pessoas = {};
     if (!/^#\/p\//.test(location.hash || '')) history.replaceState(null, '', location.pathname + location.search);
     gate('carregando');
@@ -665,6 +809,12 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       listen(col('projetos').where('emails', 'array-contains', String(u.email || '').toLowerCase()), s => { ST.docs = docsMap(s); });
     }
     showApp();
+    if (callback && ST.owner) {
+      location.hash = '#/configuracoes';
+      toast(callback === 'conectada' ? 'Calendário conectado.' : callback === 'conta' ?
+        'Confira a conta escolhida e tente autorizar novamente.' : 'A autorização do calendário não foi concluída.');
+    }
+    refreshAgenda();
   }
   /* ---------- tela de entrada ---------- */
   const AUTHMSG = { 'auth/invalid-email': 'E-mail inválido.', 'auth/user-disabled': 'Esta conta foi desativada.', 'auth/user-not-found': 'E-mail ou senha incorretos.', 'auth/wrong-password': 'E-mail ou senha incorretos.', 'auth/invalid-credential': 'E-mail ou senha incorretos.', 'auth/invalid-login-credentials': 'E-mail ou senha incorretos.', 'auth/too-many-requests': 'Muitas tentativas. Espere alguns minutos e tente de novo.', 'auth/email-already-in-use': 'Já existe uma conta com este e-mail. Use Entrar.', 'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.', 'auth/network-request-failed': 'Sem internet. Confira a conexão e tente de novo.', 'auth/missing-password': 'Digite a senha.' };
@@ -719,6 +869,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       try { await FB.db.enablePersistence({ synchronizeTabs: true }); } catch (_) { }
       FB.auth.onAuthStateChanged(u => {
         stopListen();
+        clearAgendaSync();
         if (!u) { ST.user = null; ST.owner = false; ST.pending = null; gate('entrar'); return; }
         if (!u.emailVerified) { ST.pending = u; gate('verificar'); return; }
         enter(u);
@@ -734,7 +885,12 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const fv = t.closest('[data-fav]'); if (fv) { e.stopPropagation(); const id = fv.dataset.fav, on = !favs().has(id); setFav(id, on); render(); toast(on ? 'Projeto nos favoritos: aparece primeiro.' : 'Tirado dos favoritos.'); return; }
     const op = t.closest('[data-open]'); if (op) { location.hash = '#/p/' + encodeURIComponent(op.dataset.open); return; }
     const fl = t.closest('[data-filtro]'); if (fl) { ST.filtro = fl.dataset.filtro; render(); return; }
-    const sm = t.closest('[data-sem]'); if (sm) { ST.semana += +sm.dataset.sem; render(); return; }
+    const af = t.closest('[data-agenda-filter]');
+    if (af) { agendaFilter = af.dataset.agendaFilter; render(); $('[data-agenda-filter="' + agendaFilter + '"]')?.focus(); return; }
+    const ab = t.closest('[data-agenda-action]');
+    if (ab && ST.owner && agendaApi) { manageAgenda(ab); return; }
+    const sm = t.closest('[data-sem]'); if (sm) { const previous = ST.semana; ST.semana += +sm.dataset.sem; render();
+      if (Math.abs(previous) >= 12 || Math.abs(ST.semana) >= 12) refreshAgenda(); return; }
     const ev = t.closest('[data-ev]'); if (ev && canEdit()) { const x = ST.agenda.find(a => a.id === ev.dataset.ev); if (x) dlgEvento(x); return; }
     const mt = t.closest('[data-meta]'); if (mt && canEdit()) { const x = ST.metas.find(a => a.id === mt.dataset.meta); if (x) dlgMeta(x); return; }
     const tg = t.closest('[data-tog]'); if (tg && canEdit()) { const on = !tg.classList.contains('on'); setAccess(tg.dataset.tog, tg.dataset.email, on); render(); return; }
@@ -802,7 +958,9 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     }
   });
   addEventListener('hashchange', route);
-  addEventListener('online', () => { ST.offline = false; render(); });
+  addEventListener('online', () => { ST.offline = false; render(); refreshAgenda(); });
+  addEventListener('pageshow', e => { if (e.persisted) refreshAgenda(); });
+  setInterval(() => { if (!document.hidden) refreshAgenda(); }, 5 * 60_000);
   addEventListener('resize', () => { if (!$('#pop').classList.contains('hidden')) closePop(); });
   window.__hub = { ST, PROJ, render, route };
   /* ---------- início ---------- */
