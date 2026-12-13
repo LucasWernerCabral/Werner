@@ -100,6 +100,20 @@ window.PAINEL = {
       ]
     },
     {
+      id: 'passagens-aereas',
+      nome: 'Passagens Aéreas Inteligente',
+      resumo: 'Pesquisa e alertas de passagens',
+      descricao: 'Central de pesquisa, comparação e monitoramento de passagens aéreas, com os destinos mais baratos a partir de Maceió e alertas no WhatsApp',
+      categoria: 'Viagens',
+      icone: 'aviao',
+      cor: '#0d9488',
+      itens: [
+        { titulo: 'Projeto Passagens Aéreas', descricao: 'Resumo, contatos, etapas e o texto completo do projeto.', link: 'passagens-aereas/', icone: 'documento', destaque: true },
+        { titulo: 'Projeto no Claude', descricao: 'Abre o projeto no Claude, com as conversas e os arquivos dele.', link: 'https://claude.ai/project/01a27092-7bd3-72b0-afea-c45a793257ae', icone: 'notebook' },
+        { titulo: 'Passagens Aéreas – GitHub', descricao: 'Texto do projeto e, depois, o código da plataforma.', link: 'https://github.com/LucasWernerCabral/Werner/tree/main/passagens-aereas', icone: 'pasta' }
+      ]
+    },
+    {
       id: 'dark-canal-ia',
       nome: 'Dark Canal IA',
       resumo: 'Conteúdo, automação e IA',
