@@ -1,0 +1,24 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "types": [],
+    "paths": {
+      "react-native": ["./shims/react-native.tsx"],
+      "react-native-svg": ["./shims/react-native-svg.tsx"],
+      "expo-router": ["./shims/expo-router.tsx"],
+      "react-native-safe-area-context": ["./shims/misc.tsx"],
+      "expo-status-bar": ["./shims/misc.tsx"],
+      "expo-font": ["./shims/misc.tsx"],
+      "expo-clipboard": ["./shims/misc.tsx"],
+      "@expo-google-fonts/plus-jakarta-sans": ["./shims/misc.tsx"],
+      "@react-native-async-storage/async-storage": ["./shims/misc.tsx"],
+      "expo-secure-store": ["./shims/misc.tsx"],
+      "expo-local-authentication": ["./shims/misc.tsx"]
+    }
+  },
+  "include": ["./**/*.tsx", "./**/*.ts", "../apps/app/app/**/*.tsx", "../apps/app/src/**/*.ts", "../apps/app/src/**/*.tsx", "./env.d.ts"],
+  "exclude": ["./dist"]
+}

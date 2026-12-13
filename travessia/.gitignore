@@ -1,0 +1,11 @@
+node_modules/
+.expo/
+dist/
+web-build/
+preview/.generated/
+preview/dist/
+.env
+*.log
+.DS_Store
+ios/
+android/

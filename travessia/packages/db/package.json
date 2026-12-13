@@ -1,0 +1,22 @@
+{
+  "name": "@travessia/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Migrations SQL (esquema, funções, RLS), seed demonstrativo e testes de políticas de acesso.",
+  "type": "module",
+  "scripts": {
+    "seed:generate": "tsx scripts/generate-seed.ts",
+    "migrate": "sh scripts/migrate.sh",
+    "seed": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f seed/demo.sql",
+    "test": "sh test/run.sh",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@travessia/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.16.0",
+    "tsx": "^4.19.1",
+    "typescript": "~6.0.3"
+  }
+}
