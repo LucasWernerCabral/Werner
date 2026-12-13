@@ -32,8 +32,8 @@ window.PAINEL = {
     {
       id: 'construcoes',
       nome: 'Construções',
-      resumo: 'Plantas, casa e pontos comerciais',
-      descricao: 'Plantas, casa e pontos comerciais',
+      resumo: 'Plantas, casa, pontos comerciais e Sítio do Vale',
+      descricao: 'Plantas, casa, pontos comerciais e o Sítio do Vale',
       categoria: 'Pessoais',
       icone: 'casa',
       cor: '#2456e6',
@@ -42,19 +42,8 @@ window.PAINEL = {
         { titulo: 'Criar plantas sem internet', descricao: 'A mesma ferramenta funcionando sem internet. Os projetos ficam só neste aparelho; use Backup para levar à versão do Claude.', link: 'risco/', icone: 'lapis' },
         { titulo: 'Casa em 3D', descricao: 'Maquete 3D da casa.', link: 'https://claude.ai/artifact/FKPM1jvsZEoyRqN2B8V3Sa', icone: 'cubo' },
         { titulo: 'Parecer técnico da casa', descricao: 'Análise do projeto feito no Sweet Home 3D.', link: 'https://claude.ai/artifact/92Q17DXvdn4fYJqqovtWQd', icone: 'documento' },
-        { titulo: '4 pontos comerciais', descricao: 'Planta das lojas no terreno de 11 × 23 m.', link: 'https://claude.ai/artifact/MGsYz1bGYx73Pmo4cH6sNc', icone: 'casa' }
-      ]
-    },
-    {
-      id: 'sitio-do-vale',
-      nome: 'Sítio do Vale',
-      resumo: 'Projeto rural: cabana e lago',
-      descricao: 'Cabana e lago escondidos num vale de eucaliptos.',
-      categoria: 'Pessoais',
-      icone: 'folha',
-      cor: '#16a34a',
-      itens: [
-        { titulo: 'Sítio do Vale – projeto e passeio 3D', descricao: 'Explore o vale, a cabana e o lago. Consulte o plano da horta e do galinheiro, as plantas e os materiais.', link: 'sitio-do-vale/', icone: 'casa', destaque: true },
+        { titulo: '4 pontos comerciais', descricao: 'Planta das lojas no terreno de 11 × 23 m.', link: 'https://claude.ai/artifact/MGsYz1bGYx73Pmo4cH6sNc', icone: 'casa' },
+        { titulo: 'Sítio do Vale – projeto e passeio 3D', descricao: 'Explore o vale, a cabana e o lago. Consulte o plano da horta e do galinheiro, as plantas e os materiais.', link: 'sitio-do-vale/', icone: 'cubo' },
         { titulo: 'Sítio do Vale – plantas', descricao: 'Cabana e lago no vale de eucaliptos.', link: 'https://claude.ai/artifact/ErZ5zwv9R2t7kKtGL2MXDU', icone: 'folha' },
         { titulo: 'Sítio do Vale – materiais', descricao: 'Lista de materiais da cabana em concreto armado.', link: 'https://claude.ai/artifact/Q6bqhPk6wzwhUuVvjBtHdN', icone: 'planilha' }
       ]
