@@ -89,7 +89,7 @@ supabase/
   functions/_shared/      Motor de pesquisa, fontes, alertas, análise, frases, WhatsApp (usado no app e no servidor)
   functions/api/          Pesquisar, executar tarefa, enviar teste, status e o agendador
   functions/whatsapp-webhook/  Situação de entrega das mensagens
-  migrations/             0001 estrutura, 0002 pesquisas e tarefas, 0003 regras de acesso, 0005 agendador (pg_cron)
+  migrations/             0001 estrutura, 0002 pesquisas e tarefas, 0003 regras de acesso, 0005 agendador (pg_cron), 0006 permissões das funções
   seed.sql                Fontes e configurações iniciais
   test/                   Testes das regras de acesso num Postgres temporário
 ```
