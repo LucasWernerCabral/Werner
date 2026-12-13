@@ -1,0 +1,16 @@
+name = "werner-agenda"
+main = "worker.mjs"
+compatibility_date = "2026-12-13"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[vars]
+FIREBASE_PROJECT_ID = "meu-hub-c5f0d"
+FIREBASE_WEB_API_KEY = ""
+WERNER_AGENDA_ENDPOINT = ""
+
+[[d1_databases]]
+binding = "AGENDA"
+database_name = "werner-agenda"
+database_id = ""
