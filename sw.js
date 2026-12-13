@@ -1,5 +1,5 @@
 /* Guarda o painel e os apps para abrir sem internet. Troque VERSAO quando quiser forçar a atualização. */
-const VERSAO = 'painel-2026-12-13c';
+const VERSAO = 'painel-2026-12-13d';
 const ESSENCIAIS = ['./', 'index.html', 'projetos.js', 'manifest.webmanifest', 'risco/', 'risco/manifest.webmanifest',
   'icons/painel-64.png', 'icons/painel-180.png', 'icons/painel-192.png', 'icons/risco-64.png', 'icons/risco-180.png', 'icons/risco-192.png'];
 const EXTERNOS = /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
