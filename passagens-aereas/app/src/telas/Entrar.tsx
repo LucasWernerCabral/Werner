@@ -1,7 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { NOME_PAPEL } from '../dados/permissoes';
-import type { Perfil, Repositorio } from '../dados/tipos';
-import { Icone, iniciais, mensagem } from '../ui';
+import { useState, type FormEvent } from 'react';
+import type { Repositorio } from '../dados/tipos';
+import { Icone, mensagem } from '../ui';
 
 const css = `
 .entrar{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
@@ -65,40 +64,20 @@ export function Entrar({ repo, previa }: { repo: Repositorio; previa: string }) 
 }
 
 function EntrarDemo({ repo, previa }: { repo: Repositorio; previa: string }) {
-  const [contas, setContas] = useState<Perfil[]>([]);
-  const [nome, setNome] = useState('');
-  const [email, setEmail] = useState('');
   const [erro, setErro] = useState('');
-  useEffect(() => { repo.contasDemo?.().then(setContas); }, [repo]);
-
-  async function criar(ev: FormEvent) {
-    ev.preventDefault();
-    setErro('');
-    try { await repo.criarConta(nome, email, ''); } catch (e) { setErro(mensagem(e)); }
-  }
-
   return (
     <>
-      <h2>Entrar</h2>
+      <h2>Demonstração</h2>
       <p>
-        Demonstração da Fase 1: os dados ficam só neste navegador.
+        Todas as telas funcionando com preços simulados. Os dados ficam só neste navegador e nenhuma mensagem é enviada.
         {previa === 'publica' && ' Nesta prévia pública os números de WhatsApp aparecem ocultos.'}
       </p>
-      {contas.map((c) => (
-        <button key={c.id} type="button" className="conta" onClick={() => repo.entrarComo?.(c.id)}>
-          <span className="av">{iniciais(c.nome)}</span>
-          <span><b>{c.nome}</b><small>{c.ativo ? NOME_PAPEL[c.papel] : 'Conta desativada'} · {c.email}</small></span>
-          <span className="seta"><Icone nome="seta" /></span>
-        </button>
-      ))}
-      <div className="ou">ou crie uma conta de teste</div>
-      <form onSubmit={criar}>
-        <label className="campo"><span>Nome</span><input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
-        <label className="campo"><span>E-mail</span><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-          <small>Se houver um convite para este e-mail, o acesso entra sozinho.</small></label>
-        {erro && <p className="erro-msg">{erro}</p>}
-        <button className="btn pri" type="submit" style={{ width: '100%' }}>Criar conta</button>
-      </form>
+      <button type="button" className="conta" onClick={async () => { try { await repo.entrarDemo?.(); } catch (e) { setErro(mensagem(e)); } }}>
+        <span className="av"><Icone nome="aviao" /></span>
+        <span><b>Lucas e Amanda</b><small>Acesso único, com uma tarefa de exemplo</small></span>
+        <span className="seta"><Icone nome="seta" /></span>
+      </button>
+      {erro && <p className="erro-msg">{erro}</p>}
     </>
   );
 }
@@ -132,11 +111,11 @@ function EntrarSupabase({ repo }: { repo: Repositorio }) {
   return (
     <>
       <h2>{aba === 'entrar' ? 'Entrar' : aba === 'criar' ? 'Criar conta' : 'Nova senha'}</h2>
-      <p>{aba === 'criar' ? 'Use o e-mail que recebeu o convite: o acesso aos projetos entra sozinho.' : 'Acesso individual, com permissões por projeto.'}</p>
+      <p>{aba === 'criar' ? 'Use um dos e-mails autorizados. Outros e-mails até criam a conta, mas não veem nada.' : 'Acesso único de Lucas e Amanda.'}</p>
       <div className="abas" role="tablist">
         {(['entrar', 'criar', 'esqueci'] as const).map((a) => (
           <button key={a} type="button" role="tab" aria-selected={aba === a} onClick={() => { setAba(a); setErro(''); setAviso(''); }}>
-            {a === 'entrar' ? 'Entrar' : a === 'criar' ? 'Criar conta' : 'Esqueci a senha'}
+            {a === 'entrar' ? 'Entrar' : a === 'criar' ? 'Criar conta' : 'Esqueci'}
           </button>
         ))}
       </div>

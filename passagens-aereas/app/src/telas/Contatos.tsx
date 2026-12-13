@@ -10,8 +10,9 @@ function hoje(): string {
 }
 
 export function Contatos() {
-  const { repo, projeto, podeEditar, versao, atualizar, avisar } = useApp();
-  const { dados, erro } = useCarregar(() => repo.contatos(projeto.id), [repo, projeto.id, versao]);
+  const { repo, versao, atualizar, avisar } = useApp();
+  const { dados, erro } = useCarregar(() => repo.contatos(), [repo, versao]);
+  const [testando, setTestando] = useState('');
   const [editando, setEditando] = useState<Contato | 'novo' | null>(null);
   const [excluindo, setExcluindo] = useState<Contato | null>(null);
 
@@ -26,13 +27,18 @@ export function Contatos() {
     } catch (e) { avisar(mensagem(e)); }
   }
 
+  async function testar(c: Contato) {
+    setTestando(c.id);
+    try { avisar(await repo.enviarTeste(c.id)); atualizar(); } catch (e) { avisar(mensagem(e)); }
+    setTestando('');
+  }
+
   return (
     <>
-      <Cabecalho titulo="Contatos do WhatsApp" texto="Quem recebe os alertas e relatórios deste projeto. Cada tarefa vai poder escolher os seus destinatários; o envio começa na Fase 5.">
-        {podeEditar && <button className="btn pri" type="button" onClick={() => setEditando('novo')}><Icone nome="mais" />Novo contato</button>}
+      <Cabecalho titulo="Contatos do WhatsApp" texto="Quem recebe os alertas e relatórios. Cada tarefa escolhe os seus destinatários. Só recebe quem estiver ativo e com o consentimento registrado, dentro do horário permitido.">
+        <button className="btn pri" type="button" onClick={() => setEditando('novo')}><Icone nome="mais" />Novo contato</button>
       </Cabecalho>
 
-      {!podeEditar && <div className="aviso info"><Icone nome="info" />Você tem acesso de leitura: vê os contatos, mas não altera.</div>}
       {pendentes > 0 && (
         <div className="aviso"><Icone nome="alerta" />
           <span>{pendentes === 1 ? '1 contato ativo está' : `${pendentes} contatos ativos estão`} sem consentimento registrado{dados?.some((c) => !c.telefone) ? ' ou sem o número completo' : ''}. Sem consentimento, a plataforma não envia mensagens para a pessoa (item 13.1).</span>
@@ -42,7 +48,7 @@ export function Contatos() {
 
       <section className="card">
         {!dados ? <Vazio>Carregando…</Vazio> : dados.length === 0 ? (
-          <Vazio icone="whatsapp">Nenhum contato ainda.{podeEditar && ' Toque em "Novo contato" para incluir.'}</Vazio>
+          <Vazio icone="whatsapp">Nenhum contato ainda. Toque em “Novo contato” para incluir.</Vazio>
         ) : (
           <div className="lista">
             {dados.map((c) => (
@@ -59,8 +65,9 @@ export function Contatos() {
                     <span className="chip">Envio das {c.envio_inicio} às {c.envio_fim}</span>
                   </div>
                 </div>
-                {podeEditar && (
+                {(
                   <div className="acoes-item">
+                    <button className="btn leve" type="button" title="Enviar mensagem de teste" aria-label={'Enviar teste para ' + c.nome} disabled={testando === c.id || !c.telefone} onClick={() => testar(c)}><Icone nome="whatsapp" /></button>
                     <Chave ligada={c.ativo} rotulo={(c.ativo ? 'Desativar ' : 'Ativar ') + c.nome} aoMudar={(v) => alternar(c, v)} />
                     <button className="btn leve" type="button" aria-label={'Editar ' + c.nome} onClick={() => setEditando(c)}><Icone nome="editar" /></button>
                     <button className="btn leve" type="button" aria-label={'Excluir ' + c.nome} onClick={() => setExcluindo(c)} style={{ color: 'var(--danger)' }}><Icone nome="lixeira" /></button>
@@ -75,7 +82,7 @@ export function Contatos() {
       {editando && <FormContato contato={editando === 'novo' ? null : editando} aoFechar={() => setEditando(null)} />}
       {excluindo && (
         <Confirmar
-          titulo="Excluir contato?" texto={`${excluindo.nome} deixa de receber mensagens deste projeto. Para só pausar, use o botão de ativo.`}
+          titulo="Excluir contato?" texto={`${excluindo.nome} deixa de receber mensagens. Para só pausar, use o botão de ativo.`}
           botao="Excluir" perigo aoFechar={() => setExcluindo(null)}
           aoConfirmar={async () => { await repo.excluirContato(excluindo.id); avisar('Contato excluído.'); atualizar(); }}
         />
@@ -85,7 +92,7 @@ export function Contatos() {
 }
 
 function FormContato({ contato, aoFechar }: { contato: Contato | null; aoFechar: () => void }) {
-  const { repo, projeto, atualizar, avisar } = useApp();
+  const { repo, atualizar, avisar } = useApp();
   const tel = separarTelefone(contato?.telefone ?? '');
   const [nome, setNome] = useState(contato?.nome ?? '');
   const [codigo, setCodigo] = useState(tel.codigo);
@@ -109,7 +116,7 @@ function FormContato({ contato, aoFechar }: { contato: Contato | null; aoFechar:
     setOcupado(true);
     try {
       await repo.salvarContato({
-        id: contato?.id, projeto_id: projeto.id, nome, telefone: t.e164, ativo,
+        id: contato?.id, nome, telefone: t.e164, ativo,
         envio_inicio: inicio, envio_fim: fim,
         consentimento_em: aceitou ? (contato?.consentimento_em && contato.consentimento_em.slice(0, 10) === quando ? contato.consentimento_em : new Date(quando + 'T12:00:00').toISOString()) : null,
         consentimento_obs: aceitou ? obs.trim() : '',

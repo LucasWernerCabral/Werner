@@ -1,58 +1,100 @@
 # Passagens Aéreas Inteligente
 
-Central inteligente de pesquisa, comparação e monitoramento de passagens aéreas nacionais e internacionais. Pesquisa com ou sem destino definido, rankings dos destinos mais baratos, calendário de preços, tarefas automáticas de monitoramento, histórico de preços, IA e alertas pelo WhatsApp.
+Central de pesquisa, comparação e monitoramento de passagens aéreas nacionais e internacionais, só para Lucas e Amanda, com um acesso único. Pesquisa com ou sem destino definido, rankings dos destinos mais baratos, calendário de preços, mapa, comparador, tarefas automáticas, histórico de preços, pesquisa escrita em português e alertas pelo WhatsApp.
 
-> **Situação:** Fase 1 (estrutura inicial) pronta. A próxima é a Fase 2, o motor de pesquisa.
+> **Situação:** as 7 fases estão construídas. A plataforma está no ar com o banco e o agendador no Supabase. Falta ligar as chaves das fontes de preço e do WhatsApp (passo a passo abaixo) para validar com dados reais (Fase 7).
 
 ## Onde ver
 
-- **Plataforma no painel:** https://lucaswernercabral.github.io/Werner/passagens-aereas/app/. É uma demonstração: os dados ficam no aparelho de cada pessoa e os números de WhatsApp aparecem ocultos, porque o site é público.
-- **Plataforma no Claude**, com os números completos: https://claude.ai/artifact/YRmHSsLtuv5vvR6dEdfk7m. Só abre para quem está na conta.
-- **Página do projeto:** https://lucaswernercabral.github.io/Werner/passagens-aereas/
-- **Texto completo do projeto:** [PROJETO.md](PROJETO.md)
-- **Projeto no Claude**, com as conversas e as decisões: https://claude.ai/project/01a27092-7bd3-72b0-afea-c45a793257ae
+- **App de verdade (login):** https://lucaswernercabral.github.io/Werner/passagens-aereas/app/ — entra com o e-mail autorizado; os dados ficam no Supabase e os dois veem e alteram tudo.
+- **Demonstração:** https://lucaswernercabral.github.io/Werner/passagens-aereas/demo/ — todas as telas com preços simulados; os dados ficam no aparelho e os números de WhatsApp aparecem ocultos (o site é público).
+- **Demonstração no Claude**, com os números completos: https://claude.ai/artifact/YRmHSsLtuv5vvR6dEdfk7m
+- **Página do projeto:** https://lucaswernercabral.github.io/Werner/passagens-aereas/ · **Texto completo:** [PROJETO.md](PROJETO.md)
+- **Projeto no Claude:** https://claude.ai/project/01a27092-7bd3-72b0-afea-c45a793257ae
 
-## O que a Fase 1 entrega
+## Decisões
 
-| Item do projeto | O que funciona |
+| Assunto | Escolha | Por quê |
+|---|---|---|
+| Acesso | Um acesso único para Lucas e Amanda | A plataforma não é para outras pessoas. O banco só libera os e-mails da lista `emails_autorizados` |
+| Preços por período | Travelpayouts (Aviasales), grátis | Única fonte gratuita que responde “saindo de Maceió em janeiro, para qualquer lugar”. Os preços são os vistos por outros viajantes nas últimas 48 h |
+| Preço de agora | Google Flights pela SerpApi, grátis até 250 consultas/mês | Preço em tempo real para rota e datas exatas, com a faixa típica de preço do Google |
+| WhatsApp | API oficial da Meta (Cloud API) com o número de teste | Grátis para até 5 números cadastrados; com modelo aprovado, o alerta chega mesmo sem conversa aberta |
+| IA | Sem custo: interpretador de frases por regras | Entende origem, destino, região, mês, duração, passageiros, orçamento e pedido de monitoramento |
+| Servidor | Supabase (PostgreSQL, Auth, Edge Functions e pg_cron), plano grátis | As tarefas rodam a cada 15 minutos no servidor, com o app fechado |
+
+A Amadeus fechou o portal Self-Service em 17/07/2026 (só contrato Enterprise). Duffel cobra por pesquisa excedente. As demais fontes do item 3 ficam cadastradas em **Integrações** para quando houver acesso autorizado por API.
+
+## O que cada fase entrega
+
+| Fase | O que funciona |
 |---|---|
-| Interface (16, 17) | App web para celular, tablet e computador, com os 15 módulos no menu. Os módulos das próximas fases mostram o que vão ter e em que fase entram |
-| Banco de dados (24) | PostgreSQL/Supabase com perfis, projetos, permissões, convites, contatos do WhatsApp, fontes, preferências e registro de atividades |
-| Usuários (21) | Criação de conta, perfis Administrador e Usuário, convites por e-mail, desativação de contas |
-| Login e permissões (21) | Login individual (Supabase Auth). Permissão por projeto: dono, editor ou leitor. As regras de acesso ficam no banco (RLS): cada pessoa só recebe o que foi liberado para ela |
-| Dashboard inicial (16) | Andamento das 7 fases, pessoas com acesso, contatos, fontes, origem padrão, últimas atividades e os indicadores que chegam nas próximas fases |
-| Contatos do WhatsApp (13.1) | Cadastro com código do país, ativo ou pausado, horário permitido para envio e registro de consentimento |
-| Fontes e integrações (3, 22) | As 42 fontes do item 3 e do item 24.1. A lista é dinâmica: incluir, excluir, habilitar e desabilitar |
-| Painel central (26) | Estrutura com vários projetos, cada um com seus contatos e permissões |
-| Configurações | Nome, aeroporto de origem, aeroportos próximos, moeda, registro de atividades e cópia de segurança (na demonstração) |
+| 1 – Estrutura | App para celular e computador, 14 módulos, login, acesso único, banco com regras de acesso (RLS) e registro de atividades |
+| 2 – Motor de pesquisa | Ida e volta, só ida, datas flexíveis, vários aeroportos de saída, vários destinos, volta por outra cidade (comparada com ida e volta normal), resultados de fontes diferentes juntados por voo, filtros e ordenações (preço, tempo, escalas, custo-benefício) |
+| 3 – Explorador | Só origem e período: todos os destinos encontrados, separados em Brasil e exterior, com rankings por continente, país, estado, voo direto, tempo, custo-benefício e orçamento; mapa do Brasil e do mundo; calendário com o preço de cada dia, feriados e comparação entre meses; aeroportos alternativos (REC, AJU, SSA) com custo da estrada; combinação de companhias em bilhetes separados, com os riscos |
+| 4 – Automações | Tarefas com todos os campos do item 10.1, frequência de 1 h a mensal ou dias e horários, executar agora, pausar, duplicar, histórico de execuções, alertas por preço, queda em % ou R$, menor preço, promoção, novo destino, voo direto e aeroporto alternativo, sem repetir alerta igual |
+| 5 – WhatsApp | Contatos com consentimento e horário permitido, destinatários por tarefa, alerta na hora e/ou resumo diário, novas tentativas, limite de mensagens por mês, situação de entrega (webhook) e mensagem de teste |
+| 6 – IA e indicadores | Pergunta em português que vira pesquisa ou monitoramento, histórico com menor/maior/média/variações, tendência, classificação da oportunidade (excelente a acima da média), dashboard e relatórios em planilha (Excel), PDF e resumo para o WhatsApp |
+| 7 – Validação | 27 testes do app e do motor, testes das regras do banco e checagem de tipos das funções do servidor. Falta conferir com preços reais quando as chaves forem ligadas |
 
-## Contatos do WhatsApp
+## Para ligar (uma vez)
 
-| Nome | WhatsApp |
-|---|---|
-| Lucas Werner | +55 (82) 9 ••••-7997 |
-| Amanda Fontan | +55 (82) 9 ••••-7975 |
+O Supabase já está criado e configurado (projeto `passagens-aereas`, região São Paulo, com o agendador a cada 15 minutos). Os contatos já estão no banco; o da Amanda está com o consentimento pendente até ela aceitar (marque em **Contatos do WhatsApp**).
 
-Os números completos não ficam aqui porque o repositório é público. Eles estão no projeto do Claude e na versão da plataforma no Claude. No Supabase, são cadastrados pela tela **Contatos do WhatsApp**. Os dois ainda estão com o consentimento pendente (item 13.1).
+**As chaves não vão para o app nem para o GitHub:** ficam em Supabase → Edge Functions → *Secrets*.
 
-## Estrutura
+1. **Endereço do app.** Supabase → Authentication → URL Configuration: em *Site URL* coloque `https://lucaswernercabral.github.io/Werner/passagens-aereas/app/` e repita em *Redirect URLs*. Assim os links de confirmação e de nova senha voltam para o app.
+2. **E-mail autorizado.** O e-mail de login é incluído na tabela `emails_autorizados`. Depois, abra o app, toque em **Criar conta** com esse e-mail, confirme pelo link e entre. Os dois podem usar o mesmo login.
+3. **Travelpayouts.** Crie a conta grátis em travelpayouts.com e entre no programa Aviasales. Em Ferramentas → API, copie o token e crie o secret `TRAVELPAYOUTS_TOKEN`. Opcional: `TRAVELPAYOUTS_MARKER` (código de parceiro nos links).
+4. **SerpApi (Google Flights).** Crie a conta grátis em serpapi.com, copie a *API key* e crie o secret `SERPAPI_KEY`.
+5. **WhatsApp (Meta).**
+   1. Em developers.facebook.com, crie um app do tipo *Empresa* e adicione o produto **WhatsApp**.
+   2. Em WhatsApp → Configuração da API, inclua os dois números como destinatários do número de teste (cada um confirma com o código que chega no WhatsApp).
+   3. No Gerenciador de Negócios, crie um *usuário do sistema* e gere um token permanente com a permissão `whatsapp_business_messaging`. Crie os secrets `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID` (o “ID do número de telefone”).
+   4. Para receber alertas mesmo sem conversa aberta nas últimas 24 h, crie o modelo abaixo, espere a aprovação e crie o secret `WHATSAPP_MODELO` = `alerta_passagem`. Sem modelo, a plataforma manda texto normal, que só chega se houve conversa com o número nas últimas 24 h.
+   5. Situação de entrega (opcional): em WhatsApp → Configuração, use o webhook `https://jmxsmiapgukodwqlczts.supabase.co/functions/v1/whatsapp-webhook`, invente um texto para o token de verificação e crie o secret `WHATSAPP_VERIFY_TOKEN` com ele. Assine o campo `messages`.
+6. Em **Contatos do WhatsApp**, toque no ícone do WhatsApp de cada contato para mandar a mensagem de teste.
+
+Modelo `alerta_passagem` (categoria *Utilidade*, idioma *Português (BR)*):
 
 ```text
-app/                 App web (React + TypeScript + Vite)
-  src/dados/         Tipos, regras de permissão, modo demonstração e modo Supabase
-  src/telas/         Entrar, Dashboard, Contatos, Usuários, Integrações, Configurações e módulos em construção
-  src/modulos.ts     Os 15 módulos e as 7 fases
-  test/              Testes (telefone, permissões e demonstração)
-supabase/
-  migrations/        0000 (só para Postgres local), 0001 estrutura, 0002 regras de acesso
-  seed.sql           Projeto e lista de fontes
-  test/              Testes das regras de acesso num Postgres temporário
+✈️ OPORTUNIDADE DE PASSAGEM AÉREA
+Pesquisa: {{1}}
+{{2}}
+{{3}}
+Compra: {{4}}
+Preço e disponibilidade podem mudar até a conclusão da compra.
 ```
 
-O app tem dois modos, escolhidos por `VITE_MODO_DADOS`:
+Exemplos para a Meta: `Férias de janeiro` · `Maceió → Buenos Aires · ida 12/01/2027, volta 19/01/2027 · 2 adultos · Aerolíneas Argentinas` · `R$ 1.450,00 por pessoa (total R$ 2.900,00) · antes R$ 2.150,00, economia de 32,56%` · `https://www.google.com/travel/flights`
 
-- `demo` (padrão): tudo fica no navegador, com as mesmas regras do banco. É o que roda no painel e no Claude.
-- `supabase`: login e dados no Supabase.
+## Custos
+
+Tudo em plano gratuito: Supabase (projetos grátis podem ser pausados depois de uma semana sem uso; se acontecer, é só reativar no painel), Travelpayouts, SerpApi (250 consultas/mês) e o número de teste da Meta. Os limites do mês (consultas em tempo real e mensagens) ficam em **Configurações**; ao chegar no limite de tempo real, as pesquisas usam os preços das últimas 48 h. **Integrações e custos** mostra o consumo de cada serviço.
+
+## O que conferir na validação (Fase 7)
+
+- Se o preço da SerpApi vem como total de todos os passageiros (a plataforma divide pelo número de adultos).
+- A cobertura da Travelpayouts saindo de Maceió: rotas pouco pesquisadas podem não ter preço nas últimas 48 h.
+- Os links de compra e se o preço confere no site do vendedor.
+- A chegada das mensagens nos dois números e o resumo diário.
+
+## Como funciona por dentro
+
+```text
+app/                      App web (React + TypeScript + Vite)
+  src/telas/              As 14 telas
+  src/dados/              Modo demonstração (navegador) e modo Supabase
+supabase/
+  functions/_shared/      Motor de pesquisa, fontes, alertas, análise, frases, WhatsApp (usado no app e no servidor)
+  functions/api/          Pesquisar, executar tarefa, enviar teste, status e o agendador
+  functions/whatsapp-webhook/  Situação de entrega das mensagens
+  migrations/             0001 estrutura, 0002 pesquisas e tarefas, 0003 regras de acesso, 0005 agendador (pg_cron)
+  seed.sql                Fontes e configurações iniciais
+  test/                   Testes das regras de acesso num Postgres temporário
+```
+
+A cada 15 minutos o `pg_cron` chama a função `api` com uma chave interna; ela roda as tarefas vencidas, grava ofertas, histórico e alertas, e envia as mensagens pendentes respeitando consentimento, horário e limite do mês.
 
 ## Rodar no computador
 
@@ -61,47 +103,19 @@ Requisitos: Node 22.
 ```bash
 cd passagens-aereas/app
 npm install
-npm run dev              # abre em http://localhost:5173 (modo demonstração)
-npm test                 # testes do app
-npm run previa           # gera dist-previa/index.html (um arquivo só, para o painel)
+npm run dev              # http://localhost:5173 (demonstração)
+npm test                 # testes do app e do motor
+npm run previa           # dist-previa/index.html: demonstração pública (um arquivo só)
+npm run app              # dist-app/index.html: app ligado ao Supabase (um arquivo só)
 ```
 
-Testes do banco (precisa do PostgreSQL 15+ instalado; não rode como root):
+Testes do banco (PostgreSQL 15+, não rode como root): `sh passagens-aereas/supabase/test/rodar.sh`
 
-```bash
-sh passagens-aereas/supabase/test/rodar.sh
-```
+## Contatos do WhatsApp
 
-## Ligar no Supabase (login de verdade)
+| Nome | WhatsApp |
+|---|---|
+| Lucas Werner | +55 (82) 9 ••••-7997 |
+| Amanda Fontan | +55 (82) 9 ••••-7975 |
 
-1. Em **supabase.com**, crie um projeto (região South America – São Paulo).
-2. No **SQL Editor**, rode, nesta ordem, `supabase/migrations/0001_estrutura.sql`, `0002_regras_de_acesso.sql` e `seed.sql`. A `0000` é só para testes locais.
-3. Em **Authentication → URL Configuration**, coloque o endereço onde o app vai ficar em *Site URL* e em *Redirect URLs*.
-4. Em **Project Settings → API**, copie a *Project URL* e a chave *anon* (ou *publishable*). Crie `app/.env.local`:
-   ```
-   VITE_MODO_DADOS=supabase
-   VITE_SUPABASE_URL=https://xxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=...
-   ```
-   Essa chave pode ficar no app: quem protege os dados são as regras do banco.
-5. `npm run build` e publique a pasta `app/dist` (Vercel, GitHub Pages ou outro servidor).
-6. Abra o app e crie a sua conta. **A primeira conta vira administradora** e dona de todos os projetos. Crie a sua logo depois de publicar.
-7. Cadastre os contatos do WhatsApp com os números completos e, em **Usuários**, convide as outras pessoas pelo e-mail. Quando elas criarem a conta com esse e-mail, o acesso entra sozinho.
-
-## Pontos a confirmar antes da Fase 2
-
-- **Fornecedor de dados de voos.** O portal Self-Service da Amadeus foi encerrado em 17/07/2026; hoje o acesso à Amadeus é por contrato Enterprise. Duffel e outros provedores precisam ser avaliados por cobertura, preço por consulta e regras de uso antes de escolher.
-- **WhatsApp Business.** Alertas enviados pela plataforma precisam usar modelos de mensagem aprovados pela Meta e são cobrados por mensagem; os dois números precisam aceitar o recebimento.
-- **Login do painel.** O painel do GitHub usa Firebase para o login, e esta plataforma usa Supabase. Juntar os dois logins é um passo das próximas fases (item 26).
-
-## Etapas
-
-| Fase | Conteúdo | Situação |
-|---|---|---|
-| 1 – Estrutura inicial | Interface, banco de dados, usuários, login e permissões, dashboard inicial | Pronta |
-| 2 – Motor de pesquisa | Fornecedores de dados aéreos, pesquisa tradicional, datas flexíveis, vários aeroportos | Próxima |
-| 3 – Explorador de destinos | Pesquisa sem destino, rankings nacional e internacional, calendário e mapa | A iniciar |
-| 4 – Automações | Tarefas agendadas, histórico de execuções, critérios de alerta | A iniciar |
-| 5 – WhatsApp | API oficial, contatos, destinatários, alertas e relatórios | A iniciar |
-| 6 – IA e indicadores | Pesquisa por linguagem natural, tendências, oportunidades, relatórios | A iniciar |
-| 7 – Validação e expansão | Testes, validação de preços e custos, novas fontes | A iniciar |
+Os números completos não ficam aqui porque o repositório é público: estão no banco do Supabase, no projeto do Claude e na demonstração do Claude.

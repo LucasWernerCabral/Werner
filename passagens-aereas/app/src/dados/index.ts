@@ -11,5 +11,5 @@ export function criarRepositorio(): Repositorio {
   const url = env.VITE_SUPABASE_URL as string | undefined;
   const chave = env.VITE_SUPABASE_ANON_KEY as string | undefined;
   if (env.VITE_MODO_DADOS === 'supabase' && url && chave) return criarRepositorioSupabase(url, chave);
-  return criarRepositorioDemo(armazenamentoNavegador('passagens-aereas:demo:v1:' + (PREVIA || 'local')));
+  return criarRepositorioDemo(armazenamentoNavegador('passagens-aereas:demo:v2:' + (PREVIA || 'local')));
 }

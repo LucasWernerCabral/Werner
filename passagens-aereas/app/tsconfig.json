@@ -26,5 +26,8 @@
     "test",
     "vite.config.ts",
     "../supabase/functions/_shared"
+  ],
+  "exclude": [
+    "../supabase/functions/_shared/servidor.ts"
   ]
 }
