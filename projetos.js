@@ -1,46 +1,95 @@
 /*
-  LISTA DO PAINEL
-  Para adicionar um projeto, copie um bloco { ... } dentro de "itens" e troque os textos.
-  Para adicionar um assunto novo, copie um bloco inteiro de assunto (nome, descricao, cor, itens).
+  LISTA DO PAINEL (Meu Hub de Projetos)
 
-  link:   pasta deste site (ex.: 'risco/') ou link do Claude (https://claude.ai/artifact/...).
-          Links do Claude abrem só quando você está conectado na sua conta.
-  icone:  casa, lapis, cubo, folha, planilha, documento, grafico, dinheiro, saude, bola, prato, aviao, pasta, link
-  destaque: true deixa o cartão maior (use no principal de cada assunto).
+  Cada bloco de "assuntos" vira um cartão de projeto no painel. Dentro dele, "itens" são os apps e páginas do projeto.
 
-  ATENÇÃO: este site é público. Não coloque aqui dados pessoais, salários, documentos ou senhas.
+  Campos do projeto (assunto):
+    id         identificador curto, sem espaço e sem acento (ex.: 'sitio-do-vale'). Não mude depois de criado:
+               as permissões e o progresso ficam guardados por esse id.
+    nome       título do cartão
+    resumo     frase curta que aparece no cartão (opcional; se faltar, usa a descrição)
+    descricao  texto da página do projeto
+    categoria  Pessoais, Profissionais, Investimentos, Esportivos ou Viagens (é o filtro do painel)
+    icone      casa, lapis, cubo, folha, planilha, documento, grafico, dinheiro, saude, bola, prato, aviao,
+               pasta, link, notebook, hamburguer, haltere, banco
+    cor        cor do cartão (#rrggbb)
+    itens      lista de apps e páginas:
+               { titulo, descricao, link, icone, destaque }
+               link: pasta deste site (ex.: 'risco/') ou link do Claude (https://claude.ai/artifact/...)
+
+  Quem pode ver cada projeto e o percentual de progresso são definidos no próprio painel
+  (Configurações → Permissões, ou na página do projeto), e ficam guardados no banco com login, não aqui.
+
+  ATENÇÃO: este arquivo é público. Não coloque aqui dados pessoais, salários, documentos ou senhas.
 */
 window.PAINEL = {
   nome: 'Lucas',
+  dono: 'Lucas Cabral',
+  subtitulo: 'Hub Pessoal',
   repositorio: 'LucasWernerCabral/Werner',
   ramo: 'gh-pages',
   assuntos: [
     {
+      id: 'construcoes',
       nome: 'Construções',
-      descricao: 'Plantas, casa, sítio e pontos comerciais',
+      resumo: 'Plantas, casa e pontos comerciais',
+      descricao: 'Plantas, casa e pontos comerciais',
+      categoria: 'Pessoais',
+      icone: 'casa',
       cor: '#2456e6',
       itens: [
         { titulo: 'Criar plantas', descricao: 'Desenhe plantas com a caneta no iPad ou com o mouse: 3D ao vivo, validação, Adequar e planta baixa. Projetos sincronizados entre iPad, celular e computador.', link: 'https://claude.ai/artifact/SNVvT5g1gaGwiHjkHEaYvo', icone: 'lapis', destaque: true },
         { titulo: 'Criar plantas sem internet', descricao: 'A mesma ferramenta funcionando sem internet. Os projetos ficam só neste aparelho; use Backup para levar à versão do Claude.', link: 'risco/', icone: 'lapis' },
         { titulo: 'Casa em 3D', descricao: 'Maquete 3D da casa.', link: 'https://claude.ai/artifact/FKPM1jvsZEoyRqN2B8V3Sa', icone: 'cubo' },
         { titulo: 'Parecer técnico da casa', descricao: 'Análise do projeto feito no Sweet Home 3D.', link: 'https://claude.ai/artifact/92Q17DXvdn4fYJqqovtWQd', icone: 'documento' },
-        { titulo: 'Sítio do Vale – projeto e passeio 3D', descricao: 'Explore o vale, a cabana e o lago. Consulte o plano da horta e do galinheiro, as plantas e os materiais.', link: 'sitio-do-vale/', icone: 'casa' },
-        { titulo: 'Sítio do Vale – plantas', descricao: 'Cabana e lago no vale de eucaliptos.', link: 'https://claude.ai/artifact/ErZ5zwv9R2t7kKtGL2MXDU', icone: 'folha' },
-        { titulo: 'Sítio do Vale – materiais', descricao: 'Lista de materiais da cabana em concreto armado.', link: 'https://claude.ai/artifact/Q6bqhPk6wzwhUuVvjBtHdN', icone: 'planilha' },
         { titulo: '4 pontos comerciais', descricao: 'Planta das lojas no terreno de 11 × 23 m.', link: 'https://claude.ai/artifact/MGsYz1bGYx73Pmo4cH6sNc', icone: 'casa' }
       ]
     },
     {
-      nome: 'Saúde',
+      id: 'sitio-do-vale',
+      nome: 'Sítio do Vale',
+      resumo: 'Projeto rural: cabana e lago',
+      descricao: 'Cabana e lago escondidos num vale de eucaliptos.',
+      categoria: 'Pessoais',
+      icone: 'folha',
+      cor: '#16a34a',
+      itens: [
+        { titulo: 'Sítio do Vale – projeto e passeio 3D', descricao: 'Explore o vale, a cabana e o lago. Consulte o plano da horta e do galinheiro, as plantas e os materiais.', link: 'sitio-do-vale/', icone: 'casa', destaque: true },
+        { titulo: 'Sítio do Vale – plantas', descricao: 'Cabana e lago no vale de eucaliptos.', link: 'https://claude.ai/artifact/ErZ5zwv9R2t7kKtGL2MXDU', icone: 'folha' },
+        { titulo: 'Sítio do Vale – materiais', descricao: 'Lista de materiais da cabana em concreto armado.', link: 'https://claude.ai/artifact/Q6bqhPk6wzwhUuVvjBtHdN', icone: 'planilha' }
+      ]
+    },
+    {
+      id: 'saude',
+      nome: 'Saúde & Performance',
+      resumo: 'Academia, dieta e futebol',
       descricao: 'Evolução física com o personal, academia e futebol',
-      cor: '#0d8a6a',
+      categoria: 'Esportivos',
+      icone: 'haltere',
+      cor: '#f97316',
       itens: [
         { titulo: 'Evolução física', descricao: 'Trilha até a meta de peso, avaliações mensais do personal com fotos de antes e depois, academia, rachas do Senadinho FC e condicionamento. Os dados ficam no Claude e só abrem para quem você convidar.', link: 'https://claude.ai/artifact/GSypCcED6gqCemw1w4N5nR', icone: 'saude', destaque: true }
       ]
     },
     {
+      id: 'senadinho-fc',
+      nome: 'Senadinho FC',
+      resumo: 'Site, rankings e campeonatos',
+      descricao: 'Portal do Senadinho FC: rankings, súmulas, sorteio de times, jogadores, estatuto, financeiro e painel da diretoria.',
+      categoria: 'Esportivos',
+      icone: 'bola',
+      cor: '#22c55e',
+      itens: [
+        { titulo: 'Portal do Senadinho FC', descricao: 'Rankings, súmulas, sorteio de times equilibrados, jogadores, estatuto e financeiro.', link: 'https://claude.ai/artifact/4zJWjqLQkHHxYx4BxZHZKf', icone: 'bola', destaque: true }
+      ]
+    },
+    {
+      id: 'intercambio',
       nome: 'Intercâmbio',
+      resumo: 'Travessia: app de intercâmbio',
       descricao: 'Travessia: app para montar, financiar e contratar o intercâmbio completo',
+      categoria: 'Profissionais',
+      icone: 'aviao',
       cor: '#6a4fd8',
       itens: [
         { titulo: 'Travessia – app de intercâmbio', descricao: 'Protótipo navegável com dados fictícios: escolas, passagens com milhas, câmbio, chip, financiamento, pagamento com estorno, SAC e assistente de viagem. Dá para instalar no celular e testar com amigos.', link: 'travessia/', icone: 'aviao', destaque: true },
@@ -51,21 +100,66 @@ window.PAINEL = {
       ]
     },
     {
+      id: 'dark-canal-ia',
+      nome: 'Dark Canal IA',
+      resumo: 'Conteúdo, automação e IA',
+      descricao: 'Projeto no Claude para o canal de conteúdo com IA.',
+      categoria: 'Profissionais',
+      icone: 'notebook',
+      cor: '#8b5cf6',
+      itens: [
+        { titulo: 'Projeto Dark Canal IA no Claude', descricao: 'Abre o projeto no Claude, com as conversas e os arquivos dele.', link: 'https://claude.ai/project/01a16fb0-69f0-70ab-9f0d-ff6ba8322e74', icone: 'notebook', destaque: true }
+      ]
+    },
+    {
+      id: 'restaurante',
+      nome: 'Gunga & Empório',
+      resumo: 'Cardápio do restaurante',
+      descricao: 'Cardápio do Gunga & Empório em português, inglês e espanhol',
+      categoria: 'Profissionais',
+      icone: 'hamburguer',
+      cor: '#c8471b',
+      itens: [
+        { titulo: 'Cardápio Gunga & Empório', descricao: 'Edite preços e pratos na tela, gere o código de cada item novo para o sistema e baixe para a gráfica em PDF, imagem, CorelDRAW, PowerPoint ou Excel. O Salvar grava para todos.', link: 'https://claude.ai/artifact/CvtJSU7Vni4Cfesi31jGZj', icone: 'prato', destaque: true },
+        { titulo: 'Cardápio no site', descricao: 'A mesma ferramenta sem precisar entrar no Claude, boa para ver e baixar. O que for alterado aqui fica só neste aparelho; use a cópia de segurança para levar ao Claude.', link: 'cardapio/', icone: 'prato' }
+      ]
+    },
+    {
+      id: 'beach-house',
       nome: 'Beach House',
+      resumo: 'Locações e reservas diretas',
       descricao: 'Casa de temporada na Barra Nova e a plataforma de reservas diretas',
-      cor: '#d99a00',
+      categoria: 'Investimentos',
+      icone: 'casa',
+      cor: '#0ea5e9',
       itens: [
         { titulo: 'Beach House – reservas', descricao: 'Protótipo navegável: página da casa, reserva em 6 etapas, PIX parcelado, contrato, área do hóspede e painel do proprietário.', link: 'beach-house/', icone: 'casa', destaque: true },
         { titulo: 'Beach House – versão no Claude', descricao: 'A mesma página publicada no Claude, onde as alterações são feitas.', link: 'https://claude.ai/artifact/UhyQ4kkjC4EZZaaRC5UKuv', icone: 'link' }
       ]
     },
     {
-      nome: 'Restaurante',
-      descricao: 'Cardápio do Gunga & Empório em português, inglês e espanhol',
-      cor: '#c8471b',
+      id: 'gestao-patrimonial',
+      nome: 'Gestão Patrimonial',
+      resumo: 'Patrimônio na Barra Nova',
+      descricao: 'Gestão patrimonial da Barra Nova.',
+      categoria: 'Investimentos',
+      icone: 'grafico',
+      cor: '#eab308',
       itens: [
-        { titulo: 'Cardápio Gunga & Empório', descricao: 'Edite preços e pratos na tela, gere o código de cada item novo para o sistema e baixe para a gráfica em PDF, imagem, CorelDRAW, PowerPoint ou Excel. O Salvar grava para todos.', link: 'https://claude.ai/artifact/CvtJSU7Vni4Cfesi31jGZj', icone: 'prato', destaque: true },
-        { titulo: 'Cardápio no site', descricao: 'A mesma ferramenta sem precisar entrar no Claude, boa para ver e baixar. O que for alterado aqui fica só neste aparelho; use a cópia de segurança para levar ao Claude.', link: 'cardapio/', icone: 'prato' }
+        { titulo: 'Gestão Patrimonial Barra Nova', descricao: 'Painel de gestão patrimonial no Claude.', link: 'https://claude.ai/artifact/SvPTNWf6V6TRVVhKQxwsu1', icone: 'grafico', destaque: true }
+      ]
+    },
+    {
+      id: 'calculadoras-dp',
+      nome: 'Calculadoras do DP',
+      resumo: 'Rescisão, NF e pró-labore',
+      descricao: 'Calculadoras de Departamento Pessoal.',
+      categoria: 'Profissionais',
+      icone: 'dinheiro',
+      cor: '#0891b2',
+      itens: [
+        { titulo: 'Calculadora de Rescisão', descricao: 'Simulação de rescisões CLT com tabelas INSS e IRRF 2026, FGTS e exportação em PDF e Excel.', link: 'https://claude.ai/artifact/5CR8R6Y24s9Rvb74SimXbx', icone: 'dinheiro', destaque: true },
+        { titulo: 'Calculadora NF e Pró-labore', descricao: 'Cálculo de nota fiscal e pró-labore.', link: 'https://claude.ai/artifact/9v7bakC8qs7eDP99wrGBvZ', icone: 'dinheiro' }
       ]
     }
   ]

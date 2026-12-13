@@ -1,19 +1,37 @@
-# Meu painel
+# Meu Hub de Projetos
 
-Painel pessoal com os meus projetos. O primeiro assunto é **Construções**, com o Criar plantas (desenho de plantas) funcionando direto neste site.
+Painel pessoal com os projetos do Lucas: menu lateral, números do dia, projetos com progresso e favoritos, agenda, metas e acesso rápido. Cada projeto pode ser liberado só para as pessoas escolhidas.
 
 ## O que tem aqui
 
 | Arquivo ou pasta | Para que serve |
 |---|---|
-| `index.html` | A página do painel |
-| `projetos.js` | A lista de assuntos e projetos do painel (é aqui que se adiciona coisa nova) |
-| `risco/` | O app Criar plantas, de desenho de plantas |
-| `travessia/` | Prévia do app de intercâmbio Travessia, instalável no celular. Os dados de teste ficam só no aparelho; o código completo está na pasta `travessia/` do branch `main` |
-| `beach-house/` | Protótipo da plataforma de reservas da Beach House (página da casa, reserva e painel do proprietário), com as fotos em `beach-house/img/` |
-| `cardapio/` | Editor do cardápio do Gunga & Empório (PT, EN e ES) com downloads para a gráfica. Os dados em `cardapio/menu.json` são uma cópia; a versão em uso, que salva para todos, fica no Claude |
-| `icons/` | Ícones da tela de início do iPad |
-| `manifest.webmanifest`, `sw.js` | Deixam o painel instalável e funcionando sem internet |
+| `index.html` | O painel |
+| `projetos.js` | A lista de projetos e dos apps de cada um |
+| `nuvem.js` | A configuração do login (Firebase) |
+| `firestore.rules` | As regras do banco que decidem quem vê cada projeto |
+| `vendor/firebase/` | Biblioteca do login e do banco |
+| `risco/`, `cardapio/`, `beach-house/`, `travessia/` | Apps que rodam dentro do site |
+| `icons/`, `manifest.webmanifest`, `sw.js` | Ícone na tela de início e funcionamento sem internet |
+
+## Login e permissões (Firebase, grátis)
+
+Enquanto `nuvem.js` estiver com `null`, o painel fica aberto: quem tiver o link vê todos os projetos.
+
+Para ligar o login:
+
+1. Entre em **console.firebase.google.com** com a sua conta Google e crie um projeto (pode desligar o Google Analytics).
+2. Em **Authentication**, toque em **Vamos começar**, ative **E-mail/senha** e salve. Em **Configurações → Domínios autorizados**, adicione `lucaswernercabral.github.io`.
+3. Em **Firestore Database**, crie o banco no modo produção, local `southamerica-east1 (São Paulo)`. Na aba **Regras**, cole o conteúdo de `firestore.rules`, troque `SEU-EMAIL@gmail.com` pelo seu e-mail e publique.
+4. Na engrenagem **Configurações do projeto → Seus apps**, toque no ícone da web `</>`, dê um apelido e registre. Copie o bloco `firebaseConfig` e cole em `nuvem.js` no lugar do `null` (ou mande para o Claude fazer).
+5. Abra o painel, toque em **Criar conta** com o seu e-mail e confirme pelo link que chega. Você entra como dono.
+
+Para liberar um projeto para alguém: em **Configurações** (ou na página do projeto), adicione a pessoa com o e-mail dela e marque os projetos. Mande o endereço do painel; ela toca em **Criar conta** com esse e-mail e confirma pelo link.
+
+O que a permissão cobre:
+- A lista de projetos, o progresso, a agenda e as metas ficam no banco e só aparecem para quem tem acesso.
+- Links do Claude continuam abrindo só para quem tem acesso no Claude.
+- Este repositório é público no plano grátis: o código e a lista `projetos.js` podem ser vistos por quem procurar no GitHub, e as páginas deste site abrem para quem tiver o endereço direto. Não coloque aqui dados pessoais, salários, documentos ou senhas.
 
 ## Onde está publicado
 
