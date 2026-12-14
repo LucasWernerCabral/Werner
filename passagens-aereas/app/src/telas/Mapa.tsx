@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { br } from '../../../supabase/functions/_shared/datas.ts';
 import { CONTINENTES, destino } from '../../../supabase/functions/_shared/destinos.ts';
-import { CSS_OFERTAS, OfertaCartao, reais } from '../componentes';
+import { CSS_OFERTAS, OfertaCartao, lugarDaOferta, reais } from '../componentes';
 import { useApp } from '../contexto';
 import type { Oferta, ResultadoPesquisa } from '../dados/motor';
 import { BRASIL, MAPA_A, MAPA_L, TERRA, VIZINHOS } from '../mapa-contornos';
 import { Cabecalho, Icone, Vazio, dataHora } from '../ui';
 
 const xy = (lat: number, lon: number): [number, number] => [((lon + 180) / 360) * MAPA_L, ((90 - lat) / 180) * MAPA_A];
+/** Posição do destino: a da lista própria ou a que a fonte informou. */
+function posicao(o: Oferta): [number, number] | null {
+  const d = destino(o.destino);
+  return d ? [d.lat, d.lon] : o.coords ?? null;
+}
 const VISTAS = { mundo: [0, 20, 1000, 390], brasil: [289, 228, 126, 120] } as const;
 
 export function Mapa() {
@@ -32,11 +37,11 @@ export function Mapa() {
   const todas = useMemo(() => {
     const m = new Map<string, Oferta>();
     for (const o of r?.ofertas ?? []) { const a = m.get(o.destino); if (!a || o.precoPorPessoa < a.precoPorPessoa) m.set(o.destino, o); }
-    return [...m.values()].filter((o) => destino(o.destino)).sort((a, b) => b.precoPorPessoa - a.precoPorPessoa);
+    return [...m.values()].filter((o) => posicao(o)).sort((a, b) => b.precoPorPessoa - a.precoPorPessoa);
   }, [r]);
   const maxPreco = Math.max(0, ...todas.map((o) => o.precoPorPessoa));
   useEffect(() => { setTeto(Math.ceil(maxPreco / 100) * 100); }, [maxPreco]);
-  const visiveis = todas.filter((o) => o.precoPorPessoa <= (teto || Infinity) && (!cont || destino(o.destino)?.continente === cont || (cont === 'Brasil' && o.nacional)) && (!soDireto || o.escalas === 0));
+  const visiveis = todas.filter((o) => o.precoPorPessoa <= (teto || Infinity) && (!cont || (cont === 'Brasil' ? o.nacional : o.continente === cont)) && (!soDireto || o.escalas === 0));
   const precos = visiveis.map((o) => o.precoPorPessoa).sort((a, b) => a - b);
   const q1 = precos[Math.floor(precos.length / 3)] ?? 0, q2 = precos[Math.floor((precos.length * 2) / 3)] ?? 0;
   const cor = (v: number) => (v <= q1 ? 'var(--ok)' : v <= q2 ? 'var(--warn)' : 'var(--accent)');
@@ -72,7 +77,7 @@ export function Mapa() {
               <path d={BRASIL} className="br" strokeWidth={vb[2] / 700} />
               {origem && (() => { const [x, y] = xy(origem.lat, origem.lon); return <g><circle cx={x} cy={y} r={raio * 1.5} className="origem" /><text x={x + raio * 2} y={y + raio * 0.6} fontSize={raio * 3.2} className="rot">{origem.cidade}</text></g>; })()}
               {visiveis.map((o) => {
-                const d = destino(o.destino)!; const [x, y] = xy(d.lat, d.lon);
+                const [x, y] = xy(...posicao(o)!);
                 return (
                   <g key={o.destino} className="ponto" role="button" tabIndex={0} aria-label={`${o.destinoNome}: ${reais(o.precoPorPessoa)}`}
                     onClick={() => setSel(o)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(o); } }}>
@@ -103,7 +108,7 @@ export function Mapa() {
             <div className="lista">
               {[...visiveis].reverse().slice(0, 10).map((o, i) => (
                 <button key={o.destino} type="button" className="item" style={{ background: 'none', border: 0, borderTop: i ? '1px solid var(--line)' : 0, width: '100%', textAlign: 'left', cursor: 'pointer' }} onClick={() => setSel(o)}>
-                  <span className="txt"><b>{i + 1}. {o.destinoNome}</b><small>{destino(o.destino)?.uf ?? destino(o.destino)?.paisNome} · {br(o.ida)}{o.volta ? ` a ${br(o.volta)}` : ''}</small></span>
+                  <span className="txt"><b>{i + 1}. {o.destinoNome}</b><small>{lugarDaOferta(o)} · {br(o.ida)}{o.volta ? ` a ${br(o.volta)}` : ''}</small></span>
                   <b className="num">{reais(o.precoPorPessoa)}</b>
                 </button>
               ))}

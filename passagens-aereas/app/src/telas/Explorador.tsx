@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { br, hojeMaceio, somarDias, ultimoDiaDoMes } from '../../../supabase/functions/_shared/datas.ts';
-import { CONTINENTES, destino } from '../../../supabase/functions/_shared/destinos.ts';
+import { CONTINENTES } from '../../../supabase/functions/_shared/destinos.ts';
 import { rankear, type CriterioRanking } from '../../../supabase/functions/_shared/motor.ts';
-import { CampoAeroporto, CSS_OFERTAS, SeloPreco, baixarOuCopiar, ofertasParaCsv, reais } from '../componentes';
+import { CampoAeroporto, CSS_OFERTAS, SeloPreco, baixarOuCopiar, lugarDaOferta, ofertasParaCsv, reais } from '../componentes';
 import { useApp } from '../contexto';
 import type { Escopo, Oferta, ParametrosPesquisa, ResultadoPesquisa } from '../dados/motor';
 import { Cabecalho, Icone, Vazio, mensagem } from '../ui';
@@ -53,7 +53,7 @@ export function Explorador() {
 
   const separadas = useMemo(() => {
     const t = busca.trim().toLowerCase();
-    const l = (r?.ofertas ?? []).filter((o) => !t || (o.destinoNome + ' ' + o.destino + ' ' + (destino(o.destino)?.paisNome ?? '')).toLowerCase().includes(t));
+    const l = (r?.ofertas ?? []).filter((o) => !t || (o.destinoNome + ' ' + o.destino + ' ' + lugarDaOferta(o)).toLowerCase().includes(t));
     return { nacional: l.filter((o) => o.nacional), internacional: l.filter((o) => !o.nacional) };
   }, [r, busca]);
   const grupos = useMemo(() => rankear(separadas[aba], criterio, p.orcamentoPorPessoa), [separadas, aba, criterio, p.orcamentoPorPessoa]);
@@ -64,7 +64,7 @@ export function Explorador() {
   return (
     <>
       <style>{CSS_OFERTAS + CSS_RANKING}</style>
-      <Cabecalho titulo="Explorador de destinos" texto="Informe só de onde sai e quando pode viajar. Aparecem todos os destinos encontrados, do mais barato ao mais caro, separados em Brasil e exterior." />
+      <Cabecalho titulo="Explorador de destinos" texto="Informe só de onde sai e quando pode viajar. Aparecem todos os destinos encontrados, do mais barato ao mais caro, separados em Brasil e exterior. Os preços vêm do Google, com as datas que ele sugere dentro do período, e da Aviasales." />
       <form className="card" onSubmit={enviar} style={{ marginBottom: 16 }}>
         <div className="linha">
           <CampoAeroporto rotulo="Saindo de" valor={p.origens[0]} aoMudar={(v) => set({ origens: [v] })} />
@@ -132,12 +132,11 @@ function Ranking({ ofertas, aoAbrir }: { ofertas: Oferta[]; aoAbrir: (o: Oferta)
     <>
       <ol className="ranking">
         {ofertas.slice(0, mais).map((o, i) => {
-          const d = destino(o.destino);
           return (
             <li key={o.chave}>
               <span className="pos">{i + 1}</span>
               <div className="info">
-                <b>{o.destinoNome} <span className="muted" style={{ fontWeight: 400 }}>· {d?.uf ?? d?.paisNome ?? o.pais}</span></b>
+                <b>{o.destinoNome} <span className="muted" style={{ fontWeight: 400 }}>· {lugarDaOferta(o)}</span></b>
                 <small>{br(o.ida)}{o.volta ? ` a ${br(o.volta)} · ${o.dias} dias` : ''} · sai de {o.origem}</small>
                 <small>{o.companhia} · {o.escalas === 0 ? 'direto' : `${o.escalas} escala${o.escalas > 1 ? 's' : ''}`} · <SeloPreco tipo={o.tipoPreco} /></small>
               </div>

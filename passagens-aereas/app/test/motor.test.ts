@@ -124,6 +124,48 @@ describe('fontes reais (respostas no formato documentado)', () => {
   });
 });
 
+describe('Google Explore (SerpApi)', () => {
+  const resposta = {
+    destinations: [
+      { name: 'Rio de Janeiro', country: 'Brasil', destination_airport: { code: 'GIG' }, start_date: '2027-01-24', end_date: '2027-01-30', flight_price: 1564, flight_duration: 160, number_of_stops: 1, airline: 'Gol e LATAM', gps_coordinates: { latitude: -22.9, longitude: -43.2 } },
+      { name: 'Paris', country: 'França', destination_airport: { code: 'ORY' }, start_date: '2027-01-31', end_date: '2027-02-06', flight_price: 7763, number_of_stops: 2, airline: 'Gol e Air Europa' },
+      { name: 'Roma', country: 'Itália', destination_airport: { code: 'FCO' }, start_date: '2027-01-20', end_date: '2027-01-27', flight_price: 6369, number_of_stops: 1, airline: 'LATAM' },
+      { name: 'Singapura', country: 'Singapura', start_date: '2027-01-01', end_date: '2027-01-07' },
+      { name: 'Ushuaia', country: 'Argentina', destination_airport: { code: 'USH' }, start_date: '2027-01-10', end_date: '2027-01-17', flight_price: 3900, number_of_stops: 2, airline: 'Aerolíneas Argentinas', gps_coordinates: { latitude: -54.8, longitude: -68.3 } },
+    ],
+  };
+  const urls: string[] = [];
+  const fetcher = (async (u: string) => { urls.push(u); return new Response(JSON.stringify(resposta)); }) as unknown as typeof fetch;
+
+  it('lê os destinos, pergunta por pessoa (1 adulto) e junta aeroporto com a cidade', async () => {
+    const of = await googleFlights({ chave: 'k', fetcher }).explorar!({ origem: 'MCZ', mes: 1, duracao: 2, adultos: 2, brasil: false });
+    expect(urls[0]).toContain('engine=google_travel_explore');
+    expect(urls[0]).toContain('adults=1');
+    expect(urls[0]).toContain('month=1');
+    expect(of).toHaveLength(4); // Singapura sem preço fica de fora
+    const rio = of.find((o) => o.destinoNome.includes('Rio'))!;
+    expect(rio.destino).toBe('RIO');
+    expect(rio.precoTotal).toBe(1564 * 2);
+    expect(rio.tipoPreco).toBe('sugestao_google');
+    const ush = of.find((o) => o.destino === 'USH')!;
+    expect(ush.pais).toBe('AR');
+    expect(ush.coords).toEqual([-54.8, -68.3]);
+    expect(of.find((o) => o.destino === 'FCO' || o.destinoNome === 'Roma')!.continente).toBe('Europa');
+  });
+
+  it('no explorador, gasta uma consulta por área e deixa de fora viagens que passam do período', async () => {
+    urls.length = 0;
+    const gf = googleFlights({ chave: 'k', fetcher });
+    const r = await executarPesquisa({ modalidade: 'exploratoria', origens: ['MCZ'], destinos: [], adultos: 2, periodoInicio: '2027-01-01', periodoFim: '2027-01-31', duracaoMin: 7, duracaoMax: 10, escopo: 'ambos' },
+      { tempoReal: gf, saldoTempoReal: 10 }, agora);
+    expect(urls).toHaveLength(2);
+    expect(urls.some((u) => u.includes('arrival_area_id'))).toBe(true);
+    expect(r.consultas.google_flights).toBe(2);
+    expect(r.ofertas.some((o) => o.destinoNome === 'Paris')).toBe(false); // volta em fevereiro
+    expect(r.ofertas.some((o) => o.destinoNome === 'Roma')).toBe(true);
+  });
+});
+
 describe('alertas, agenda e mensagens', () => {
   const ponto = (preco: number, dias: number, destino = 'REC'): PontoHistorico => ({
     chaveRota: `MCZ-${destino}-periodo-2`, origem: 'MCZ', destino, ida: '2027-01-10', fonte: 'simulado', precoPorPessoa: preco, companhia: 'GOL',

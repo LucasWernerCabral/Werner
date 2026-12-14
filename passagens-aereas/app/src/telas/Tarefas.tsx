@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { NOME_ALERTA } from '../../../supabase/functions/_shared/alertas.ts';
-import { br, DIA_SEMANA_CURTO, hojeMaceio, somarDias, ultimoDiaDoMes } from '../../../supabase/functions/_shared/datas.ts';
+import { br, DIA_SEMANA_CURTO, hojeMaceio, mesesDoPeriodo, somarDias, ultimoDiaDoMes } from '../../../supabase/functions/_shared/datas.ts';
 import { CampoAeroporto, reais, rotuloLocal } from '../componentes';
 import { useApp } from '../contexto';
 import type { Criterios, FonteId, Frequencia, Modalidade, ModoEnvio, Tarefa } from '../dados/motor';
@@ -16,6 +16,23 @@ const NOME_MOD: Partial<Record<Modalidade, string>> = {
   multiplas_origens: 'Vários aeroportos de saída', multiplos_destinos: 'Vários destinos',
 };
 const NOME_ENVIO: Record<ModoEnvio, string> = { imediato: 'Alerta na hora', relatorio_diario: 'Resumo diário', ambos: 'Alerta na hora e resumo diário' };
+
+/** Consultas ao Google (SerpApi) que a tarefa gasta: por execução e por mês, aproximadamente. */
+export function consumoGoogle(t: Pick<Tarefa, 'parametros' | 'frequencia' | 'horarios' | 'diasSemana'>): { porVez: number; porMes: number } {
+  const p = t.parametros;
+  let porVez = 1;
+  if (p.modalidade === 'exploratoria') {
+    const meses = p.periodoInicio && p.periodoFim ? mesesDoPeriodo(p.periodoInicio, p.periodoFim).length : 1;
+    const faixa = (d: number) => (d <= 4 ? 1 : d <= 10 ? 2 : 3);
+    const duracoes = new Set([faixa(p.duracaoMin ?? 7), faixa(p.duracaoMax ?? p.duracaoMin ?? 7)]).size;
+    porVez = Math.min(6, meses * duracoes * (p.escopo === 'ambos' || !p.escopo ? 2 : 1)) * Math.max(1, p.origens.length);
+  } else if (p.modalidade === 'flexivel') porVez = 2;
+  else if (p.modalidade === 'multiplas_origens') porVez = p.origens.length;
+  else if (p.modalidade === 'multiplos_destinos') porVez = p.ida ? p.destinos.length : 2;
+  const h = Math.max(1, t.horarios.length), d = Math.max(1, t.diasSemana.length);
+  const vezes: Record<Frequencia, number> = { '1h': 720, '3h': 240, '6h': 120, '12h': 60, diaria: 30 * h, semanal: Math.round(4.3 * d * h), mensal: h, horarios: t.diasSemana.length ? Math.round(4.3 * d * h) : 30 * h, manual: 0 };
+  return { porVez, porMes: porVez * vezes[t.frequencia] };
+}
 
 function rotaDaTarefa(t: Pick<Tarefa, 'parametros'>): string {
   const p = t.parametros;
@@ -240,6 +257,11 @@ function FormTarefa({ inicial, contatos, aoFechar }: { inicial: Partial<Tarefa>;
           <label className="campo"><span>Como enviar</span><select value={t.modoEnvio} onChange={(e) => setT({ ...t, modoEnvio: e.target.value as ModoEnvio })}>{Object.entries(NOME_ENVIO).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
           <label className="campo"><span>Intervalo mínimo entre alertas iguais (horas)</span><input type="number" min={0} max={168} value={t.intervaloMinHoras} onChange={(e) => setT({ ...t, intervaloMinHoras: Number(e.target.value) })} /></label>
         </div>
+        {(() => { const c = consumoGoogle(t); return c.porMes > 0 && (
+          <p style={{ fontSize: 13.5, color: c.porMes > 200 ? 'var(--danger)' : 'var(--muted)' }}>
+            Cada execução usa até {c.porVez} {c.porVez === 1 ? 'consulta' : 'consultas'} do Google; nessa frequência, cerca de {c.porMes} por mês. O plano grátis tem 250 por mês, somando tudo{c.porMes > 200 ? ': diminua a frequência' : ''}.
+          </p>
+        ); })()}
         {t.criterios.precoMax && p.adultos > 1 ? <p className="muted" style={{ fontSize: 13 }}>Preço até {reais(t.criterios.precoMax)} por pessoa = {reais(t.criterios.precoMax * p.adultos)} para {p.adultos} pessoas.</p> : null}
         {erro && <p className="erro-msg">{erro}</p>}
         <div className="botoes">
