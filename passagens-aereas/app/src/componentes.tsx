@@ -17,6 +17,12 @@ export function lugarDaOferta(o: Oferta): string {
   return d?.uf ?? d?.paisNome ?? PAISES[o.pais]?.[0] ?? o.pais;
 }
 
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+/** "2027-05-12" → "12 mai" */
+export function dataCurta(d: string): string {
+  return `${Number(d.slice(8, 10))} ${MESES_CURTOS[Number(d.slice(5, 7)) - 1]}`;
+}
+
 export function rotuloLocal(iata: string): string {
   const d = destino(iata);
   return d ? `${d.cidade} (${iata})` : iata;
@@ -63,12 +69,13 @@ export function OfertaCartao({ o, children, selecionada, aoSelecionar }: { o: Of
     <article className={'oferta' + (selecionada ? ' sel' : '')}>
       <div className="of-topo">
         <div style={{ minWidth: 0 }}>
-          <b className="of-rota">{rotuloLocal(o.origem)} → {o.destinoNome} <span className="muted">({o.destino})</span></b>
-          <small className="muted">{br(o.ida)}{o.volta ? ` a ${br(o.volta)} · ${o.dias} dias` : ' · só ida'} · {o.adultos} {o.adultos === 1 ? 'adulto' : 'adultos'}</small>
+          <b className="of-rota">{destino(o.origem)?.cidade ?? o.origem} → {o.destinoNome}</b>
+          <small className="muted">{o.origem} → {o.destino} · {dataCurta(o.ida)}{o.volta ? ` a ${dataCurta(o.volta)} · ${o.dias} dias` : ' · só ida'}</small>
         </div>
         <div className="of-preco">
           <strong className="num">{reais(o.precoPorPessoa)}</strong>
-          <small className="muted">por pessoa · total {reais(o.precoTotal)}</small>
+          <small className="muted">por pessoa</small>
+          {o.adultos > 1 && <small className="muted">total {reais(o.precoTotal)}</small>}
         </div>
       </div>
       <div className="chips">

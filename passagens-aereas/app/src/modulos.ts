@@ -1,6 +1,17 @@
 // Módulos da plataforma (item 17). O gerenciamento de usuários saiu: o acesso é único, de Lucas e Amanda.
 
+export type IdAba = 'inicio' | 'buscar' | 'vigiando' | 'mais';
+
+/** As 4 abas do app; as demais telas ficam dentro de "Mais". */
+export const ABAS: { id: IdAba; nome: string; icone: string }[] = [
+  { id: 'inicio', nome: 'Início', icone: 'casa' },
+  { id: 'buscar', nome: 'Buscar', icone: 'busca' },
+  { id: 'vigiando', nome: 'Vigiando', icone: 'sino' },
+  { id: 'mais', nome: 'Mais', icone: 'grade' },
+];
+
 export type IdModulo =
+  | IdAba
   | 'painel' | 'pesquisa' | 'explorador' | 'mapa' | 'calendario' | 'comparador' | 'tarefas' | 'alertas'
   | 'contatos' | 'historico' | 'relatorios' | 'ia' | 'integracoes' | 'configuracoes';
 
@@ -43,6 +54,15 @@ export const MODULOS: Modulo[] = [
 
 export const GRUPOS = ['Visão geral', 'Pesquisar', 'Monitorar', 'Analisar', 'Administrar'] as const;
 
+const NOMES_ABAS: Modulo[] = ABAS.map((a) => ({ id: a.id, nome: a.nome, curto: a.nome, grupo: 'Visão geral', icone: a.icone, itens: '', resumo: '' }));
+
 export function moduloPorId(id: string): Modulo | undefined {
-  return MODULOS.find((m) => m.id === id);
+  return NOMES_ABAS.find((m) => m.id === id) ?? MODULOS.find((m) => m.id === id);
+}
+
+/** A aba que fica marcada quando uma tela de "Mais" está aberta. */
+export function abaDe(id: IdModulo): IdAba {
+  if (id === 'inicio' || id === 'buscar' || id === 'vigiando' || id === 'mais') return id;
+  if (['tarefas', 'alertas', 'historico'].includes(id)) return 'vigiando';
+  return 'mais';
 }

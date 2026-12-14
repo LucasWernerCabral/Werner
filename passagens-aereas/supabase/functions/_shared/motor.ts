@@ -74,7 +74,7 @@ export async function executarPesquisa(p: ParametrosPesquisa, fontes: Fontes, ag
   }
 
   /** Google Explore: os destinos mais baratos do mês, com as datas que o Google sugere (até 6 consultas por pesquisa). */
-  async function explorarGoogle(o: string): Promise<Oferta[]> {
+  async function explorarGoogle(o: string, soArea?: boolean[]): Promise<Oferta[]> {
     const prov = fontes.tempoReal;
     if (!prov?.explorar) return [];
     const inicio = p.periodoInicio && p.periodoInicio > hoje ? p.periodoInicio : hoje;
@@ -84,7 +84,7 @@ export async function executarPesquisa(p: ParametrosPesquisa, fontes: Fontes, ag
     if (meses.length < mesesDoPeriodo(inicio, fim).length) avisos.push('O Google só sugere viagens nos próximos 6 meses; os meses seguintes usam só a Aviasales.');
     const faixa = (d: number): 1 | 2 | 3 => (d <= 4 ? 1 : d <= 10 ? 2 : 3);
     const duracoes = [...new Set([faixa(p.duracaoMin ?? 7), faixa(p.duracaoMax ?? p.duracaoMin ?? 7)])];
-    const areas = p.escopo === 'nacional' ? [true] : p.escopo === 'internacional' ? [false] : [true, false];
+    const areas = soArea ?? (p.escopo === 'nacional' ? [true] : p.escopo === 'internacional' ? [false] : [true, false]);
     const pedidos = meses.flatMap((m) => duracoes.flatMap((d) => areas.map((brasil) => ({ m, d, brasil }))));
     if (pedidos.length > 6) avisos.push('Período longo: o Google foi consultado só nos primeiros meses para não gastar o limite do mês.');
     const out: Oferta[] = [];
@@ -100,6 +100,19 @@ export async function executarPesquisa(p: ParametrosPesquisa, fontes: Fontes, ag
     }
     // o Google escolhe as datas: fica o que cabe no período disponível
     return out.filter((x) => x.ida >= inicio && x.ida <= fim && (!x.volta || x.volta <= fim));
+  }
+
+  /** Até 3 datas de ida espalhadas pelo período, com a duração média pedida. */
+  function datasAmostra(): Array<{ ida: string; volta?: string }> {
+    const inicio = p.periodoInicio && p.periodoInicio > hoje ? p.periodoInicio : somarDias(hoje, 1);
+    const fim = p.periodoFim ?? ultimoDiaDoMes(inicio.slice(0, 7));
+    const dur = Math.max(1, Math.round(((p.duracaoMin ?? 7) + (p.duracaoMax ?? p.duracaoMin ?? 7)) / 2));
+    const ultima = p.somenteIda ? fim : somarDias(fim, -dur);
+    if (ultima < inicio) return [];
+    const total = diasEntre(inicio, ultima);
+    const passos = total < 5 ? [0] : total < 14 ? [0, 1] : [0.1, 0.5, 0.9];
+    const idas = [...new Set(passos.map((f) => somarDias(inicio, Math.round(total * f))))];
+    return idas.map((ida) => ({ ida, volta: p.somenteIda ? undefined : somarDias(ida, dur) }));
   }
 
   let ofertas: Oferta[] = [];
@@ -161,10 +174,19 @@ export async function executarPesquisa(p: ParametrosPesquisa, fontes: Fontes, ag
           if (datas) ofertas.push(...(await datasExatas(o, d, p.ida!, p.somenteIda ? undefined : p.volta)));
           else {
             const flex = await flexivel(o, d);
+            // datas que o Google sugere para esse destino (o Explore traz o destino só quando ele é procurado a partir da origem)
+            if (fontes.tempoReal?.explorar && !p.somenteIda) {
+              const noBrasil = destino(d)?.pais === 'BR';
+              flex.push(...(await explorarGoogle(o, [noBrasil])).filter((x) => x.destino === d));
+            }
             ofertas.push(...flex);
-            // confere em tempo real as duas datas mais baratas
+            // confere em tempo real as duas datas mais baratas; sem pistas, confere datas espalhadas pelo período
             if (p.conferir !== false) {
-              const top = [...new Map(flex.sort((a, b) => a.precoPorPessoa - b.precoPorPessoa).map((x) => [`${x.ida}|${x.volta}`, x])).values()].slice(0, 2);
+              let top: Array<{ ida: string; volta?: string }> = [...new Map(flex.sort((a, b) => a.precoPorPessoa - b.precoPorPessoa).map((x) => [`${x.ida}|${x.volta}`, x])).values()].slice(0, 2);
+              if (!top.length) {
+                top = datasAmostra();
+                if (top.length) avisos.push('Poucos preços guardados para esse trecho: conferimos no Google Flights algumas datas espalhadas pelo período.');
+              }
               for (const t of top) {
                 const real = await tempoReal(o, d, t.ida, t.volta);
                 if (real) ofertas.push(...real);

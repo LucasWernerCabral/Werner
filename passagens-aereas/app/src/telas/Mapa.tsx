@@ -120,6 +120,53 @@ export function Mapa() {
   );
 }
 
+/** Mapa com um ponto por destino (o mais barato de cada um). Usado na tela Mapa e na aba Buscar. */
+export function MapaDestinos({ ofertas, origem, selecionado, aoEscolher }: { ofertas: Oferta[]; origem?: string; selecionado?: string; aoEscolher: (o: Oferta) => void }) {
+  const [vista, setVista] = useState<'mundo' | 'brasil'>(() => (ofertas.length && ofertas.every((o) => o.nacional) ? 'brasil' : 'mundo'));
+  const pontos = useMemo(() => {
+    const m = new Map<string, Oferta>();
+    for (const o of ofertas) { const a = m.get(o.destino); if (!a || o.precoPorPessoa < a.precoPorPessoa) m.set(o.destino, o); }
+    return [...m.values()].filter((o) => posicao(o)).sort((a, b) => b.precoPorPessoa - a.precoPorPessoa);
+  }, [ofertas]);
+  const precos = pontos.map((o) => o.precoPorPessoa).sort((a, b) => a - b);
+  const q1 = precos[Math.floor(precos.length / 3)] ?? 0, q2 = precos[Math.floor((precos.length * 2) / 3)] ?? 0;
+  const cor = (v: number) => (v <= q1 ? 'var(--ok)' : v <= q2 ? 'var(--warn)' : 'var(--accent)');
+  const vb = VISTAS[vista];
+  const raio = vb[2] / 150;
+  const og = origem ? destino(origem) : undefined;
+  return (
+    <section className="card mapa-card">
+      <style>{MAPA_CSS}</style>
+      <div className="abas" role="tablist" style={{ marginBottom: 8 }}>
+        <button type="button" role="tab" aria-selected={vista === 'mundo'} onClick={() => setVista('mundo')}>Mundo</button>
+        <button type="button" role="tab" aria-selected={vista === 'brasil'} onClick={() => setVista('brasil')}>Brasil</button>
+      </div>
+      <svg viewBox={vb.join(' ')} width="100%" role="img" aria-label={`Mapa com ${pontos.length} destinos`} className="mapa">
+        <path d={TERRA} className="terra" />
+        {vista === 'brasil' && <path d={VIZINHOS} className="viz" strokeWidth={vb[2] / 900} />}
+        <path d={BRASIL} className="br" strokeWidth={vb[2] / 700} />
+        {og && (() => { const [x, y] = xy(og.lat, og.lon); return <g><circle cx={x} cy={y} r={raio * 1.5} className="origem" /><text x={x + raio * 2} y={y + raio * 0.6} fontSize={raio * 3.2} className="rot">{og.cidade}</text></g>; })()}
+        {pontos.map((o) => {
+          const [x, y] = xy(...posicao(o)!);
+          return (
+            <g key={o.destino} className="ponto" role="button" tabIndex={0} aria-label={`${o.destinoNome}: ${reais(o.precoPorPessoa)}`}
+              onClick={() => aoEscolher(o)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); aoEscolher(o); } }}>
+              <circle cx={x} cy={y} r={raio * (selecionado === o.destino ? 1.8 : 1.2)} fill={cor(o.precoPorPessoa)} stroke="var(--card)" strokeWidth={raio * 0.35} />
+              <title>{o.destinoNome} · {reais(o.precoPorPessoa)}</title>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="legenda">
+        <span><i style={{ background: 'var(--ok)' }} />até {reais(q1)}</span>
+        <span><i style={{ background: 'var(--warn)' }} />até {reais(q2)}</span>
+        <span><i style={{ background: 'var(--accent)' }} />acima</span>
+        {og && <span><i className="o" />saída</span>}
+      </div>
+    </section>
+  );
+}
+
 const MAPA_CSS = `
 .mapa-card{padding:10px;overflow:hidden}
 .mapa{display:block;background:color-mix(in srgb,var(--brand) 7%,var(--card));border-radius:12px}

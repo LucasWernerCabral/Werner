@@ -25,6 +25,9 @@ const REGIOES: Record<string, string> = {
   'america do norte': 'América do Norte', 'africa': 'África', 'asia': 'Ásia', 'oceania': 'Oceania', 'oriente medio': 'Ásia',
 };
 
+/** Palavras que também são nomes de cidade (Praia, em Cabo Verde) mas quase sempre aparecem no sentido comum. */
+const PALAVRAS_COMUNS = new Set(['praia', 'praias', 'porto', 'natal', 'bonito', 'vitoria', 'palmas', 'sol', 'campo']);
+
 function numero(s: string): number {
   return Number(s.replace(/\./g, '').replace(',', '.'));
 }
@@ -150,8 +153,21 @@ export function interpretarFrase(texto: string, opcoes: { hoje: string; origemPa
     else if (l.regiao) { p.continentes = [l.regiao]; entendido.push(`Região: ${l.regiao}`); }
     else if (l.pais) { p.paises = [l.pais]; entendido.push(`País: ${PAISES[l.pais][0]}`); }
   }
+  // sem "para X": procura o nome de uma cidade conhecida em qualquer parte da frase (ex.: "Buenos Aires em maio")
+  if (!destinos.length && !p.continentes && !p.paises && !/\bqualquer (lugar|destino)\b/.test(t)) {
+    const semOrigem = om ? t.replace(om[0], ' ') : t;
+    const tokens = semOrigem.trim().split(' ').filter(Boolean);
+    procura: for (let n = 4; n >= 1; n--) {
+      for (let i = 0; i + n <= tokens.length; i++) {
+        const trecho = tokens.slice(i, i + n).join(' ');
+        if (n === 1 && (trecho.length <= 3 || PALAVRAS_COMUNS.has(trecho))) continue; // evita "cai", "praia" etc. virarem cidade
+        const d = procurarLocal(trecho);
+        if (d && !p.origens.includes(d.iata)) { destinos.push(d.iata); break procura; }
+      }
+    }
+  }
   for (const [k, v] of Object.entries(REGIOES)) if (!p.continentes && t.includes(' ' + k + ' ')) { p.continentes = [v]; entendido.push(`Região: ${v}`); }
-  const nac = /\bnaciona(l|is)\b/.test(t), inter = /\binternaciona(l|is)\b|\bexterior\b|\bfora do brasil\b/.test(t);
+  const nac = /\bnaciona(l|is)\b|\b(no|pelo|dentro do) brasil\b/.test(t), inter = /\binternaciona(l|is)\b|\bexterior\b|\bfora do brasil\b/.test(t);
   p.escopo = nac && !inter ? 'nacional' : inter && !nac ? 'internacional' : p.continentes?.some((c) => c !== 'América do Sul') || p.paises ? 'internacional' : 'ambos';
   if (p.escopo !== 'ambos') entendido.push(p.escopo === 'nacional' ? 'Destinos nacionais' : 'Destinos internacionais');
   p.destinos = destinos;
