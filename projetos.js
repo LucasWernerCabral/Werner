@@ -158,14 +158,19 @@ window.PAINEL = {
     {
       id: 'calculadoras-dp',
       nome: 'Calculadoras do DP',
-      resumo: 'Rescisão, NF e pró-labore',
-      descricao: 'Calculadoras de Departamento Pessoal.',
+      resumo: 'Rescisão, salário líquido, noturno, horas extras e NF',
+      descricao: 'Calculadoras de Departamento Pessoal: rescisão, salário líquido, adicional noturno, horas extras com a redução da jornada da EC 141/2026 (42h e 40h, fim da escala 6x1), NF e pró-labore.',
       categoria: 'Profissionais',
       icone: 'dinheiro',
       cor: '#0891b2',
       itens: [
         { titulo: 'Calculadora de Rescisão', descricao: 'Simulação de rescisões CLT com tabelas INSS e IRRF 2026, FGTS e exportação em PDF e Excel.', link: 'https://claude.ai/artifact/5CR8R6Y24s9Rvb74SimXbx', icone: 'dinheiro', destaque: true },
-        { titulo: 'Calculadora NF e Pró-labore', descricao: 'Cálculo de nota fiscal e pró-labore.', link: 'https://claude.ai/artifact/9v7bakC8qs7eDP99wrGBvZ', icone: 'dinheiro' }
+        { titulo: 'Calculadora de Salário Líquido', descricao: 'INSS, IRRF com a redução da Lei 15.270/2025, dependentes, pensão, descontos e FGTS, em formato de contracheque, com tabelas pela competência.', link: 'calculadoras-dp/#salario', icone: 'dinheiro' },
+        { titulo: 'Calculadora de Adicional Noturno', descricao: 'Por jornada ou por horas, urbano ou rural, hora reduzida, prorrogação e reflexo no DSR. Transfere o valor para o salário líquido.', link: 'calculadoras-dp/#noturno', icone: 'grafico' },
+        { titulo: 'Calculadora de Horas Extras', descricao: 'Com a redução da jornada da EC 141/2026: 44h, 42h e 40h, escala 5x2, divisores 220, 210 e 200, trabalho em repouso a 100% e impacto da redução.', link: 'calculadoras-dp/#horas-extras', icone: 'planilha' },
+        { titulo: 'Calculadoras trabalhistas no Claude', descricao: 'As mesmas três calculadoras publicadas no Claude, com download de PDF e Excel dentro do Claude.', link: 'https://claude.ai/artifact/J9k58z1Xn6JdrB18Yeuam1', icone: 'link' },
+        { titulo: 'Calculadora NF e Pró-labore', descricao: 'Cálculo de nota fiscal e pró-labore.', link: 'https://claude.ai/artifact/9v7bakC8qs7eDP99wrGBvZ', icone: 'dinheiro' },
+        { titulo: 'Calculadoras do DP – código', descricao: 'Código, regras, parâmetros e testes no GitHub.', link: 'https://github.com/LucasWernerCabral/Werner/tree/main/calculadoras-dp', icone: 'pasta' }
       ]
     }
   ]

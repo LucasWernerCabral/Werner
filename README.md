@@ -11,7 +11,7 @@ Painel pessoal com os projetos do Lucas: menu lateral, números do dia, projetos
 | `nuvem.js` | A configuração do login (Firebase) |
 | `firestore.rules` | As regras do banco que decidem quem vê cada projeto |
 | `vendor/firebase/` | Biblioteca do login e do banco |
-| `risco/`, `cardapio/`, `beach-house/`, `travessia/`, `passagens-aereas/` | Apps e páginas que rodam dentro do site |
+| `risco/`, `cardapio/`, `beach-house/`, `travessia/`, `passagens-aereas/`, `calculadoras-dp/` | Apps e páginas que rodam dentro do site |
 | `icons/`, `manifest.webmanifest`, `sw.js` | Ícone na tela de início e funcionamento sem internet |
 
 ## Login e permissões (Firebase, grátis)
