@@ -104,6 +104,12 @@ export function destino(iata: string): Destino | undefined {
   return POR_IATA.get(iata.toUpperCase());
 }
 
+/** Aeroportos para a busca no Google: todos os da cidade, separados por vírgula (SAO → GRU,CGH,VCP). */
+export function aeroportosDaBusca(iata: string): string {
+  const d = destino(iata);
+  return d && d.iata === iata.toUpperCase() && d.aeroportos?.length ? d.aeroportos.join(',') : iata.toUpperCase();
+}
+
 /** Código usado na busca em tempo real (aeroporto principal quando a cidade tem vários). */
 export function aeroportoPrincipal(iata: string): string {
   const d = destino(iata);

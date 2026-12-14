@@ -102,7 +102,8 @@ describe('fontes reais (respostas no formato documentado)', () => {
 
   it('Google Flights: lê as opções, os avisos de troca de aeroporto e a faixa de preço', async () => {
     const fetcher = (async (url: string) => {
-      expect(String(url)).toContain('departure_id=GRU');
+      expect(String(url)).toContain('departure_id=GRU%2CCGH%2CVCP'); // todos os aeroportos de São Paulo
+      expect(String(url)).toContain('deep_search=true');
       return new Response(JSON.stringify({
         best_flights: [{ flights: [
           { departure_airport: { id: 'GRU', time: '2027-06-01 21:00' }, arrival_airport: { id: 'LHR', time: '2027-06-02 13:00' }, duration: 660, airline: 'LATAM', flight_number: 'LA 8084' },
