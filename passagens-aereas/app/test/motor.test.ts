@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { avaliarAlertas, camposDoModelo, dentroDoHorario, pontosParaHistorico, proximaExecucao, textoDoAlerta } from '../../supabase/functions/_shared/alertas.ts';
 import { classificar, estatisticas, tendencia } from '../../supabase/functions/_shared/analise.ts';
 import { feriados } from '../../supabase/functions/_shared/datas.ts';
+import { aeroportosDaBusca } from '../../supabase/functions/_shared/destinos.ts';
 import { consolidar, executarPesquisa, rankear } from '../../supabase/functions/_shared/motor.ts';
 import { completarOferta, googleFlights, simulado, travelpayouts } from '../../supabase/functions/_shared/provedores.ts';
 import type { Oferta, PontoHistorico, Tarefa } from '../../supabase/functions/_shared/tipos.ts';
@@ -164,6 +165,17 @@ describe('Google Explore (SerpApi)', () => {
     expect(r.consultas.google_flights).toBe(2);
     expect(r.ofertas.some((o) => o.destinoNome === 'Paris')).toBe(false); // volta em fevereiro
     expect(r.ofertas.some((o) => o.destinoNome === 'Roma')).toBe(true);
+  });
+});
+
+describe('aeroportos da cidade', () => {
+  it('busca em todos os aeroportos das cidades que têm mais de um', () => {
+    expect(aeroportosDaBusca('SAO')).toBe('GRU,CGH,VCP');
+    expect(aeroportosDaBusca('LON').split(',')).toEqual(expect.arrayContaining(['LHR', 'LGW', 'STN', 'LTN', 'LCY']));
+    expect(aeroportosDaBusca('NYC')).toBe('JFK,EWR,LGA');
+    expect(aeroportosDaBusca('WAS')).toBe('IAD,DCA,BWI');
+    expect(aeroportosDaBusca('MCZ')).toBe('MCZ');
+    expect(aeroportosDaBusca('GRU')).toBe('GRU'); // aeroporto escolhido de propósito continua sozinho
   });
 });
 
