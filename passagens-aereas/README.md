@@ -23,6 +23,8 @@ Central de pesquisa, comparação e monitoramento de passagens aéreas nacionais
 | Aeroportos | Sempre todos os aeroportos da cidade (São Paulo = GRU, CGH e VCP; Londres = LHR, LGW, STN, LTN, LCY e SEN etc.) | Pedido do Lucas em 14/12/2026, depois de a busca só por Guarulhos perder os voos mais baratos para Congonhas |
 | WhatsApp | API oficial da Meta (Cloud API) com o número de teste | Grátis para até 5 números cadastrados; com modelo aprovado, o alerta chega mesmo sem conversa aberta |
 | IA | Sem custo: interpretador de frases por regras | Entende origem, destino, região, mês, duração, passageiros, orçamento e pedido de monitoramento |
+| Telas | Início com 3 botões grandes (Achar destino barato, Pesquisar uma viagem, Vigiar um preço) e 4 abas: Início, Buscar, Vigiando e Mais | Pedido do Lucas em 14/12/2026: o menu com 15 itens era difícil de usar no celular, no iPad e no PC. As telas completas continuam em **Mais** |
+| Destino com datas flexíveis | Datas sugeridas pelo Google Explore para o destino + conferência no Google Flights; sem pista, confere 3 datas espalhadas pelo mês | A Travelpayouts quase não tem preços saindo de Maceió |
 | Servidor | Supabase (PostgreSQL, Auth, Edge Functions e pg_cron), plano grátis | As tarefas rodam a cada 15 minutos no servidor, com o app fechado |
 
 A Amadeus fechou o portal Self-Service em 17/07/2026 (só contrato Enterprise). Duffel cobra por pesquisa excedente. As demais fontes do item 3 ficam cadastradas em **Integrações** para quando houver acesso autorizado por API.
@@ -85,7 +87,7 @@ Tudo em plano gratuito: Supabase (projetos grátis podem ser pausados depois de 
 
 ```text
 app/                      App web (React + TypeScript + Vite)
-  src/telas/              As 14 telas
+  src/telas/              Início, Buscar, Vigiando e Mais, e as telas completas (pesquisa, explorador, calendário, mapa, comparador etc.)
   src/dados/              Modo demonstração (navegador) e modo Supabase
 supabase/
   functions/_shared/      Motor de pesquisa, fontes, alertas, análise, frases, WhatsApp (usado no app e no servidor)

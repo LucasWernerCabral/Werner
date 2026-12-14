@@ -153,6 +153,24 @@ function Mes({ mes, porDia, nivel, feriados, sel, aoEscolher }: { mes: string; p
   );
 }
 
+/** Calendário com o menor preço de cada dia de ida (usado também na aba Buscar). */
+export function CalendarioMeses({ ofertas, inicio, fim, sel, aoEscolher }: { ofertas: Oferta[]; inicio: string; fim: string; sel: string | null; aoEscolher: (d: string) => void }) {
+  const porDia = melhorPorDia(ofertas);
+  const valores = [...porDia.values()].map((o) => o.precoPorPessoa).sort((a, b) => a - b);
+  const q1 = valores[Math.floor(valores.length / 3)] ?? 0, q2 = valores[Math.floor((valores.length * 2) / 3)] ?? 0;
+  const nivel = (v: number) => (v <= q1 ? 'barato' : v <= q2 ? 'medio' : 'caro');
+  const feriados = feriadosNoPeriodo(inicio, fim).map((f) => f.data);
+  return (
+    <>
+      <style>{CAL_CSS}</style>
+      <div className="legenda-cal"><span><i className="barato" />mais baratos</span><span><i className="medio" />médios</span><span><i className="caro" />mais caros</span><span><i className="feriado" />feriado</span></div>
+      <div className="grade">
+        {mesesDoPeriodo(inicio, fim).map((m) => <Mes key={m} mes={m} porDia={porDia} nivel={nivel} feriados={feriados} sel={sel} aoEscolher={aoEscolher} />)}
+      </div>
+    </>
+  );
+}
+
 function Vizinhos({ dia, porDia }: { dia: string; porDia: Map<string, Oferta> }) {
   const base = porDia.get(dia);
   if (!base) return null;

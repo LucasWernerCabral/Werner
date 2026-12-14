@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { br, hojeMaceio, somarDias, ultimoDiaDoMes } from '../../../supabase/functions/_shared/datas.ts';
 import { CONTINENTES } from '../../../supabase/functions/_shared/destinos.ts';
 import { rankear, type CriterioRanking } from '../../../supabase/functions/_shared/motor.ts';
-import { CampoAeroporto, CSS_OFERTAS, SeloPreco, baixarOuCopiar, lugarDaOferta, ofertasParaCsv, reais } from '../componentes';
+import { CampoAeroporto, CSS_OFERTAS, SeloPreco, baixarOuCopiar, dataCurta, lugarDaOferta, ofertasParaCsv, reais } from '../componentes';
 import { useApp } from '../contexto';
 import type { Escopo, Oferta, ParametrosPesquisa, ResultadoPesquisa } from '../dados/motor';
 import { Cabecalho, Icone, Vazio, mensagem } from '../ui';
@@ -126,8 +126,9 @@ export function Explorador() {
   );
 }
 
-function Ranking({ ofertas, aoAbrir }: { ofertas: Oferta[]; aoAbrir: (o: Oferta) => void }) {
+export function Ranking({ ofertas, aoAbrir, rotuloAbrir = 'Conferir' }: { ofertas: Oferta[]; aoAbrir: (o: Oferta) => void; rotuloAbrir?: string }) {
   const [mais, setMais] = useState(30);
+  const variasOrigens = new Set(ofertas.map((o) => o.origem)).size > 1;
   return (
     <>
       <ol className="ranking">
@@ -137,16 +138,16 @@ function Ranking({ ofertas, aoAbrir }: { ofertas: Oferta[]; aoAbrir: (o: Oferta)
               <span className="pos">{i + 1}</span>
               <div className="info">
                 <b>{o.destinoNome} <span className="muted" style={{ fontWeight: 400 }}>· {lugarDaOferta(o)}</span></b>
-                <small>{br(o.ida)}{o.volta ? ` a ${br(o.volta)} · ${o.dias} dias` : ''} · sai de {o.origem}</small>
+                <small>{dataCurta(o.ida)}{o.volta ? ` a ${dataCurta(o.volta)} · ${o.dias} dias` : ' · só ida'}{variasOrigens ? ` · sai de ${o.origem}` : ''}</small>
                 <small>{o.companhia} · {o.escalas === 0 ? 'direto' : `${o.escalas} escala${o.escalas > 1 ? 's' : ''}`} · <SeloPreco tipo={o.tipoPreco} /></small>
               </div>
               <div className="valor">
                 <b className="num">{reais(o.precoPorPessoa)}</b>
-                <small className="muted">total {reais(o.precoTotal)}</small>
-                <span className="botoes-r">
-                  <button className="btn peq" type="button" onClick={() => aoAbrir(o)} title="Conferir o preço de agora para essas datas">Conferir</button>
-                  <a className="btn peq leve" href={o.link} target="_blank" rel="noopener" aria-label={`Comprar ${o.destinoNome}`}><Icone nome="externo" tam={16} /></a>
-                </span>
+                <small className="muted">por pessoa</small>
+              </div>
+              <div className="acoes-r">
+                <button className="btn peq" type="button" onClick={() => aoAbrir(o)} title="Ver os voos e o preço de agora para essas datas">{rotuloAbrir}</button>
+                <a className="btn peq leve" href={o.link} target="_blank" rel="noopener" aria-label={`Comprar ${o.destinoNome}`}>Comprar <Icone nome="externo" tam={15} /></a>
               </div>
             </li>
           );
@@ -159,14 +160,15 @@ function Ranking({ ofertas, aoAbrir }: { ofertas: Oferta[]; aoAbrir: (o: Oferta)
 
 export const CSS_RANKING = `
 .ranking{list-style:none;margin:0;padding:0;display:grid}
-.ranking li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.ranking li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:12px;row-gap:8px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
 .ranking li:first-child{border-top:0}
-.ranking .pos{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--ink2)}
-.ranking .info{flex:1;min-width:0;display:grid;gap:2px}
+.ranking .pos{grid-row:1 / span 2;width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--ink2)}
+.ranking .info{min-width:0;display:grid;gap:2px}
+.ranking .info b{overflow-wrap:anywhere}
 .ranking .info small{color:var(--muted);font-size:13px}
 .ranking .info .chip{font-size:11.5px;padding:1px 7px}
-.ranking .valor{flex:none;text-align:right;display:grid;gap:2px;justify-items:end}
-.ranking .valor b{font:700 18px var(--hf)}
-.ranking .valor small{font-size:12.5px}
-.ranking .botoes-r{display:flex;gap:2px;margin-top:4px}
+.ranking .valor{text-align:right;display:grid;gap:0;justify-items:end}
+.ranking .valor b{font:700 18px var(--hf);white-space:nowrap}
+.ranking .valor small{font-size:12px}
+.ranking .acoes-r{grid-column:2 / span 2;display:flex;gap:8px;flex-wrap:wrap}
 `;

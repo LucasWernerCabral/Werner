@@ -166,6 +166,29 @@ describe('Google Explore (SerpApi)', () => {
     expect(r.ofertas.some((o) => o.destinoNome === 'Paris')).toBe(false); // volta em fevereiro
     expect(r.ofertas.some((o) => o.destinoNome === 'Roma')).toBe(true);
   });
+
+  it('destino com datas flexíveis: usa a data que o Google sugere e confere em tempo real', async () => {
+    urls.length = 0;
+    const gf = googleFlights({ chave: 'k', fetcher });
+    const r = await executarPesquisa({ modalidade: 'flexivel', origens: ['MCZ'], destinos: ['ROM'], adultos: 2, periodoInicio: '2027-01-01', periodoFim: '2027-01-31', duracaoMin: 6, duracaoMax: 8, escopo: 'ambos' },
+      { tempoReal: gf, saldoTempoReal: 10 }, agora);
+    expect(urls[0]).toContain('engine=google_travel_explore');
+    expect(urls[0]).not.toContain('arrival_area_id'); // Roma fica fora do Brasil
+    const conferencia = urls.find((u) => u.includes('engine=google_flights&') || u.includes('engine=google_flights'));
+    expect(conferencia).toContain('outbound_date=2027-01-20');
+    expect(r.ofertas.some((o) => o.ida === '2027-01-20' && o.destino === 'ROM')).toBe(true);
+  });
+
+  it('destino com datas flexíveis e nenhuma pista: confere datas espalhadas pelo período', async () => {
+    const vistas: string[] = [];
+    const vazio = (async (u: string) => { vistas.push(u); return new Response(JSON.stringify({})); }) as unknown as typeof fetch;
+    const r = await executarPesquisa({ modalidade: 'flexivel', origens: ['MCZ'], destinos: ['BUE'], adultos: 2, periodoInicio: '2027-05-01', periodoFim: '2027-05-31', duracaoMin: 5, duracaoMax: 5, escopo: 'ambos' },
+      { tempoReal: googleFlights({ chave: 'k', fetcher: vazio }), saldoTempoReal: 10 }, agora);
+    const idas = vistas.filter((u) => u.includes('outbound_date')).map((u) => new URL(u).searchParams.get('outbound_date'));
+    expect(idas.length).toBe(3);
+    expect(idas.every((d) => d! >= '2027-05-01' && d! <= '2027-05-26')).toBe(true);
+    expect(r.avisos.some((a) => a.includes('datas espalhadas'))).toBe(true);
+  });
 });
 
 describe('aeroportos da cidade', () => {

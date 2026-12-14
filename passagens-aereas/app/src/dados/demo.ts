@@ -123,6 +123,9 @@ export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = (
     contarUso(Object.values(r.consultas).reduce((s, n) => s + (n ?? 0), 0), agora);
     const novos = avaliarAlertas({ tarefa: t, ofertas: r.ofertas, historico: e.historico.filter((h) => h.tarefaId === t.id), recentes: e.alertas.filter((a) => a.tarefaId === t.id), agora });
     e.historico.push(...pontosParaHistorico(r.ofertas, t, agora));
+    // guarda o último resultado de cada tarefa (a tela "Vigiando" mostra o melhor preço dele)
+    e.pesquisas = [{ id: novoId(), parametros: t.parametros, total: r.ofertas.length, criadoEm: agora.toISOString(), tarefaId: t.id, resultado: { ...r, ofertas: r.ofertas.slice(0, 200) } },
+      ...e.pesquisas.filter((x) => x.tarefaId !== t.id)];
     if (e.historico.length > 6000) e.historico = e.historico.slice(-6000);
     for (const a of novos) {
       const alerta: Alerta = { ...a, id: novoId(), enviado: false };
@@ -274,7 +277,7 @@ export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = (
       contarUso(Object.values(r.consultas).reduce((s, n) => s + (n ?? 0), 0), agora);
       const id = novoId();
       e.pesquisas.unshift({ id, parametros: p, total: r.ofertas.length, criadoEm: agora.toISOString(), tarefaId: null, resultado: { ...r, ofertas: r.ofertas.slice(0, 400) } });
-      e.pesquisas = e.pesquisas.slice(0, 8);
+      e.pesquisas = [...e.pesquisas.filter((x) => !x.tarefaId).slice(0, 8), ...e.pesquisas.filter((x) => x.tarefaId)];
       e.historico.push(...pontosParaHistorico(r.ofertas, { id: null, parametros: p }, agora));
       salvar();
       return { ...r, pesquisaId: id };

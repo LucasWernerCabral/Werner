@@ -2,8 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType }
 import { Ctx, type Contexto, type Entrega } from './contexto';
 import { PREVIA } from './dados';
 import type { Perfil, Preferencias, Repositorio } from './dados/tipos';
-import { GRUPOS, MODULOS, moduloPorId, type IdModulo } from './modulos';
+import { ABAS, abaDe, moduloPorId, type IdModulo } from './modulos';
 import { Alertas } from './telas/Alertas';
+import { Buscar } from './telas/Buscar';
+import { Inicio } from './telas/Inicio';
+import { Mais } from './telas/Mais';
+import { Vigiando } from './telas/Vigiando';
 import { Calendario } from './telas/Calendario';
 import { Comparador } from './telas/Comparador';
 import { Configuracoes } from './telas/Configuracoes';
@@ -29,10 +33,11 @@ type Estado =
   | { tipo: 'dentro'; eu: Perfil; prefs: Preferencias };
 
 function lerHash(): IdModulo {
-  return moduloPorId(location.hash.replace(/^#\/?/, ''))?.id ?? 'painel';
+  return moduloPorId(location.hash.replace(/^#\/?/, ''))?.id ?? 'inicio';
 }
 
 const TELAS: Record<IdModulo, ComponentType> = {
+  inicio: Inicio, buscar: Buscar, vigiando: Vigiando, mais: Mais,
   painel: Painel, pesquisa: Pesquisa, explorador: Explorador, mapa: Mapa, calendario: Calendario, comparador: Comparador,
   tarefas: Tarefas, alertas: Alertas, contatos: Contatos, historico: Historico, relatorios: Relatorios, ia: IA,
   integracoes: Integracoes, configuracoes: Configuracoes,
@@ -42,7 +47,6 @@ export function App({ repo }: { repo: Repositorio }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'carregando' });
   const [rota, setRota] = useState<IdModulo>(lerHash);
   const [versao, setVersao] = useState(0);
-  const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState('');
   const timer = useRef<number>(0);
   const entrega = useRef<{ para: IdModulo; e: Entrega } | null>(null);
@@ -69,7 +73,7 @@ export function App({ repo }: { repo: Repositorio }) {
     const f = () => {
       const r = lerHash();
       if (entrega.current && entrega.current.para !== r) entrega.current = null;
-      setRota(r); setMenu(false); window.scrollTo(0, 0);
+      setRota(r); window.scrollTo(0, 0);
     };
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
@@ -122,53 +126,42 @@ export function App({ repo }: { repo: Repositorio }) {
     );
   }
 
-  const atual = moduloPorId(rota)!;
   const Tela = TELAS[rota];
+  const aba = abaDe(rota);
+  const ehAba = rota === aba;
   const href = (id: IdModulo) => '#' + id;
 
   return (
     <Ctx.Provider value={ctx}>
-      <div className={'app' + (menu ? ' menu' : '')}>
-        <aside className="lado" aria-label="Menu" onClick={(ev) => { if ((ev.target as HTMLElement).closest('a')) setMenu(false); }}>
-          <div className="logo-marca">
-            <div className="logo"><Icone nome="aviao" tam={22} /></div>
-            <div><b>Passagens Aéreas</b><small>Inteligente</small></div>
-          </div>
-          <nav className="nav">
-            {GRUPOS.map((g) => (
-              <div key={g} style={{ display: 'contents' }}>
-                <h4>{g}</h4>
-                {MODULOS.filter((m) => m.grupo === g).map((m) => (
-                  <a key={m.id} href={href(m.id)} className={m.id === rota ? 'on' : ''} aria-current={m.id === rota ? 'page' : undefined}>
-                    <Icone nome={m.icone} />{m.nome}
-                  </a>
-                ))}
-              </div>
+      <div className="app">
+        <header className="barra">
+          <a className="marca" href="#inicio" aria-label="Passagens Aéreas: início">
+            <span className="logo"><Icone nome="aviao" tam={20} /></span>
+            <b>Passagens</b>
+          </a>
+          <nav className="abas-app" aria-label="Principal">
+            {ABAS.map((a) => (
+              <a key={a.id} href={href(a.id)} className={aba === a.id ? 'on' : ''} aria-current={aba === a.id ? 'page' : undefined}>
+                <Icone nome={a.icone} tam={20} />{a.nome}
+              </a>
             ))}
           </nav>
-          <div className="eu">
-            <div className="av">{iniciais(ctx.eu.nome)}</div>
-            <div style={{ minWidth: 0 }}><b>{ctx.eu.nome}</b><small>{repo.modo === 'demo' ? 'Demonstração' : ctx.eu.email}</small></div>
+          <div className="conta">
+            <span className="av" title={ctx.eu.email}>{iniciais(ctx.eu.nome)}</span>
             <button type="button" title="Sair" aria-label="Sair" onClick={() => repo.sair()}><Icone nome="sair" /></button>
           </div>
-        </aside>
-        {menu && <div className="veu" onClick={() => setMenu(false)} aria-hidden="true" />}
-        <div>
-          <header className="topo">
-            <button type="button" aria-label="Abrir menu" onClick={() => setMenu(true)}><Icone nome="menu" /></button>
-            <b>{atual.nome}</b>
-          </header>
-          <main className="principal" key={rota + ":" + nonce}>
-            {repo.modo === 'demo' && <div className="aviso-sim"><Icone nome="info" tam={18} />Demonstração: os preços são simulados e nenhuma mensagem é enviada de verdade.</div>}
-            <Tela />
-          </main>
-        </div>
-        <nav className="rodape" aria-label="Atalhos">
-          {(['painel', 'explorador', 'pesquisa', 'tarefas'] as IdModulo[]).map((id) => {
-            const m = moduloPorId(id)!;
-            return <a key={id} href={href(id)} className={rota === id ? 'on' : ''}><Icone nome={m.icone} />{m.curto}</a>;
-          })}
-          <button type="button" onClick={() => setMenu(true)}><Icone nome="grade" />Menu</button>
+        </header>
+        <main className="principal" key={rota + ':' + nonce}>
+          {repo.modo === 'demo' && <div className="aviso-sim"><Icone nome="info" tam={18} />Demonstração: os preços são simulados e nenhuma mensagem é enviada de verdade.</div>}
+          {!ehAba && <a className="voltar" href={href(aba)}><Icone nome="voltar" tam={18} />{ABAS.find((a) => a.id === aba)?.nome}</a>}
+          <Tela />
+        </main>
+        <nav className="rodape" aria-label="Principal">
+          {ABAS.map((a) => (
+            <a key={a.id} href={href(a.id)} className={aba === a.id ? 'on' : ''} aria-current={aba === a.id ? 'page' : undefined}>
+              <Icone nome={a.icone} tam={24} />{a.nome}
+            </a>
+          ))}
         </nav>
       </div>
       {toast && <div className="toast" role="status">{toast}</div>}
