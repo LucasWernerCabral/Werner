@@ -3,7 +3,7 @@
 // - Google Flights pela SerpApi: preço em tempo real para uma rota e datas, e o Google Explore
 //   (destinos mais baratos saindo de um aeroporto num mês, com as datas sugeridas pelo Google).
 // - Simulado: só na demonstração, para mostrar as telas sem chaves. Nunca é apresentado como preço real.
-import { DESTINOS, PAISES, aeroportoPrincipal, destino, distanciaKm, semAcento } from './destinos.ts';
+import { DESTINOS, PAISES, aeroportosDaBusca, destino, distanciaKm, semAcento } from './destinos.ts';
 import { diasEntre, diaDaSemana, hojeMaceio, somarDias } from './datas.ts';
 import type { FonteId, InsightsPreco, Oferta, TipoPreco } from './tipos.ts';
 
@@ -194,13 +194,15 @@ export function googleFlights(opts: { chave: string; medidor?: Medidor; fetcher?
     nome: 'Google Flights',
     async tempoReal(q) {
       return medir('google_flights', opts.medidor, async () => {
-        const o = aeroportoPrincipal(q.origem), d = aeroportoPrincipal(q.destino);
-        const p = new URLSearchParams({ engine: 'google_flights', currency: 'BRL', hl: 'pt-br', gl: 'br', adults: String(q.adultos), api_key: opts.chave });
+        // todos os aeroportos da cidade (São Paulo = Guarulhos, Congonhas e Viracopos), como no site do Google
+        const o = aeroportosDaBusca(q.origem), d = aeroportosDaBusca(q.destino);
+        // deep_search: mesmos resultados do Google Flights no navegador (um pouco mais lento)
+        const p = new URLSearchParams({ engine: 'google_flights', currency: 'BRL', hl: 'pt-br', gl: 'br', adults: String(q.adultos), deep_search: 'true', api_key: opts.chave });
         if (q.origemVolta && q.volta) {
           p.set('type', '3');
           p.set('multi_city_json', JSON.stringify([
             { departure_id: o, arrival_id: d, date: q.ida },
-            { departure_id: aeroportoPrincipal(q.origemVolta), arrival_id: o, date: q.volta },
+            { departure_id: aeroportosDaBusca(q.origemVolta), arrival_id: o, date: q.volta },
           ]));
         } else {
           p.set('departure_id', o); p.set('arrival_id', d); p.set('outbound_date', q.ida);
@@ -252,7 +254,7 @@ export function googleFlights(opts: { chave: string; medidor?: Medidor; fetcher?
       return medir('google_flights', opts.medidor, async () => {
         // adultos = 1: o preço volta por pessoa, sem depender de como o Google soma os passageiros
         const p = new URLSearchParams({
-          engine: 'google_travel_explore', departure_id: aeroportoPrincipal(q.origem), currency: 'BRL', hl: 'pt-br', gl: 'br',
+          engine: 'google_travel_explore', departure_id: aeroportosDaBusca(q.origem), currency: 'BRL', hl: 'pt-br', gl: 'br',
           adults: '1', month: String(q.mes), travel_duration: String(q.duracao), api_key: opts.chave,
         });
         if (q.brasil) p.set('arrival_area_id', '/m/015fr');
