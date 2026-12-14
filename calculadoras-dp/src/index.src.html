@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadoras Trabalhistas</title>
+<meta name="claude:search" content="Calculadoras trabalhistas de departamento pessoal: salário líquido com INSS, IRRF e FGTS, adicional noturno por jornada e horas extras com a redução da jornada para 42 e 40 horas e o fim da escala 6x1. Formulários à esquerda e demonstrativo em formato de contracheque à direita, com memória de cálculo, histórico, comparação de cenários e exportação em PDF e Excel. Inclui painel de parâmetros com tabelas por vigência.">
+<meta name="description" content="Simulações de salário líquido, adicional noturno e horas extras com as tabelas de INSS e IRRF de 2026 e a redução da jornada da EC 141/2026.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+/* Mesmo desenho da Calculadora de Rescisão: azul-marinho da carteira de trabalho,
+   formulário à esquerda e demonstrativo em formato de contracheque à direita. */
+:root{color-scheme:light;--paper:#F2F4F7;--surface:#FFF;--surface-2:#F7F9FB;--ink:#1B2430;--muted:#586474;--faint:#8590A0;--line:#D6DDE6;--line-strong:#B8C2CF;--ctps:#1C3557;--ctps-ink:#1C3557;--ctps-soft:#E4EBF4;--on-ctps:#FFF;--on-ctps-muted:#BFD0E6;--ok:#1D6A4B;--ok-soft:#E2F1E9;--warn:#855000;--warn-soft:#FFF2D9;--bad:#A23131;--bad-soft:#FBE8E8;--legal:#4A3A8A;--legal-soft:#EDE9F8;--focus:#2E6CD0;--shadow:0 1px 2px rgba(20,34,54,.06),0 2px 10px rgba(20,34,54,.05);--c1:#1C3557;--c2:#C2410C;--c3:#0E7490;--c4:#8B9AB0;--font-display:'Archivo','Arial Narrow','Helvetica Neue',Arial,sans-serif;--font-body:'Source Sans 3','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;--font-num:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;--r:10px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#0E141C;--surface:#151D28;--surface-2:#1A2431;--ink:#E4E9F0;--muted:#9CA8B8;--faint:#6E7B8D;--line:#273445;--line-strong:#3A4A5E;--ctps:#22426D;--ctps-ink:#A2C0EA;--ctps-soft:#1B2B41;--on-ctps-muted:#B7CAE5;--ok:#6FCBA2;--ok-soft:#143029;--warn:#EDB65F;--warn-soft:#33270F;--bad:#F08C8C;--bad-soft:#3A1D1D;--legal:#B9AAF2;--legal-soft:#251F3E;--focus:#84ABF2;--shadow:0 1px 2px rgba(0,0,0,.35);--c1:#7FA6DA;--c2:#F08A4B;--c3:#3FB8CF;--c4:#5D6B80;color-scheme:dark}}
+:root[data-theme=dark]{--paper:#0E141C;--surface:#151D28;--surface-2:#1A2431;--ink:#E4E9F0;--muted:#9CA8B8;--faint:#6E7B8D;--line:#273445;--line-strong:#3A4A5E;--ctps:#22426D;--ctps-ink:#A2C0EA;--ctps-soft:#1B2B41;--on-ctps-muted:#B7CAE5;--ok:#6FCBA2;--ok-soft:#143029;--warn:#EDB65F;--warn-soft:#33270F;--bad:#F08C8C;--bad-soft:#3A1D1D;--legal:#B9AAF2;--legal-soft:#251F3E;--focus:#84ABF2;--shadow:0 1px 2px rgba(0,0,0,.35);--c1:#7FA6DA;--c2:#F08A4B;--c3:#3FB8CF;--c4:#5D6B80;color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--font-body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:var(--font-display);font-stretch:87.5%;margin:0;letter-spacing:-.005em;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<style>
+.topo{background:var(--ctps);color:var(--on-ctps)}
+.in{max-width:1320px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.topo .cab{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:18px 14px}
+.marca{display:flex;align-items:center;gap:14px}
+.selo{flex:none;display:grid;place-items:center;width:46px;height:54px;border:1.5px solid var(--on-ctps-muted);border-radius:6px;font:800 13px/1.05 var(--font-display);letter-spacing:.08em;text-align:center}
+.selo small{display:block;font-size:8.5px;font-weight:600;letter-spacing:.12em;color:var(--on-ctps-muted)}
+.marca h1{font-size:clamp(24px,3vw,32px);font-weight:750;line-height:1.05}
+.marca p{margin:3px 0 0;color:var(--on-ctps-muted);font-size:15px}
+.cab-acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+claude-share{--claude-color:#fff;--claude-background:rgba(255,255,255,.1);--claude-radius:999px;--claude-height:40px}
+.tema{background:transparent;border:1px solid rgba(255,255,255,.3);color:var(--on-ctps);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px}
+.tema:hover{background:rgba(255,255,255,.08)}
+.abas{display:flex;gap:4px;overflow-x:auto;padding-top:6px;scrollbar-width:none}
+.abas button{flex:none;border:0;background:transparent;color:var(--on-ctps-muted);padding:11px 16px 13px;font-weight:650;font-size:15px;border-radius:8px 8px 0 0;cursor:pointer;min-height:44px}
+.abas button[aria-selected=true]{background:var(--paper);color:var(--ink)}
+.abas button:hover:not([aria-selected=true]){color:var(--on-ctps);background:rgba(255,255,255,.06)}
+.faixa-teste{background:var(--warn-soft);color:var(--warn);border-bottom:1px solid var(--line);font-weight:600;font-size:14px}
+.faixa-teste .in{padding-block:8px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+<header class="topo">
+  <div class="in cab">
+    <div class="marca">
+      <div class="selo" aria-hidden="true">DP<small>CALC</small></div>
+      <div>
+        <h1>Calculadoras Trabalhistas</h1>
+        <p>Salário líquido, adicional noturno e horas extras · tabelas por competência e redução da jornada (EC 141/2026)</p>
+      </div>
+    </div>
+    <div class="cab-acoes"><claude-share></claude-share><button type="button" class="tema" id="btnTema" aria-label="Alternar tema">Tema: automático</button></div>
+  </div>
+  <nav class="in abas" role="tablist" aria-label="Calculadoras">
+    <button type="button" role="tab" id="aba-salario" aria-controls="painel-salario" aria-selected="true">Salário líquido</button>
+    <button type="button" role="tab" id="aba-noturno" aria-controls="painel-noturno" aria-selected="false">Adicional noturno</button>
+    <button type="button" role="tab" id="aba-horas" aria-controls="painel-horas" aria-selected="false">Horas extras</button>
+    <button type="button" role="tab" id="aba-historico" aria-controls="painel-historico" aria-selected="false">Histórico e cenários</button>
+    <button type="button" role="tab" id="aba-admin" aria-controls="painel-admin" aria-selected="false">Parâmetros</button>
+  </nav>
+</header>
+<div class="faixa-teste" id="faixaTeste" hidden><div class="in"><span id="faixaTesteTxt"></span><button type="button" class="btn pequeno" id="btnSairTeste">Voltar aos parâmetros vigentes</button></div></div>
+
+<style>
+main{padding-block:22px 40px}
+.grade{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+@media(min-width:1060px){.grade{grid-template-columns:minmax(380px,450px) minmax(0,1fr);gap:24px}}
+.col{display:flex;flex-direction:column;gap:16px}
+.painel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 18px 20px}
+.painel-cab{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
+.painel-cab h2{font-size:19px;font-weight:700}
+.passo{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ctps-soft);color:var(--ctps-ink);font:700 13px var(--font-display)}
+.campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}
+.campos .largo{grid-column:1/-1}
+@media(max-width:480px){.campos{grid-template-columns:minmax(0,1fr)}}
+.campo{display:flex;flex-direction:column;gap:4px}
+.campo>label,.campo>.rot{font-size:14px;font-weight:600;color:var(--ink)}
+.campo .dica{font-size:13px;color:var(--muted);line-height:1.35}
+.campo input[type=text],.campo input[type=number],.campo input[type=time],.campo select,.inp{width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);font-size:16px}
+.campo input.din,.inp.din{font-family:var(--font-num);text-align:right}
+.campo input[aria-invalid=true],.inp[aria-invalid=true]{border-color:var(--bad);background:var(--bad-soft)}
+.erro{font-size:13px;color:var(--bad);min-height:0}
+.erro:empty{display:none}
+.comp{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.seg{align-self:flex-start;display:inline-flex;border:1px solid var(--line-strong);border-radius:9px;overflow:hidden;background:var(--surface);flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:9px 14px;min-height:42px;cursor:pointer;font-weight:600;font-size:15px;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ctps);color:#fff}
+.chips{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted)}
+.chip{border:1px solid var(--line-strong);background:var(--surface);border-radius:999px;padding:2px 8px;min-height:28px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--faint)}
+.rapidos .chip{padding:4px 12px;min-height:34px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ctps-soft);border-color:var(--ctps);color:var(--ctps-ink)}
+.chip.custom[aria-pressed=true]{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
+.chk{display:flex;align-items:flex-start;gap:10px;font-size:15px;cursor:pointer;min-height:32px}
+.chk input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ctps);flex:none}
+.sub-bloco{border-top:1px dashed var(--line);margin-top:14px;padding-top:14px}
+.nota{font-size:13px;color:var(--muted);margin:6px 0 0}
+.rapidos{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+<main class="in">
+
+<!-- ========================= SALÁRIO LÍQUIDO ========================= -->
+<section id="painel-salario" role="tabpanel" aria-labelledby="aba-salario" data-calc="salario">
+  <div class="grade">
+    <form class="col" id="formSalario" autocomplete="off" novalidate>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">1</span><h2>Remuneração</h2></div>
+        <div class="campos">
+          <div class="campo largo"><span class="rot">Competência de referência</span><div class="comp" data-comp="competencia"></div><span class="erro" id="err-competencia"></span><span class="dica" data-versao="salario"></span></div>
+          <div class="campo largo"><label for="salario">Salário bruto mensal (R$)</label><input type="text" inputmode="decimal" class="din" id="salario" value="4.500,00"><span class="erro" id="err-salario"></span></div>
+        </div>
+        <div class="sub-bloco"><p class="nota" style="margin:0 0 10px">Proventos adicionais. As etiquetas indicam onde cada valor incide; toque para mudar.</p><div class="campos" id="proventosSal"></div></div>
+      </div>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">2</span><h2>Imposto de renda</h2></div>
+        <div class="campos">
+          <div class="campo largo"><span class="rot">Possui dependentes para fins de Imposto de Renda?</span>
+            <div class="seg" data-seg="temDependentes"><button type="button" data-v="nao" aria-pressed="true">Não</button><button type="button" data-v="sim" aria-pressed="false">Sim</button></div></div>
+          <div class="campo" id="campoDependentes" hidden><label for="dependentes">Quantidade de dependentes</label><input type="number" min="1" max="30" step="1" id="dependentes" value="1"><span class="erro" id="err-dependentes"></span><span class="dica" id="dicaDependente"></span></div>
+          <div class="campo"><label for="pensao">Pensão alimentícia dedutível (R$)</label><input type="text" inputmode="decimal" class="din" id="pensao" placeholder="0,00"><span class="erro" id="err-pensao"></span></div>
+        </div>
+      </div>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">3</span><h2>Descontos</h2></div>
+        <div class="campos">
+          <div class="campo largo"><span class="rot">Vale-transporte</span>
+            <div class="seg" data-seg="vtModo"><button type="button" data-v="percentual" aria-pressed="true">Percentual</button><button type="button" data-v="valor" aria-pressed="false">Valor (R$)</button></div></div>
+          <div class="campo" data-vt="percentual"><label for="vtPercentual">Percentual do salário-base</label><input type="text" inputmode="decimal" class="din" id="vtPercentual" value="0"><span class="erro" id="err-vtPercentual"></span><span class="dica">Máximo legal: 6%.</span></div>
+          <div class="campo" data-vt="percentual"><label for="vtCusto">Custo do benefício (R$)</label><input type="text" inputmode="decimal" class="din" id="vtCusto" placeholder="opcional"><span class="erro" id="err-vtCusto"></span><span class="dica">Se menor, limita o desconto.</span></div>
+          <div class="campo largo" data-vt="valor" hidden><label for="vtValor">Desconto de vale-transporte (R$)</label><input type="text" inputmode="decimal" class="din" id="vtValor" placeholder="0,00"><span class="erro" id="err-vtValor"></span></div>
+        </div>
+        <div class="sub-bloco"><div class="campos" id="descontosSal"></div></div>
+      </div>
+    </form>
+    <div class="col" id="resSalario" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ========================= ADICIONAL NOTURNO ========================= -->
+<section id="painel-noturno" role="tabpanel" aria-labelledby="aba-noturno" data-calc="noturno" hidden>
+  <div class="grade">
+    <form class="col" id="formNoturno" autocomplete="off" novalidate>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">1</span><h2>Contrato</h2></div>
+        <div class="campos">
+          <div class="campo largo"><span class="rot">Competência</span><div class="comp" data-comp="competenciaN"></div><span class="erro" id="err-competenciaN"></span><span class="dica" data-versao="noturno"></span></div>
+          <div class="campo largo"><label for="salarioN">Salário-base mensal (R$)</label><input type="text" inputmode="decimal" class="din" id="salarioN" value="2.310,00"><span class="erro" id="err-salarioN"></span></div>
+          <div class="campo"><label for="divisorN">Divisor mensal de horas</label><select id="divisorN"></select></div>
+          <div class="campo" id="campoDivisorCustom" hidden><label for="divisorCustom">Divisor personalizado</label><input type="text" inputmode="decimal" class="din" id="divisorCustom" placeholder="ex.: 168"><span class="erro" id="err-divisorCustom"></span></div>
+          <div class="campo largo"><span class="rot">Percentual do adicional noturno</span>
+            <div class="rapidos" id="pctRapidos"></div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="text" inputmode="decimal" class="inp din" id="percentual" value="20" style="max-width:130px" aria-label="Percentual"><span>%</span></div>
+            <span class="erro" id="err-percentual"></span></div>
+          <div class="campo largo"><label for="regime">Regime de trabalho</label><select id="regime">
+            <option value="urbano">Urbano (22h às 5h, hora de 52min30s, mínimo 20%)</option>
+            <option value="ruralLavoura">Rural – lavoura (21h às 5h, mínimo 25%)</option>
+            <option value="ruralPecuaria">Rural – pecuária (20h às 4h, mínimo 25%)</option>
+            <option value="personalizado">Personalizado (acordo ou convenção coletiva)</option></select></div>
+          <div class="campo" data-pers hidden><label for="persInicio">Início do período noturno</label><input type="time" id="persInicio" value="22:00"><span class="erro" id="err-persInicio"></span></div>
+          <div class="campo" data-pers hidden><label for="persFim">Fim do período noturno</label><input type="time" id="persFim" value="05:00"><span class="erro" id="err-persFim"></span></div>
+          <div class="campo" data-pers hidden><label for="persMinutos">Duração da hora noturna (min)</label><input type="text" inputmode="decimal" class="din" id="persMinutos" value="52,5"><span class="erro" id="err-persMinutos"></span></div>
+          <div class="campo" data-pers hidden><label for="persMinimo">Percentual mínimo (%)</label><input type="text" inputmode="decimal" class="din" id="persMinimo" value="20"></div>
+          <label class="chk largo"><input type="checkbox" id="horaReduzida" checked><span>Aplicar hora noturna reduzida <span class="dica" id="dicaReduzida">(52min30s, fator 1,142857)</span></span></label>
+        </div>
+      </div>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">2</span><h2>Horas noturnas</h2></div>
+        <div class="seg" data-seg="modoN" style="margin-bottom:14px"><button type="button" data-v="jornada" aria-pressed="true">Por jornada</button><button type="button" data-v="simplificado" aria-pressed="false">Simplificado</button></div>
+        <div class="campos" data-modo-n="jornada">
+          <div class="campo"><label for="jorInicio">Início da jornada</label><input type="time" id="jorInicio" value="22:00"><span class="erro" id="err-jorInicio"></span></div>
+          <div class="campo"><label for="jorFim">Término da jornada</label><input type="time" id="jorFim" value="06:00"><span class="erro" id="err-jorFim"></span></div>
+          <div class="campo"><label for="intInicio">Início do intervalo</label><input type="time" id="intInicio" value="02:00"><span class="erro" id="err-intInicio"></span></div>
+          <div class="campo"><label for="intFim">Término do intervalo</label><input type="time" id="intFim" value="03:00"><span class="erro" id="err-intFim"></span></div>
+          <div class="campo"><label for="diasTrab">Dias trabalhados no mês</label><input type="number" min="0" max="31" step="1" id="diasTrab" value="22"><span class="erro" id="err-diasTrab"></span></div>
+          <div class="campo"><label for="criterioProrrogacao">Critério da prorrogação</label><select id="criterioProrrogacao"><option value="integral">Período noturno integral (Súmula 60, II)</option><option value="predominante">Jornada predominantemente noturna</option></select></div>
+          <label class="chk largo"><input type="checkbox" id="prorrogacao"><span>Considerar prorrogação da jornada noturna (horas após o fim do período noturno)</span></label>
+        </div>
+        <div class="campos" data-modo-n="simplificado" hidden>
+          <div class="campo"><label for="horasNoturnas">Horas noturnas no mês</label><input type="text" inputmode="decimal" class="din" id="horasNoturnas" placeholder="ex.: 70 ou 70:30"><span class="erro" id="err-horasNoturnas"></span></div>
+          <label class="chk"><input type="checkbox" id="jaConvertidas"><span>As horas já estão convertidas pela hora reduzida</span></label>
+        </div>
+      </div>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">3</span><h2>Reflexo no DSR</h2></div>
+        <label class="chk"><input type="checkbox" id="dsrN" checked><span>Calcular reflexo sobre o descanso semanal remunerado</span></label>
+        <div class="campos" style="margin-top:12px" data-dsr="N">
+          <div class="campo largo"><label for="escalaDsr">Dias de repouso semanal</label><select id="escalaDsr"></select><span class="dica">Automática: domingo até 15/12/2026; sábado e domingo a partir de 16/12/2026.</span></div>
+          <div class="campo largo" id="folgasDsrBox" hidden><span class="rot">Dias de repouso</span><div class="rapidos" id="folgasDsr"></div></div>
+          <div class="campo"><label for="feriadosExtras">Feriados locais no mês</label><input type="number" min="0" max="10" step="1" id="feriadosExtras" value="0"><span class="erro" id="err-feriadosExtras"></span></div>
+          <div class="campo"></div>
+          <div class="campo"><label for="uteisManual">Dias úteis</label><input type="number" min="1" max="31" step="1" id="uteisManual"><span class="erro" id="err-uteisManual"></span></div>
+          <div class="campo"><label for="descansoManual">Repousos e feriados</label><input type="number" min="0" max="31" step="1" id="descansoManual"><span class="erro" id="err-descansoManual"></span></div>
+          <p class="nota largo">Deixe dias úteis e repousos em branco para usar o calendário da competência.</p>
+        </div>
+      </div>
+    </form>
+    <div class="col" id="resNoturno" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ========================= HORAS EXTRAS ========================= -->
+<style>
+.semana{display:grid;gap:6px}
+.semana .dia{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:10px;align-items:center}
+.semana .dia span{font-weight:600;font-size:15px}
+.semana .dia .inp{min-height:42px}
+.semana .rep{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--muted);cursor:pointer;min-height:42px}
+.semana .rep input{width:20px;height:20px;accent-color:var(--ctps)}
+.semana .dia.e-repouso span:first-child{color:var(--muted)}
+.fase{border-radius:8px;background:var(--ctps-soft);color:var(--ctps-ink);padding:10px 12px;font-size:14px;line-height:1.4}
+</style>
+<section id="painel-horas" role="tabpanel" aria-labelledby="aba-horas" data-calc="horas" hidden>
+  <div class="grade">
+    <form class="col" id="formHoras" autocomplete="off" novalidate>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">1</span><h2>Contrato e jornada</h2></div>
+        <div class="campos">
+          <div class="campo largo"><span class="rot">Competência</span><div class="comp" data-comp="competenciaH"></div><span class="erro" id="err-competenciaH"></span><span class="dica" data-versao="horas"></span></div>
+          <div class="campo"><label for="salarioH">Salário-base mensal (R$)</label><input type="text" inputmode="decimal" class="din" id="salarioH" value="2.200,00"><span class="erro" id="err-salarioH"></span></div>
+          <div class="campo"><label for="adicionaisBase">Parcelas que integram a hora (R$)</label><input type="text" inputmode="decimal" class="din" id="adicionaisBase" placeholder="0,00"><span class="erro" id="err-adicionaisBase"></span><span class="dica">Periculosidade, insalubridade, gratificações habituais.</span></div>
+          <div class="campo largo"><label for="regimeJornada">Jornada</label><select id="regimeJornada"></select></div>
+          <div class="campo largo"><div class="fase" id="faseInfo"></div></div>
+          <div class="campo" data-hpers hidden><label for="semanalPers">Horas semanais</label><input type="text" inputmode="decimal" class="din" id="semanalPers" value="36"><span class="erro" id="err-semanalPers"></span></div>
+          <div class="campo" data-hpers hidden><label for="diarioPers">Limite diário (horas)</label><input type="text" inputmode="decimal" class="din" id="diarioPers" value="8"><span class="erro" id="err-diarioPers"></span></div>
+          <label class="chk largo" id="boxAcordo42" hidden><input type="checkbox" id="acordo42"><span>Há acordo ou convenção coletiva distribuindo as 42h em 5 dias (8h24 por dia, art. 7º da EC 141/2026)</span></label>
+          <div class="campo"><label for="divisorH">Divisor mensal</label><select id="divisorH"></select></div>
+          <div class="campo" id="campoDivisorHCustom" hidden><label for="divisorHCustom">Divisor personalizado</label><input type="text" inputmode="decimal" class="din" id="divisorHCustom"><span class="erro" id="err-divisorHCustom"></span></div>
+        </div>
+      </div>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">2</span><h2>Horas extras</h2></div>
+        <div class="seg" data-seg="modoH" style="margin-bottom:14px"><button type="button" data-v="semana" aria-pressed="true">Semana de trabalho</button><button type="button" data-v="informadas" aria-pressed="false">Horas do mês</button></div>
+        <div data-modo-h="semana">
+          <p class="nota" style="margin:0 0 10px">Horas trabalhadas em cada dia (ex.: 8:48). Marque os dias de repouso: o trabalho neles vale a 100%.</p>
+          <div class="semana" id="semanaGrid"></div>
+          <div class="rapidos" style="margin-top:12px">
+            <button type="button" class="btn pequeno" data-preset="44a">Seg–sex 8h48 (44h)</button>
+            <button type="button" class="btn pequeno" data-preset="44b">Seg–sex 8h + sáb 4h (44h)</button>
+            <button type="button" class="btn pequeno" data-preset="40">Seg–sex 8h (40h)</button>
+            <button type="button" class="btn pequeno" data-preset="rep">Repousos da jornada</button>
+          </div>
+          <div class="campos" style="margin-top:12px"><div class="campo"><label for="semanasMes">Semanas no mês</label><input type="text" inputmode="decimal" class="din" id="semanasMes"><span class="erro" id="err-semanasMes"></span><span class="dica" id="dicaSemanas"></span></div></div>
+        </div>
+        <div class="campos" data-modo-h="informadas" hidden>
+          <div class="campo"><label for="he50">Horas em dia de trabalho</label><input type="text" inputmode="decimal" class="din" id="he50" placeholder="ex.: 12:30"><span class="erro" id="err-he50"></span></div>
+          <div class="campo"><label for="he100">Horas em repouso ou feriado</label><input type="text" inputmode="decimal" class="din" id="he100" placeholder="0"><span class="erro" id="err-he100"></span></div>
+          <div class="campo"><label for="heOutras">Outras horas extras</label><input type="text" inputmode="decimal" class="din" id="heOutras" placeholder="0"><span class="erro" id="err-heOutras"></span></div>
+          <div class="campo"><label for="pctOutras">Percentual das outras (%)</label><input type="text" inputmode="decimal" class="din" id="pctOutras" placeholder="ex.: 70"><span class="erro" id="err-pctOutras"></span></div>
+        </div>
+        <div class="campos sub-bloco">
+          <div class="campo"><label for="pctUtil">Adicional em dia de trabalho (%)</label><input type="text" inputmode="decimal" class="din" id="pctUtil" value="50"><span class="erro" id="err-pctUtil"></span></div>
+          <div class="campo"><label for="pctRepouso">Adicional em repouso/feriado (%)</label><input type="text" inputmode="decimal" class="din" id="pctRepouso" value="100"><span class="erro" id="err-pctRepouso"></span></div>
+        </div>
+      </div>
+      <div class="painel">
+        <div class="painel-cab"><span class="passo">3</span><h2>Reflexo no DSR</h2></div>
+        <label class="chk"><input type="checkbox" id="dsrH" checked><span>Calcular reflexo das horas extras no descanso semanal remunerado</span></label>
+        <div class="campos" style="margin-top:12px" data-dsr="H">
+          <div class="campo"><label for="feriadosExtrasH">Feriados locais no mês</label><input type="number" min="0" max="10" step="1" id="feriadosExtrasH" value="0"><span class="erro" id="err-feriadosExtrasH"></span></div>
+          <div class="campo"></div>
+          <div class="campo"><label for="uteisManualH">Dias úteis</label><input type="number" min="1" max="31" step="1" id="uteisManualH"><span class="erro" id="err-uteisManualH"></span></div>
+          <div class="campo"><label for="descansoManualH">Repousos e feriados</label><input type="number" min="0" max="31" step="1" id="descansoManualH"><span class="erro" id="err-descansoManualH"></span></div>
+          <p class="nota largo">Os repousos seguem a jornada: domingo na 6x1; dois dias na 5x2 (os marcados na semana). Deixe em branco para usar o calendário.</p>
+        </div>
+      </div>
+    </form>
+    <div class="col" id="resHoras" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ========================= RESULTADOS (estilos) ========================= -->
+<style>
+.hero{background:var(--ctps);color:#fff;border-radius:var(--r);padding:18px 20px;display:grid;gap:14px}
+.hero-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+.hero .rot{font-size:14px;color:var(--on-ctps-muted);font-weight:600}
+.hero .valor{font:700 clamp(34px,5vw,48px)/1.05 var(--font-num);letter-spacing:-.02em}
+.hero .lado{display:flex;gap:18px;flex-wrap:wrap}
+.hero .lado div{display:flex;flex-direction:column}
+.hero .lado b{font:600 18px var(--font-num)}
+.selo-sim{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:2px 9px;color:var(--on-ctps-muted)}
+.barra{display:flex;height:16px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.12)}
+.barra span{display:block;height:100%}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--on-ctps-muted)}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.legenda b{color:#fff;font-family:var(--font-num);font-weight:600}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--ctps)}
+.btn.prim{background:var(--ctps);border-color:var(--ctps);color:#fff}
+.btn.pequeno{min-height:36px;padding:6px 11px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn svg{width:17px;height:17px;flex:none}
+.avisos{display:grid;gap:8px}
+.aviso{display:flex;gap:10px;align-items:flex-start;border-radius:8px;padding:10px 12px;font-size:14.5px;line-height:1.4;background:var(--surface-2);border:1px solid var(--line)}
+.aviso .tipo{flex:none;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:5px;background:var(--line);color:var(--ink)}
+.aviso.atencao,.aviso.erro{background:var(--warn-soft);border-color:transparent}.aviso.atencao .tipo,.aviso.erro .tipo{background:var(--warn);color:var(--surface)}
+.aviso.juridico{background:var(--legal-soft);border-color:transparent}.aviso.juridico .tipo{background:var(--legal);color:var(--surface)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:700;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--ctps)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+td .ref,th .ref{display:block;font-size:13px;color:var(--muted);font-weight:400;font-family:var(--font-body)}
+tr.tot td{font-weight:700;background:var(--surface-2);border-bottom:1px solid var(--line-strong)}
+tr.liq td{font-weight:700;background:var(--ctps);color:#fff;font-size:17px;border:0}
+tr.suave td{color:var(--muted)}
+.contra-cab{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-bottom:10px}
+.contra-cab b{color:var(--ink)}
+.bases{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));background:var(--surface-2);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:14px}
+.bases div{padding:9px 11px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.bases span{font-size:13px;color:var(--muted)}
+.bases b{font:600 16px var(--font-num)}
+details.mem{border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+details.mem>summary{cursor:pointer;padding:14px 16px;font:700 17px var(--font-display);font-stretch:87.5%;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+details.mem>summary::after{content:'+';font-size:22px;color:var(--muted)}
+details.mem[open]>summary::after{content:'−'}
+details.mem .corpo{padding:0 16px 16px;display:grid;gap:14px}
+.mem h4{margin:0 0 6px;font-size:15px}
+.formula{font:14px/1.5 var(--font-num);background:var(--surface-2);border-radius:7px;padding:10px 12px;overflow-wrap:anywhere}
+.fund{margin:0;padding-left:18px;font-size:14.5px;color:var(--ink)}
+.fund li+li{margin-top:6px}
+.rodape-res{font-size:13px;color:var(--muted);line-height:1.45}
+.vazio{padding:30px 20px;text-align:center;color:var(--muted)}
+.transf{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;background:var(--ok-soft);border-radius:var(--r);padding:12px 14px}
+.transf p{margin:0;font-size:14.5px;color:var(--ok);font-weight:600}
+.cmp-barras{display:grid;gap:10px;margin:6px 0 14px}
+.cmp-barras .lin{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr) 110px;gap:10px;align-items:center;font-size:14px}
+.cmp-barras .trilho{height:14px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.cmp-barras .trilho span{display:block;height:100%;background:var(--c1)}
+.cmp-barras .lin.atual .trilho span{background:var(--c2)}
+.cmp-barras .lin b{font-family:var(--font-num);text-align:right}
+.lt-trilho{position:relative;height:30px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.lt-trilho span{position:absolute;top:0;bottom:0}
+.lt-trilho .lt-noite{background:repeating-linear-gradient(135deg,var(--ctps-soft) 0 6px,transparent 6px 11px);border-inline:1px dashed var(--ctps)}
+.lt-trilho .lt-trab{top:8px;bottom:8px;background:var(--c1);border-radius:3px}
+.lt-trilho .lt-int{top:6px;bottom:6px;background:var(--surface);border:1px dashed var(--line-strong)}
+.lt-marcas{position:relative;height:20px;font:12px var(--font-num);color:var(--muted);margin:4px 14px 0}
+.lt-marcas span{position:absolute;transform:translateX(-50%)}
+.lt-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin-top:8px}
+.lt-leg i{display:inline-block;width:14px;height:10px;margin-right:6px;border-radius:2px;vertical-align:-1px}
+.lt-leg i.lt-noite{background:repeating-linear-gradient(135deg,var(--ctps-soft) 0 3px,var(--ctps) 3px 4px)}.lt-leg i.lt-trab{background:var(--c1)}.lt-leg i.lt-int{border:1px dashed var(--line-strong)}
+@media(max-width:600px){table{font-size:14px}.cmp-barras .lin{grid-template-columns:90px minmax(0,1fr) 92px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td,.stack td.n{display:flow-root;border:0;padding:3px 8px;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--muted);font:13px var(--font-body)}.stack td:empty{display:none}.stack tr.liq td::before{color:var(--on-ctps-muted)}.stack td[colspan]{padding-inline-start:8px}.stack td[colspan]::before{display:none}}
+</style>
+
+<!-- ========================= HISTÓRICO ========================= -->
+<style>
+.hist-topo{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.hist-lista{display:grid;gap:8px}
+.hist-item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface)}
+.hist-item .t{font-weight:700}
+.hist-item .s{font-size:13.5px;color:var(--muted)}
+.hist-item .v{font:600 16px var(--font-num);text-align:right}
+.hist-item .bt{display:flex;gap:6px;grid-column:2/-1;flex-wrap:wrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:1px 7px;background:var(--ctps-soft);color:var(--ctps-ink);margin-right:6px}
+</style>
+<section id="painel-historico" role="tabpanel" aria-labelledby="aba-historico" hidden>
+  <div class="grade" style="grid-template-columns:minmax(0,1fr)">
+    <div class="painel">
+      <div class="hist-topo"><h2>Histórico de simulações</h2>
+        <label class="chk" style="margin:0"><input type="checkbox" id="guardarHist"><span>Guardar histórico neste aparelho</span></label></div>
+      <p class="nota" style="margin:0 0 12px">Por privacidade, o histórico fica só nesta sessão. Marque a opção acima para guardá-lo neste navegador; nada é enviado a servidores. Selecione de 2 a 4 simulações do mesmo tipo para comparar cenários.</p>
+      <div class="acoes" style="margin-bottom:12px"><button type="button" class="btn prim" id="btnComparar" disabled>Comparar selecionadas</button><button type="button" class="btn" id="btnLimparHist">Apagar histórico</button></div>
+      <div class="hist-lista" id="histLista"></div>
+    </div>
+    <div id="comparacao"></div>
+  </div>
+</section>
+
+<!-- ========================= PARÂMETROS (ADMIN) ========================= -->
+<style>
+.adm-lista{display:grid;gap:8px}
+.adm-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surface)}
+.adm-item h3{font-size:17px}
+.st{font-size:12px;font-weight:700;border-radius:5px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+.st.oficial{background:var(--ctps-soft);color:var(--ctps-ink)}.st.publicada{background:var(--ok-soft);color:var(--ok)}.st.rascunho{background:var(--warn-soft);color:var(--warn)}.st.vigente{background:var(--ctps);color:#fff}
+.ed-sec{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.ed-sec h3{font-size:17px;margin-bottom:10px}
+.ed-tab td{padding:5px 6px}
+.ed-tab input{width:100%;min-height:38px;padding:6px 8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);font:15px var(--font-num);text-align:right}
+.ed-tab input[type=checkbox]{width:20px;min-height:20px}
+.pin{max-width:420px}
+</style>
+<section id="painel-admin" role="tabpanel" aria-labelledby="aba-admin" hidden>
+  <div class="grade" style="grid-template-columns:minmax(0,1fr)">
+    <div class="painel pin" id="admTrava">
+      <div class="painel-cab"><h2>Painel administrativo</h2></div>
+      <p class="nota" id="pinTexto" style="margin:0 0 12px"></p>
+      <div class="campos"><div class="campo largo"><label for="pin">PIN</label><input type="password" inputmode="numeric" id="pin" autocomplete="off"><span class="erro" id="err-pin"></span></div></div>
+      <div class="acoes" style="margin-top:12px"><button type="button" class="btn prim" id="btnPin">Entrar</button></div>
+    </div>
+    <div id="admConteudo" hidden></div>
+  </div>
+</section>
+</main>
+
+<style>
+.rodape{border-top:1px solid var(--line);background:var(--surface)}
+.rodape .in{padding-block:18px 28px;font-size:14px;color:var(--muted);display:grid;gap:6px}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:11px 16px;border-radius:9px;font-size:15px;opacity:0;pointer-events:none;transition:.2s;max-width:min(92vw,560px);z-index:20}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media print{
+  .topo,.rodape,form,.acoes,.transf,.abas,.toast,#painel-historico,#painel-admin,.faixa-teste,.hero .barra,.hero .legenda{display:none!important}
+  body{background:#fff;color:#000;font-size:12px}
+  .grade{display:block!important}
+  section[hidden]{display:none!important}
+  details.mem{border:0}details.mem>summary::after{content:''}
+  details.mem .corpo{display:grid!important}
+  .hero{background:#fff;color:#000;border:1.5px solid #000}.hero .rot,.hero .lado b{color:#000}
+  tr.liq td{background:#eee;color:#000}
+  .painel{box-shadow:none;border:0;padding:0}
+}
+</style>
+<footer class="rodape"><div class="in">
+  <div><b>Simulação.</b> Os resultados têm caráter de simulação e podem depender do contrato de trabalho, de acordos e convenções coletivas e de particularidades não informadas. Os dados digitados ficam neste navegador.</div>
+  <div id="rodapeVersao"></div>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>new MutationObserver(function(){document.querySelectorAll('.stack td:not([data-l])').forEach(function(c){var i=0,p=c;while((p=p.previousElementSibling))i+=p.colSpan;var h=c.closest('table').rows[0].cells;var k=0,t='';for(var j=0;j<h.length;j++){if(k===i){t=h[j].textContent;break}k+=h[j].colSpan}c.dataset.l=t})}).observe(document,{childList:true,subtree:true})</script>
+<!-- SCRIPTS -->
+</body>
+</html>

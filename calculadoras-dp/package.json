@@ -1,0 +1,14 @@
+{
+  "name": "calculadoras-trabalhistas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Calculadoras de Salário Líquido e Adicional Noturno (simulação)",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "jszip": "3.10.1",
+    "pdf-lib": "1.17.1"
+  }
+}
