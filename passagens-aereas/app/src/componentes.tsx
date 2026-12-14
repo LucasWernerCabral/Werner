@@ -1,7 +1,7 @@
 // Peças das telas de pesquisa: campo de aeroporto, cartão de oferta, selo de preço, gráfico e downloads.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { br } from '../../supabase/functions/_shared/datas.ts';
-import { DESTINOS, destino, procurarLocal } from '../../supabase/functions/_shared/destinos.ts';
+import { DESTINOS, PAISES, destino, procurarLocal } from '../../supabase/functions/_shared/destinos.ts';
 import { duracaoTexto } from '../../supabase/functions/_shared/motor.ts';
 import type { Oferta, TipoPreco } from './dados/motor';
 import { Icone } from './ui';
@@ -9,6 +9,12 @@ import { Icone } from './ui';
 export function reais(v: number | null | undefined, centavos = false): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '—';
   return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: centavos ? 2 : 0, maximumFractionDigits: centavos ? 2 : 0 });
+}
+
+/** Estado (no Brasil) ou país do destino de uma oferta. */
+export function lugarDaOferta(o: Oferta): string {
+  const d = destino(o.destino);
+  return d?.uf ?? d?.paisNome ?? PAISES[o.pais]?.[0] ?? o.pais;
 }
 
 export function rotuloLocal(iata: string): string {
@@ -47,6 +53,7 @@ export function CampoAeroporto({ rotulo, valor, aoMudar, dica }: { rotulo: strin
 
 export function SeloPreco({ tipo }: { tipo: TipoPreco }) {
   if (tipo === 'tempo_real') return <span className="chip ok" title="Consultado agora no Google Flights">Preço de agora</span>;
+  if (tipo === 'sugestao_google') return <span className="chip marca" title="Menor preço que o Google encontrou para esse destino no mês, nas datas que ele sugere; confira antes de comprar">Sugestão do Google</span>;
   if (tipo === 'cache_48h') return <span className="chip atencao" title="Preço que outros viajantes viram nas últimas 48 horas; confirme antes de comprar">Visto nas últimas 48 h</span>;
   return <span className="chip destaque" title="Preço inventado só para mostrar as telas">Simulação</span>;
 }
@@ -71,7 +78,7 @@ export function OfertaCartao({ o, children, selecionada, aoSelecionar }: { o: Of
         {o.duracaoMin ? <span className="chip">{duracaoTexto(o.duracaoMin)}</span> : null}
         {o.partida && <span className="chip">Sai {o.partida}{o.chegada ? ` · chega ${o.chegada}` : ''}</span>}
         {o.bagagem && <span className="chip">{o.bagagem}</span>}
-        {!o.nacional && <span className="chip">{destino(o.destino)?.paisNome ?? o.pais}</span>}
+        {!o.nacional && <span className="chip">{lugarDaOferta(o)}</span>}
       </div>
       {o.vendedores.length > 1 && (
         <div className="of-vend">{o.vendedores.map((v) => <span key={v.fonte + v.precoPorPessoa}>{v.nome}: <b>{reais(v.precoPorPessoa)}</b></span>)}</div>
@@ -179,7 +186,7 @@ export function csv(linhas: (string | number | null | undefined)[][]): string {
 export function ofertasParaCsv(of: Oferta[]): string {
   return csv([
     ['Origem', 'Destino', 'Cidade', 'País', 'Ida', 'Volta', 'Dias', 'Adultos', 'Preço por pessoa (R$)', 'Total (R$)', 'Companhia', 'Escalas', 'Duração', 'Tipo de preço', 'Fonte', 'Link'],
-    ...of.map((o) => [o.origem, o.destino, o.destinoNome, destino(o.destino)?.paisNome ?? o.pais, br(o.ida), o.volta ? br(o.volta) : '', o.dias ?? '', o.adultos,
-      o.precoPorPessoa, o.precoTotal, o.companhia, o.escalas, duracaoTexto(o.duracaoMin), o.tipoPreco === 'tempo_real' ? 'agora' : o.tipoPreco === 'cache_48h' ? 'últimas 48 h' : 'simulação', o.vendedores[0]?.nome ?? '', o.link]),
+    ...of.map((o) => [o.origem, o.destino, o.destinoNome, lugarDaOferta(o), br(o.ida), o.volta ? br(o.volta) : '', o.dias ?? '', o.adultos,
+      o.precoPorPessoa, o.precoTotal, o.companhia, o.escalas, duracaoTexto(o.duracaoMin), o.tipoPreco === 'tempo_real' ? 'agora' : o.tipoPreco === 'sugestao_google' ? 'sugestão do Google' : o.tipoPreco === 'cache_48h' ? 'últimas 48 h' : 'simulação', o.vendedores[0]?.nome ?? '', o.link]),
   ]);
 }

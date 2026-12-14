@@ -73,6 +73,35 @@ export async function executarPesquisa(p: ParametrosPesquisa, fontes: Fontes, ag
     )));
   }
 
+  /** Google Explore: os destinos mais baratos do mês, com as datas que o Google sugere (até 6 consultas por pesquisa). */
+  async function explorarGoogle(o: string): Promise<Oferta[]> {
+    const prov = fontes.tempoReal;
+    if (!prov?.explorar) return [];
+    const inicio = p.periodoInicio && p.periodoInicio > hoje ? p.periodoInicio : hoje;
+    const fim = p.periodoFim ?? ultimoDiaDoMes(inicio.slice(0, 7));
+    const limite = somarDias(hoje, 183).slice(0, 7);
+    const meses = mesesDoPeriodo(inicio, fim).filter((m) => m <= limite);
+    if (meses.length < mesesDoPeriodo(inicio, fim).length) avisos.push('O Google só sugere viagens nos próximos 6 meses; os meses seguintes usam só a Aviasales.');
+    const faixa = (d: number): 1 | 2 | 3 => (d <= 4 ? 1 : d <= 10 ? 2 : 3);
+    const duracoes = [...new Set([faixa(p.duracaoMin ?? 7), faixa(p.duracaoMax ?? p.duracaoMin ?? 7)])];
+    const areas = p.escopo === 'nacional' ? [true] : p.escopo === 'internacional' ? [false] : [true, false];
+    const pedidos = meses.flatMap((m) => duracoes.flatMap((d) => areas.map((brasil) => ({ m, d, brasil }))));
+    if (pedidos.length > 6) avisos.push('Período longo: o Google foi consultado só nos primeiros meses para não gastar o limite do mês.');
+    const out: Oferta[] = [];
+    for (const q of pedidos.slice(0, 6)) {
+      if (saldo <= 0) break;
+      saldo--;
+      conta(prov.id);
+      try {
+        out.push(...await prov.explorar({ origem: o, mes: Number(q.m.slice(5)), duracao: q.d, adultos: p.adultos, brasil: q.brasil, direto: p.maxEscalas === 0 }));
+      } catch (e) {
+        avisos.push(`${nomeFonte(prov.id)} indisponível agora: ${(e as Error).message}`);
+      }
+    }
+    // o Google escolhe as datas: fica o que cabe no período disponível
+    return out.filter((x) => x.ida >= inicio && x.ida <= fim && (!x.volta || x.volta <= fim));
+  }
+
   let ofertas: Oferta[] = [];
   const datas = !!p.ida;
   const destinos = p.destinos.length ? p.destinos : [];
@@ -82,7 +111,7 @@ export async function executarPesquisa(p: ParametrosPesquisa, fontes: Fontes, ag
   switch (p.modalidade) {
     case 'exploratoria': {
       for (const o of p.origens) {
-        const todas = await flexivel(o, undefined);
+        const todas = [...(await explorarGoogle(o)), ...(await flexivel(o, undefined))];
         // um resultado por destino: o mais barato
         const melhor = new Map<string, Oferta>();
         for (const x of todas) {
@@ -91,7 +120,7 @@ export async function executarPesquisa(p: ParametrosPesquisa, fontes: Fontes, ag
         }
         ofertas.push(...melhor.values());
       }
-      if (!ofertas.length) avisos.push('Nenhum preço recente encontrado para essa origem e período. A Travelpayouts só tem preços de rotas pesquisadas por outros viajantes nas últimas 48 horas.');
+      if (!ofertas.length) avisos.push('Nenhum preço encontrado para essa origem e período.');
       break;
     }
     case 'open_jaw': {

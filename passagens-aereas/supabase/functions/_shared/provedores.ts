@@ -1,8 +1,9 @@
 // Fontes de preços.
 // - Travelpayouts (Aviasales Data API): preços vistos por outros viajantes nas últimas 48 h; aceita pesquisa só com a origem.
-// - Google Flights pela SerpApi: preço em tempo real para uma rota e datas.
+// - Google Flights pela SerpApi: preço em tempo real para uma rota e datas, e o Google Explore
+//   (destinos mais baratos saindo de um aeroporto num mês, com as datas sugeridas pelo Google).
 // - Simulado: só na demonstração, para mostrar as telas sem chaves. Nunca é apresentado como preço real.
-import { DESTINOS, aeroportoPrincipal, destino, distanciaKm } from './destinos.ts';
+import { DESTINOS, PAISES, aeroportoPrincipal, destino, distanciaKm, semAcento } from './destinos.ts';
 import { diasEntre, diaDaSemana, hojeMaceio, somarDias } from './datas.ts';
 import type { FonteId, InsightsPreco, Oferta, TipoPreco } from './tipos.ts';
 
@@ -28,6 +29,18 @@ export interface ConsultaTempoReal {
   origemVolta?: string;
 }
 
+export interface ConsultaExplorar {
+  origem: string;
+  /** mês da ida, 1 a 12 (o Google só aceita os próximos 6 meses) */
+  mes: number;
+  /** 1 fim de semana, 2 uma semana, 3 duas semanas */
+  duracao: 1 | 2 | 3;
+  adultos: number;
+  /** só destinos no Brasil */
+  brasil?: boolean;
+  direto?: boolean;
+}
+
 export interface RespostaTempoReal {
   ofertas: Oferta[];
   insights?: InsightsPreco;
@@ -39,6 +52,7 @@ export interface Provedor {
   nome: string;
   porPeriodo?(q: ConsultaPeriodo): Promise<Oferta[]>;
   tempoReal?(q: ConsultaTempoReal): Promise<RespostaTempoReal>;
+  explorar?(q: ConsultaExplorar): Promise<Oferta[]>;
 }
 
 export type Medidor = (fonte: FonteId, ms: number, ok: boolean) => void;
@@ -55,7 +69,7 @@ export function completarOferta(b: Base): Oferta {
     destinoNome: d?.cidade ?? b.destinoNome ?? b.destino,
     pais,
     nacional: pais === 'BR',
-    continente: d?.continente ?? (pais === 'BR' ? 'América do Sul' : 'Outros'),
+    continente: d?.continente ?? PAISES[pais]?.[1] ?? 'Outros',
     precoPorPessoa,
     precoTotal: precoPorPessoa * b.adultos,
     moeda: 'BRL',
@@ -70,6 +84,15 @@ export function completarOferta(b: Base): Oferta {
 
 export function nomeFonte(f: FonteId): string {
   return f === 'google_flights' ? 'Google Flights' : f === 'travelpayouts' ? 'Aviasales (Travelpayouts)' : 'Simulação';
+}
+
+/** Código do país a partir do nome em português que o Google devolve (ex.: "França" → FR). */
+const PAIS_POR_NOME = new Map(Object.entries(PAISES).map(([c, [n]]) => [semAcento(n).toLowerCase(), c]));
+const APELIDOS_PAIS: Record<string, string> = { 'estados unidos': 'US', 'reino unido': 'GB', 'tchequia': 'CZ', 'republica tcheca': 'CZ', 'paises baixos': 'NL', 'holanda': 'NL', 'emirados arabes unidos': 'AE' };
+export function codigoPais(nome: string | undefined): string {
+  if (!nome) return '';
+  const k = semAcento(nome).toLowerCase().trim();
+  return PAIS_POR_NOME.get(k) ?? APELIDOS_PAIS[k] ?? nome;
 }
 
 async function medir<T>(fonte: FonteId, medidor: Medidor | undefined, fn: () => Promise<T>): Promise<T> {
@@ -149,6 +172,18 @@ interface TPItem {
 
 // ───────────── Google Flights (SerpApi) ─────────────
 
+interface GEDestino {
+  name?: string; country?: string; gps_coordinates?: { latitude: number; longitude: number };
+  destination_airport?: { code?: string }; start_date?: string; end_date?: string;
+  flight_price?: number; flight_duration?: number; number_of_stops?: number; airline?: string;
+}
+
+/** Link do Google Flights já com a rota e as datas. */
+export function urlGoogleFlights(origem: string, destino: string, ida: string, volta?: string): string {
+  const q = `Voos de ${origem} para ${destino} em ${ida}${volta ? ` volta ${volta}` : ' só ida'}`;
+  return `https://www.google.com/travel/flights?hl=pt-BR&curr=BRL&q=${encodeURIComponent(q)}`;
+}
+
 interface GFTrecho { departure_airport: { id: string; time: string }; arrival_airport: { id: string; time: string }; duration: number; airline: string; flight_number: string; extensions?: string[] }
 interface GFOpcao { flights: GFTrecho[]; layovers?: { duration: number; id: string; overnight?: boolean }[]; total_duration: number; price?: number; extensions?: string[] }
 
@@ -211,6 +246,38 @@ export function googleFlights(opts: { chave: string; medidor?: Medidor; fetcher?
           nivel: pi.price_level === 'low' ? 'baixo' : pi.price_level === 'high' ? 'alto' : pi.price_level ? 'tipico' : undefined,
         } : undefined;
         return { ofertas, insights, linkBusca: link };
+      });
+    },
+    async explorar(q) {
+      return medir('google_flights', opts.medidor, async () => {
+        // adultos = 1: o preço volta por pessoa, sem depender de como o Google soma os passageiros
+        const p = new URLSearchParams({
+          engine: 'google_travel_explore', departure_id: aeroportoPrincipal(q.origem), currency: 'BRL', hl: 'pt-br', gl: 'br',
+          adults: '1', month: String(q.mes), travel_duration: String(q.duracao), api_key: opts.chave,
+        });
+        if (q.brasil) p.set('arrival_area_id', '/m/015fr');
+        if (q.direto) p.set('stops', '1');
+        const r = await f(`https://serpapi.com/search.json?${p}`);
+        const j = await r.json() as { error?: string; destinations?: GEDestino[] };
+        if (!r.ok || j.error) throw new Error('Google Explore: ' + (j.error ?? r.status));
+        const visto = new Date().toISOString();
+        return (j.destinations ?? [])
+          .filter((x) => typeof x.flight_price === 'number' && x.flight_price > 0 && x.destination_airport?.code && x.start_date)
+          .map((x) => {
+            const codigo = x.destination_airport!.code!;
+            const cidade = destino(codigo)?.iata ?? codigo; // GIG → RIO, para juntar com as outras fontes
+            const ida = x.start_date!, volta = x.end_date || undefined;
+            const pais = q.brasil ? 'BR' : codigoPais(x.country);
+            return completarOferta({
+              fonte: 'google_flights', tipoPreco: 'sugestao_google',
+              origem: q.origem, destino: cidade, destinoNome: x.name, pais,
+              ida, volta, adultos: q.adultos, precoPorPessoa: x.flight_price!,
+              companhia: x.airline ?? '—', escalas: x.number_of_stops ?? 0, duracaoMin: x.flight_duration,
+              link: urlGoogleFlights(q.origem, codigo, ida, volta),
+              vistoEm: visto,
+              coords: x.gps_coordinates ? [x.gps_coordinates.latitude, x.gps_coordinates.longitude] : undefined,
+            });
+          });
       });
     },
   };

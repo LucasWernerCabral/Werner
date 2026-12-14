@@ -3,8 +3,9 @@
 export type Modalidade = 'tradicional' | 'flexivel' | 'multiplas_origens' | 'multiplos_destinos' | 'open_jaw' | 'exploratoria';
 export type Escopo = 'nacional' | 'internacional' | 'ambos';
 export type FonteId = 'google_flights' | 'travelpayouts' | 'simulado';
-/** tempo_real: consultado agora; cache_48h: visto por outros viajantes nas últimas 48 h; simulado: só na demonstração. */
-export type TipoPreco = 'tempo_real' | 'cache_48h' | 'simulado';
+/** tempo_real: consultado agora; sugestao_google: menor preço que o Google sugere para o destino (datas escolhidas por ele);
+ *  cache_48h: visto por outros viajantes nas últimas 48 h; simulado: só na demonstração. */
+export type TipoPreco = 'tempo_real' | 'sugestao_google' | 'cache_48h' | 'simulado';
 
 export interface ParametrosPesquisa {
   modalidade: Modalidade;
@@ -66,6 +67,8 @@ export interface Oferta {
   vistoEm: string;
   vendedores: Vendedor[];
   avisos: string[];
+  /** latitude e longitude, quando a fonte informa (destinos fora da lista própria) */
+  coords?: [number, number];
 }
 
 export interface InsightsPreco {

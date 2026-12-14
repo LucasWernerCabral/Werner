@@ -142,7 +142,7 @@ function reais(v: number): string {
   return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-const NOME_TIPO_PRECO = { tempo_real: 'preço consultado agora', cache_48h: 'preço visto nas últimas 48 h', simulado: 'SIMULAÇÃO, não é preço real' } as const;
+const NOME_TIPO_PRECO = { tempo_real: 'preço consultado agora', sugestao_google: 'menor preço sugerido pelo Google', cache_48h: 'preço visto nas últimas 48 h', simulado: 'SIMULAÇÃO, não é preço real' } as const;
 
 /** Texto completo, no modelo do item 13.4 (usado no histórico e nas mensagens dentro da janela de 24 h). */
 export function textoDoAlerta(a: Pick<Alerta, 'tarefaNome' | 'titulo' | 'oferta' | 'precoAnterior' | 'economiaPorPessoa' | 'percentual'>, quando = new Date()): string {
