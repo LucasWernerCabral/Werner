@@ -10,6 +10,7 @@ Painel pessoal com os projetos do Lucas: menu lateral, números do dia, projetos
 | `projetos.js` | A lista de projetos e dos apps de cada um |
 | `nuvem.js` | A configuração do login (Firebase) |
 | `firestore.rules` | As regras do banco que decidem quem vê cada projeto |
+| `robo/` | O robô (Google Apps Script) que traz as agendas do Google, do Outlook e do Airbnb para a Minha Agenda |
 | `vendor/firebase/` | Biblioteca do login e do banco |
 | `risco/`, `cardapio/`, `beach-house/`, `travessia/`, `passagens-aereas/` | Apps e páginas que rodam dentro do site |
 | `icons/`, `manifest.webmanifest`, `sw.js` | Ícone na tela de início e funcionamento sem internet |
@@ -28,10 +29,29 @@ Para ligar o login:
 
 Para liberar um projeto para alguém: em **Configurações** (ou na página do projeto), adicione a pessoa com o e-mail dela e marque os projetos. Mande o endereço do painel; ela toca em **Criar conta** com esse e-mail e confirma pelo link.
 
+**Acesso total:** em **Configurações → Pessoas e permissões**, o botão **Acesso total** faz a pessoa ver e editar tudo, como o dono (todos os projetos, a agenda, as metas e as configurações). Só o dono principal, o e-mail que está nas regras, pode dar ou tirar o acesso total.
+
 O que a permissão cobre:
 - A lista de projetos, o progresso, a agenda e as metas ficam no banco e só aparecem para quem tem acesso.
 - Links do Claude continuam abrindo só para quem tem acesso no Claude.
 - Este repositório é público no plano grátis: o código e a lista `projetos.js` podem ser vistos por quem procurar no GitHub, e as páginas deste site abrem para quem tiver o endereço direto. Não coloque aqui dados pessoais, salários, documentos ou senhas.
+
+## Minha Agenda com Gmail, Hotmail e Airbnb
+
+A Minha Agenda junta três coisas, cada uma com a cor de quem é (as pessoas e as cores ficam em `agendas`, no `projetos.js`):
+- os compromissos digitados no próprio painel;
+- os compromissos das agendas conectadas em **Configurações → Agendas conectadas** (link ICS do Google Agenda, do Outlook/Hotmail ou de outra agenda);
+- as reservas do Airbnb (link de exportação do calendário do anúncio), com entrada e saída.
+
+Quem lê as agendas é o robô em `robo/agenda.gs`, um Google Apps Script que roda na conta Google dona do Firebase, a cada 15 minutos. Ele grava em `hub/config/eventos` só o que mudou. Os links das agendas ficam no banco, nunca neste repositório.
+
+Para instalar o robô (uma vez):
+1. Em **script.google.com**, com a conta Google dona do Firebase, crie um projeto novo chamado "Robô da agenda do Hub".
+2. Em **Configurações do projeto**, marque **Mostrar o arquivo de manifesto "appsscript.json"**.
+3. Cole `robo/agenda.gs` no arquivo `Código.gs` e `robo/appsscript.json` no `appsscript.json`. Salve.
+4. Escolha a função `instalar` e toque em **Executar**. Autorize com a sua conta (Permitir). Ela cria o gatilho de 15 minutos e já faz a primeira leitura.
+
+Se o robô parar, a caixa **Agendas conectadas** avisa. Para desligar, rode a função `desinstalar`.
 
 ## Onde está publicado
 

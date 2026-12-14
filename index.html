@@ -128,14 +128,31 @@ body::before{content:"";position:fixed;inset:0 0 auto auto;width:62vw;height:420
 .day span{font-size:17px;font-weight:600;color:#0b1220}
 .day.today{background:linear-gradient(180deg,#1565ff,#2f8bff);box-shadow:0 8px 18px rgba(29,107,255,.3)}
 .day.today small,.day.today span{color:#fff}
-.day.has::after{content:"";position:absolute;bottom:2px;width:5px;height:5px;border-radius:50%;background:var(--blue)}
-.day.today.has::after{background:#fff}
+.day .dots{position:absolute;bottom:1px;display:flex;gap:3px}
+.day .dots i{width:5px;height:5px;border-radius:50%;background:var(--c)}
+.day.today .dots i{background:#fff}
+.day .dots{bottom:2px}
 .evs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .evs li{display:flex;align-items:center;gap:12px;font-size:15px;color:#0f172a;cursor:default}
 .evs li.ed{cursor:pointer}
-.evs li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
+.evs li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--blue));flex:none;align-self:flex-start;margin-top:7px}
 .evs li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.evs li em{font-style:normal;font-weight:500;color:#0b1220}
+.evs li span small{display:block;font-size:12.5px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.evs li em{font-style:normal;font-weight:500;color:#0b1220;font-size:14px;white-space:nowrap;align-self:flex-start;margin-top:1px}
+.tagq{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:13.5px;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--c) 12%,#fff);color:#0f172a}
+.tagq i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.robo{display:flex;align-items:center;gap:10px;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.45;margin:0 0 6px}
+.robo.ok{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}
+.fonte .av{display:grid;place-items:center}
+.fonte .av svg{width:20px;height:20px}
+.fonte small .err{color:var(--red)}
+.addp select{flex:0 1 170px;height:46px;border:1px solid #d9e0ea;border-radius:12px;padding:0 12px;background:#fff;font-size:15.5px;color:var(--ink)}
+.help{margin:14px 0 0;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.help summary{cursor:pointer;font-weight:600;color:var(--blue);font-size:14.5px}
+.help ol{margin:10px 0 2px;padding-left:20px;line-height:1.6;font-size:14px;color:#334155}
+.help li{margin:0 0 6px}
+.pc.dono.on{background:#0f172a;border-color:#0f172a;color:#fff}
+.pc.dono.on i{background:#fff}
 .wempty{color:var(--muted);font-size:14.5px;line-height:1.45;margin:0}
 .addl{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--blue);font-weight:600;font-size:14.5px;cursor:pointer;padding:6px 0 0;margin-top:12px}
 .addl svg{width:18px;height:18px;stroke-width:2.4}
@@ -400,11 +417,39 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     return { id, titulo: String(a.nome || 'Projeto'), resumo: String(a.resumo || a.descricao || ''), descricao: String(a.descricao || a.resumo || ''), categoria: CATS.includes(a.categoria) ? a.categoria : 'Pessoais', icone: a.icone || (itens[0] && itens[0].icone) || 'pasta', cor: safeColor(a.cor), itens };
   });
   const byId = id => PROJ.find(p => p.id === id);
+  /* agendas (quem é cada compromisso) */
+  const AGS = (Array.isArray(P.agendas) && P.agendas.length ? P.agendas : [{ id: 'eu', nome: P.nome || 'Eu', cor: '#1d6bff' }]).filter(a => /^[a-z0-9-]{1,30}$/.test(String(a.id || ''))).map(a => ({ id: a.id, nome: String(a.nome || a.id), cor: safeColor(a.cor) }));
+  const AG_GERAL = { id: '', nome: 'Geral', cor: '#64748b' };
+  const agOf = id => AGS.find(a => a.id === id) || AG_GERAL;
+  const isDia = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+  const isHora = v => /^\d{2}:\d{2}$/.test(String(v || ''));
   /* estado */
   const CFG = window.HUB_FIREBASE && window.HUB_FIREBASE.apiKey && window.HUB_FIREBASE.projectId ? window.HUB_FIREBASE : null;
-  const ST = { mode: CFG ? 'login' : 'aberto', user: null, owner: false, docs: {}, agenda: [], metas: [], pessoas: {}, filtro: 'Todos', semana: 0, route: 'inicio', arg: '', unsub: [], offline: false };
+  const ST = { mode: CFG ? 'login' : 'aberto', user: null, owner: false, docs: {}, agenda: [], eventos: [], fontes: {}, robo: null, donos: [], metas: [], pessoas: {}, filtro: 'Todos', semana: 0, route: 'inicio', arg: '', unsub: [], offline: false };
   let FB = null;
   const canEdit = () => ST.mode === 'login' && ST.owner;
+  /* compromissos: os digitados no painel + os que o robô traz das agendas conectadas */
+  function evAll() {
+    const a = ST.agenda.filter(e => isDia(e.data)).map(e => ({ id: e.id, titulo: String(e.titulo || ''), dia: e.data, ate: e.data, hora: isHora(e.hora) ? e.hora : '', quem: e.quem || '', manual: true }));
+    const b = ST.eventos.filter(e => isDia(e.dia)).map(e => ({ id: e.id, titulo: String(e.titulo || '(sem título)'), dia: e.dia, ate: isDia(e.ate) && e.ate >= e.dia ? e.ate : e.dia, hora: isHora(e.hora) ? e.hora : '', quem: e.quem || '', tipo: e.tipo || '', link: /^https:\/\/www\.airbnb\.[a-z.]+\//.test(e.link || '') ? e.link : '', fonte: e.fonte || '', manual: false }));
+    return a.concat(b).sort((x, y) => x.dia.localeCompare(y.dia) || x.hora.localeCompare(y.hora) || x.titulo.localeCompare(y.titulo));
+  }
+  const noDia = (e, k) => e.dia <= k && k <= e.ate;
+  const ddmm = v => v.slice(8, 10) + '/' + v.slice(5, 7);
+  const proximos = (n) => { const t = today(), k = e => e.dia < t ? t : e.dia; return evAll().filter(e => e.ate >= t).sort((a, b) => k(a).localeCompare(k(b)) || a.hora.localeCompare(b.hora)).slice(0, n); };
+  function quando(e) {
+    const t = today(), am = iso(new Date(Date.now() + 864e5)), dl = d => d === t ? 'Hoje' : d === am ? 'Amanhã' : ddmm(d);
+    if (e.ate !== e.dia) return e.dia < t ? 'até ' + ddmm(e.ate) : dl(e.dia) + ' → ' + ddmm(e.ate);
+    return dl(e.dia) + (e.hora ? ' ' + e.hora : '');
+  }
+  const SEMS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const longo = v => { const d = new Date(v + 'T12:00:00'); return SEMS[d.getDay()] + ', ' + ddmm(v) + '/' + v.slice(0, 4); };
+  function quandoLongo(e) {
+    if (e.ate !== e.dia) return e.tipo === 'reserva' ? 'Entrada ' + longo(e.dia) + ' · Saída ' + longo(e.ate) : longo(e.dia) + ' até ' + longo(e.ate) + (e.hora ? ' (começa às ' + e.hora + ')' : '');
+    return longo(e.dia) + (e.hora ? ' às ' + e.hora : ' · dia inteiro');
+  }
+  const agoraHa = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'agora há pouco' : m < 60 ? 'há ' + m + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : 'há ' + Math.round(m / 1440) + ' dias'; };
+  const hostDe = u => { try { return new URL(String(u || '').replace(/^webcal:/i, 'https:')).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
   const visible = () => (ST.mode === 'aberto' || ST.owner) ? PROJ : PROJ.filter(p => ST.docs[p.id]);
   const prog = p => { const d = ST.docs[p.id]; return d && typeof d.progresso === 'number' ? clamp(Math.round(d.progresso), 0, 100) : null; };
   const favKey = () => 'hub.fav.' + (ST.user ? ST.user.uid : 'local');
@@ -421,7 +466,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const r = ST.route === 'p' ? 'projetos' : ST.route;
     $('#nav').innerHTML = NAV.map(n => '<button class="nav' + (r === n[0] ? ' on' : '') + '" type="button" data-go="' + n[0] + '"' + (r === n[0] ? ' aria-current="page"' : '') + '>' + svg(n[2]) + n[1] + '</button>').join('');
     const c = $('#navCfg'); c.className = 'nav' + (r === 'configuracoes' ? ' on' : ''); c.innerHTML = svg('gear') + 'Configurações';
-    const dot = $('#bellDot'); if (dot) dot.classList.toggle('hidden', !ST.agenda.some(e => e.data === today()));
+    const dot = $('#bellDot'); if (dot) { const t = today(); dot.classList.toggle('hidden', !(ST.mode === 'login' && ST.owner && evAll().some(e => noDia(e, t)))); }
   }
   /* ---------- telas ---------- */
   const card = p => {
@@ -456,7 +501,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const ativos = vis.filter(p => (prog(p) == null ? 0 : prog(p)) < 100).length;
     const metasAnd = ST.metas.filter(m => (m.progresso || 0) < 100).length;
     const concl = vis.filter(p => prog(p) === 100).length + ST.metas.filter(m => (m.progresso || 0) >= 100).length;
-    const hoje = ST.agenda.filter(e => e.data === today()).length;
+    const t0 = today(), hoje = evAll().filter(e => noDia(e, t0)).length;
     return '<div class="kpis">' + k(' first', 'var(--blue)', 'layers', ativos, 'Projetos ativos') + k('', 'var(--green)', 'target', metasAnd, 'Metas em andamento') + k('', 'var(--cyan)', 'check', concl, 'Entregas concluídas') + k('', '#a855f7', 'calendar', hoje, 'Compromissos hoje') + '</div>';
   }
   const QUOTE = '<div class="quote"><q>“</q><p>Disciplina hoje,<br>resultados maiores amanhã.</p><i></i></div>';
@@ -466,14 +511,14 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const mon = new Date(base); mon.setDate(base.getDate() - dow + ST.semana * 7);
     const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
     const mid = days[3];
-    const tdy = today(), withEv = new Set(ST.agenda.map(e => e.data));
+    const tdy = today(), all = ST.mode === 'aberto' ? [] : evAll();
     let s = '<div class="wcard"><div class="wh">' + svg('calendar', 'wi') + '<b>Minha Agenda</b><span class="sp"></span><span class="mo">' + (ST.semana ? '<button class="ib" type="button" data-sem="-1" aria-label="Semana anterior">' + svg('left') + '</button>' : '') + MES[mid.getMonth()] + '/' + mid.getFullYear() + '<button class="ib" type="button" data-sem="1" aria-label="Próxima semana">' + svg('right') + '</button></span></div>';
-    s += '<div class="week">' + days.map((d, i) => { const k = iso(d); return '<div class="day' + (k === tdy ? ' today' : '') + (withEv.has(k) ? ' has' : '') + '"><small>' + DSEM[i] + '</small><span>' + pad(d.getDate()) + '</span></div>'; }).join('') + '</div>';
+    s += '<div class="week">' + days.map((d, i) => { const k = iso(d), cs = [...new Set(all.filter(e => noDia(e, k)).map(e => agOf(e.quem).cor))].slice(0, 3); return '<div class="day' + (k === tdy ? ' today' : '') + (cs.length ? ' has' : '') + '"><small>' + DSEM[i] + '</small><span>' + pad(d.getDate()) + '</span>' + (cs.length ? '<div class="dots">' + cs.map(c => '<i style="--c:' + c + '"></i>').join('') + '</div>' : '') + '</div>'; }).join('') + '</div>';
     if (ST.mode === 'aberto') return s + '<p class="wempty">A agenda fica guardada no banco com login. <a href="#/configuracoes" style="color:var(--blue);font-weight:600">Ligar o login</a></p></div>';
-    const up = ST.agenda.filter(e => e.data >= tdy).sort((a, b) => a.data.localeCompare(b.data) || String(a.titulo).localeCompare(String(b.titulo))).slice(0, 5);
+    const up = proximos(6);
     const add = canEdit() ? '<button class="addl" type="button" data-act="ev-novo">' + svg('plus') + 'Novo compromisso</button>' : '';
     if (!up.length) return s + '<p class="wempty">Nenhum compromisso pela frente.</p>' + add + '</div>';
-    return s + '<ul class="evs">' + up.map(e => '<li' + (canEdit() ? ' class="ed" data-ev="' + esc(e.id) + '" tabindex="0"' : '') + '><span>' + esc(e.titulo) + '</span><em>' + (e.data === tdy ? 'Hoje' : e.data.slice(8, 10) + '/' + e.data.slice(5, 7)) + '</em></li>').join('') + '</ul>' + add + '</div>';
+    return s + '<ul class="evs">' + up.map(e => { const a = agOf(e.quem); return '<li' + (canEdit() ? ' class="ed" data-ev="' + esc(e.id) + '" tabindex="0"' : '') + ' style="--c:' + a.cor + '"><span>' + esc(e.titulo) + '<small>' + esc(a.nome) + (e.tipo === 'reserva' ? ' · reserva' : '') + '</small></span><em>' + esc(quando(e)) + '</em></li>'; }).join('') + '</ul>' + add + '</div>';
   }
   function metasCard() {
     let s = '<div class="wcard"><div class="wh">' + svg('target', 'wi') + '<b>Minhas Metas</b></div>';
@@ -526,9 +571,23 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     if (!ST.owner) return s;
     const ppl = people();
     s += '<div class="cardbox"><h3>' + svg('users') + 'Pessoas e permissões</h3><p class="note" style="margin:0 0 12px">Toque nos projetos para liberar ou tirar o acesso de cada pessoa.</p>';
-    s += ppl.length ? ppl.map(pp => '<div class="pbox"><div class="person" style="border:0;padding:0">' + avatar(pp) + '<div class="pt"><b>' + esc(pp.nome || pp.email) + '</b><small>' + esc(pp.email) + '</small></div><button class="ib" type="button" data-rmp="' + esc(pp.email) + '" aria-label="Remover ' + esc(pp.nome || pp.email) + '" title="Remover pessoa">' + svg('trash') + '</button></div><div class="pchips">' + PROJ.map(p => { const on = ((ST.docs[p.id] && ST.docs[p.id].emails) || []).includes(pp.email); return '<button type="button" class="pc' + (on ? ' on' : '') + '" style="--c:' + p.cor + '" data-tog="' + esc(p.id) + '" data-email="' + esc(pp.email) + '" aria-pressed="' + on + '"><i></i>' + esc(p.titulo) + '</button>'; }).join('') + '</div></div>').join('') : '<p class="note" style="margin:0">Nenhuma pessoa ainda.</p>';
+    s += ppl.length ? ppl.map(pp => '<div class="pbox"><div class="person" style="border:0;padding:0">' + avatar(pp) + '<div class="pt"><b>' + esc(pp.nome || pp.email) + '</b><small>' + esc(pp.email) + '</small></div><button class="ib" type="button" data-rmp="' + esc(pp.email) + '" aria-label="Remover ' + esc(pp.nome || pp.email) + '" title="Remover pessoa">' + svg('trash') + '</button></div><div class="pchips">' + (() => { const dn = ST.donos.includes(pp.email); return '<button type="button" class="pc dono' + (dn ? ' on' : '') + '" style="--c:#0f172a" data-dono="' + esc(pp.email) + '" aria-pressed="' + dn + '"><i></i>Acesso total</button>' + (dn ? '<span class="note" style="margin:0;align-self:center">Vê e edita tudo no painel.</span>' : PROJ.map(p => { const on = ((ST.docs[p.id] && ST.docs[p.id].emails) || []).includes(pp.email); return '<button type="button" class="pc' + (on ? ' on' : '') + '" style="--c:' + p.cor + '" data-tog="' + esc(p.id) + '" data-email="' + esc(pp.email) + '" aria-pressed="' + on + '"><i></i>' + esc(p.titulo) + '</button>'; }).join('')); })() + '</div></div>').join('') : '<p class="note" style="margin:0">Nenhuma pessoa ainda.</p>';
     s += '<form class="addp" data-addp=""><input name="nome" placeholder="Nome (ex.: Amanda)" autocomplete="off" aria-label="Nome"><input name="email" type="email" placeholder="E-mail" autocomplete="off" inputmode="email" aria-label="E-mail"><button class="btn" type="submit">' + svg('plus') + 'Adicionar pessoa</button></form>';
-    s += '<p class="note">Depois de adicionar, marque os projetos que a pessoa pode ver e mande para ela o endereço do painel. Ela toca em <b>Criar conta</b> com esse e-mail e confirma pelo link que chega no e-mail.</p></div>';
+    s += '<p class="note">Depois de adicionar, marque os projetos que a pessoa pode ver e mande para ela o endereço do painel. Ela toca em <b>Criar conta</b> com esse e-mail e confirma pelo link que chega no e-mail.<br><b>Acesso total:</b> a pessoa vê e edita tudo, como o dono: todos os projetos, a agenda, as metas e estas configurações.</p></div>';
+    return s + fontesBox();
+  }
+  function fontesBox() {
+    const fs = Object.keys(ST.fontes).map(id => Object.assign({ id }, ST.fontes[id])).sort((a, b) => (a.criado || 0) - (b.criado || 0)), r = ST.robo;
+    let s = '<div class="cardbox" id="agendas"><h3>' + svg('calendar') + 'Agendas conectadas</h3><p class="note" style="margin:0 0 12px">Os compromissos destas agendas aparecem sozinhos na Minha Agenda, com a cor de quem é. Reservas do Airbnb entram com as datas de entrada e saída.</p>';
+    const vivo = r && r.ultima && Date.now() - r.ultima < 50 * 60000;
+    s += '<div class="robo' + (vivo ? ' ok' : '') + '">' + (r && r.ultima ? 'Robô de sincronização: última leitura ' + agoraHa(r.ultima) + '.' + (vivo ? ' Ele lê as agendas a cada 15 minutos.' : ' Parece parado: confira se ele continua instalado na conta Google.') : 'O robô de sincronização ainda não está instalado. Os links ficam guardados e entram na agenda assim que ele rodar pela primeira vez.') + '</div>';
+    s += fs.length ? fs.map(f => { const a = agOf(f.quem), st = f.erro ? '<span class="err">' + esc(f.erro) + '</span>' : f.sync ? ((f.total || 0) === 1 ? '1 compromisso' : (f.total || 0) + ' compromissos') + ' · lido ' + agoraHa(f.sync) : 'Aguardando a primeira leitura'; return '<div class="person fonte" style="--c:' + a.cor + '"><div class="av" style="background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)">' + svg(f.quem === 'beach' ? 'casa' : 'calendar') + '</div><div class="pt"><b>' + esc(f.nome || 'Agenda') + '</b><small>' + esc(a.nome) + (hostDe(f.url) ? ' · ' + esc(hostDe(f.url)) : '') + '</small><small>' + st + '</small></div><button class="ib" type="button" data-rmf="' + esc(f.id) + '" aria-label="Desconectar ' + esc(f.nome || 'agenda') + '" title="Desconectar">' + svg('trash') + '</button></div>'; }).join('') : '<p class="note" style="margin:6px 0 0">Nenhuma agenda conectada ainda.</p>';
+    s += '<form class="addp" data-addf=""><input name="nome" placeholder="Nome (ex.: Gmail do Lucas)" maxlength="60" required autocomplete="off" aria-label="Nome da agenda"><select name="quem" aria-label="De quem é a agenda">' + AGS.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nome) + '</option>').join('') + '</select><input name="url" placeholder="Link da agenda (https://… .ics)" required autocomplete="off" inputmode="url" aria-label="Link da agenda"><button class="btn" type="submit">' + svg('plus') + 'Conectar</button></form>';
+    s += '<details class="help"><summary>Onde pego o link de cada agenda?</summary><ol>' +
+      '<li><b>Gmail (Agenda do Google):</b> no computador, abra calendar.google.com, toque na engrenagem e em Configurações. Na coluna da esquerda, clique na agenda com o seu nome, desça até <b>Integrar agenda</b> e copie o <b>Endereço secreto no formato iCal</b>.</li>' +
+      '<li><b>Hotmail ou Outlook:</b> abra outlook.live.com/calendar, toque na engrenagem, entre em Calendário → <b>Calendários compartilhados</b>. Em <b>Publicar um calendário</b>, escolha o calendário e "Pode ver todos os detalhes", toque em Publicar e copie o link <b>ICS</b>.</li>' +
+      '<li><b>Airbnb:</b> no modo anfitrião, abra o calendário do anúncio, vá em <b>Disponibilidade → Conectar calendários</b> e copie o link de <b>Exportar calendário</b>.</li></ol></details>';
+    s += '<p class="note">O link funciona como uma senha de leitura da agenda: fica guardado só no banco do painel, que apenas os donos leem. Para cortar o acesso, desconecte aqui e gere um link novo na agenda de origem.</p></div>';
     return s;
   }
   const SOON = { agenda: ['calendar', 'Agenda', 'Compromissos do mês, lembretes e a semana completa. Por enquanto, use a Minha Agenda da tela inicial.'], metas: ['target', 'Metas', 'Metas com prazo, marcos e histórico. Por enquanto, use as Minhas Metas da tela inicial.'], financeiro: ['bars', 'Financeiro', 'Receitas, despesas e reservas por projeto.'], documentos: ['folder', 'Documentos', 'Arquivos e documentos organizados por projeto.'], anotacoes: ['edit', 'Anotações', 'Notas rápidas e ideias de cada projeto.'], relatorios: ['pie', 'Relatórios', 'Resumo do andamento dos projetos e das metas.'] };
@@ -568,8 +627,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     pop.style.left = Math.max(12, Math.min(window.innerWidth - pop.offsetWidth - 12, r.right - pop.offsetWidth)) + 'px';
     if (kind === 'busca') { pop.innerHTML = '<input type="search" id="q" placeholder="Buscar projeto ou app" autocomplete="off" aria-label="Buscar"><div id="qres"></div>'; searchRes(''); setTimeout(() => $('#q').focus(), 30); }
     else if (kind === 'avisos') {
-      const tdy = today(), evs = ST.agenda.filter(e => e.data >= tdy).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 6);
-      pop.innerHTML = '<h4>Próximos compromissos</h4>' + (ST.mode === 'login' && ST.owner ? (evs.length ? evs.map(e => '<div class="prow2" style="--c:var(--blue)"><div class="ii">' + svg('calendar') + '</div><div><b>' + esc(e.titulo) + '</b><small>' + (e.data === tdy ? 'Hoje' : e.data.slice(8, 10) + '/' + e.data.slice(5, 7) + '/' + e.data.slice(0, 4)) + '</small></div></div>').join('') : '<div class="none">Nada marcado por enquanto.</div>') : '<div class="none">Sem avisos.</div>');
+      const evs = proximos(8);
+      pop.innerHTML = '<h4>Próximos compromissos</h4>' + (ST.mode === 'login' && ST.owner ? (evs.length ? evs.map(e => { const a = agOf(e.quem); return '<div class="prow2" style="--c:' + a.cor + '" data-ev="' + esc(e.id) + '"><div class="ii">' + svg(e.tipo === 'reserva' ? 'casa' : 'calendar') + '</div><div><b>' + esc(e.titulo) + '</b><small>' + esc(quando(e)) + ' · ' + esc(a.nome) + '</small></div></div>'; }).join('') : '<div class="none">Nada marcado por enquanto.</div>') : '<div class="none">Sem avisos.</div>');
     } else {
       pop.innerHTML = '<h4>Todos os apps</h4>' + visible().map(p => p.itens.map(it => '<a class="prow2" style="--c:' + p.cor + '" href="' + esc(it.link) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : '') + '><div class="ii">' + svg(it.icone) + '</div><div><b>' + esc(it.titulo) + '</b><small>' + esc(p.titulo) + (it.claude ? ' · No Claude' : '') + '</small></div></a>').join('')).join('') || '<div class="none">Nenhum app liberado.</div>';
     }
@@ -601,8 +660,13 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   }
   function dlgEvento(e) {
     e = e || { titulo: '', data: today() };
-    openDlg('<h3>' + (e.id ? 'Compromisso' : 'Novo compromisso') + '</h3><form data-form="ev" data-id="' + esc(e.id || '') + '"><label for="et">O quê</label><input id="et" name="titulo" required maxlength="80" value="' + esc(e.titulo) + '" placeholder="Ex.: Reunião com o arquiteto"><label for="ed">Dia</label><input id="ed" name="data" type="date" required value="' + esc(e.data) + '">' +
+    openDlg('<h3>' + (e.id ? 'Compromisso' : 'Novo compromisso') + '</h3><form data-form="ev" data-id="' + esc(e.id || '') + '"><label for="et">O quê</label><input id="et" name="titulo" required maxlength="80" value="' + esc(e.titulo) + '" placeholder="Ex.: Reunião com o arquiteto"><label for="ed">Dia</label><input id="ed" name="data" type="date" required value="' + esc(e.data) + '"><label for="eh">Hora (opcional)</label><input id="eh" name="hora" type="time" value="' + esc(isHora(e.hora) ? e.hora : '') + '"><label for="eq">De quem</label><select id="eq" name="quem">' + [AG_GERAL].concat(AGS).map(a => '<option value="' + esc(a.id) + '"' + (a.id === (e.quem || '') ? ' selected' : '') + '>' + esc(a.nome) + '</option>').join('') + '</select>' +
       '<div class="row">' + (e.id ? '<button class="btn dan" type="button" data-x="ev-del" data-id="' + esc(e.id) + '">' + svg('trash') + 'Excluir</button><span class="sp"></span>' : '') + '<button class="btn sec" type="button" data-x="close">Cancelar</button><button class="btn" type="submit">Salvar</button></div></form>');
+  }
+  function dlgEvInfo(e) {
+    const a = agOf(e.quem), f = ST.fontes[e.fonte];
+    openDlg('<h3>' + esc(e.titulo) + '</h3><p><span class="tagq" style="--c:' + a.cor + '"><i></i>' + esc(a.nome) + (e.tipo === 'reserva' ? ' · reserva' : '') + '</span></p><p><b>Quando:</b> ' + esc(quandoLongo(e)) + '</p><p style="color:var(--muted);font-size:14.5px">Veio da agenda <b>' + esc(f && f.nome ? f.nome : 'conectada') + '</b>. Para mudar ou apagar, altere ' + (e.tipo === 'reserva' ? 'no Airbnb' : 'na agenda de origem') + ': o painel atualiza sozinho em até 15 minutos.</p>' +
+      '<div class="row">' + (e.link ? '<a class="btn sec" href="' + esc(e.link) + '" target="_blank" rel="noopener">Abrir no Airbnb</a>' : '') + '<button class="btn" type="button" data-x="close">Fechar</button></div>');
   }
   function dlgConfirm(title, text, act, data) {
     openDlg('<h3>' + esc(title) + '</h3><p>' + esc(text) + '</p><div class="row"><button class="btn sec" type="button" data-x="close">Cancelar</button><button class="btn dan" type="button" data-x="' + act + '" data-id="' + esc(data) + '">Remover</button></div>');
@@ -628,7 +692,30 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     toast(projId ? (nome || email) + ' agora vê ' + (byId(projId) ? byId(projId).titulo : 'o projeto') + '.' : (nome || email) + ' adicionado. Marque os projetos que pode ver.');
     return true;
   }
+  async function setDono(email, on) {
+    const set = new Set(ST.donos); if (on) set.add(email); else set.delete(email);
+    const donos = [...set].sort(), nome = (ST.pessoas[email] && ST.pessoas[email].nome) || email;
+    try { await FB.db.collection('hub').doc('acesso').set({ donos, atualizado: Date.now() }, { merge: true }); ST.donos = donos; render(); toast(on ? nome + ' agora vê e edita tudo no painel.' : nome + ' voltou a ver só os projetos marcados.'); }
+    catch (e) { toast(e && e.code === 'permission-denied' ? (ST.acessoOk ? 'Só o dono principal do painel pode mudar o acesso total.' : 'O acesso total ainda não foi ligado no banco do painel. Peça ao Claude para atualizar as regras do Firebase.') : 'Não consegui salvar agora. Confira a internet e tente de novo.'); }
+  }
+  async function addFonte(f) {
+    const nome = f.nome.value.trim().slice(0, 60), quem = AGS.some(a => a.id === f.quem.value) ? f.quem.value : '', url = f.url.value.trim().replace(/^webcal:\/\//i, 'https://');
+    if (!nome) { toast('Dê um nome para a agenda.'); return false; }
+    if (!/^https:\/\/[^\s"<>]+$/i.test(url) || url.length > 2000) { toast('Cole o link completo da agenda, começando com https:// ou webcal://'); return false; }
+    if (Object.values(ST.fontes).some(x => x.url === url)) { toast('Essa agenda já está conectada.'); return false; }
+    try { await col('fontes').add({ nome, quem, url, ativo: true, criado: Date.now() }); } catch (e) { failMsg(e); return false; }
+    toast('Agenda conectada. Os compromissos aparecem na próxima leitura do robô (até 15 minutos).');
+    return true;
+  }
+  async function removeFonte(id) {
+    try {
+      await col('fontes').doc(id).delete();
+      await Promise.all(ST.eventos.filter(e => e.fonte === id).map(e => col('eventos').doc(e.id).delete()));
+      toast('Agenda desconectada. Os compromissos dela saíram da Minha Agenda.');
+    } catch (e) { failMsg(e); }
+  }
   async function removePerson(email) {
+    if (ST.donos.includes(email)) await setDono(email, false);
     try {
       for (const id in ST.docs) if ((ST.docs[id].emails || []).includes(email)) await setAccess(id, email, false);
       delete ST.pessoas[email];
@@ -641,11 +728,15 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const un = ref.onSnapshot(s => { ST.offline = s.metadata && s.metadata.fromCache && !navigator.onLine; fn(s); render(); }, err => { console.error(err); if (err && err.code === 'permission-denied') toast('Sem permissão para ler parte do painel.'); });
     ST.unsub.push(un);
   }
+  function listenDoc(ref, fn, quiet) {
+    const un = ref.onSnapshot(d => { fn(d); render(); }, err => { if (!quiet) console.error(err); });
+    ST.unsub.push(un);
+  }
   function stopListen() { ST.unsub.forEach(u => { try { u(); } catch (_) { } }); ST.unsub = []; }
   const docsMap = s => { const m = {}; s.forEach(d => { m[d.id] = d.data(); }); return m; };
   const docsList = s => { const a = []; s.forEach(d => a.push(Object.assign({ id: d.id }, d.data()))); return a; };
   async function enter(u) {
-    ST.user = u; ST.docs = {}; ST.agenda = []; ST.metas = []; ST.pessoas = {};
+    ST.user = u; ST.docs = {}; ST.agenda = []; ST.eventos = []; ST.fontes = {}; ST.robo = null; ST.donos = []; ST.metas = []; ST.pessoas = {};
     if (!/^#\/p\//.test(location.hash || '')) history.replaceState(null, '', location.pathname + location.search);
     gate('carregando');
     let owner = false;
@@ -656,9 +747,15 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     ST.owner = owner;
     stopListen();
     if (owner) {
-      hubDoc().set({ dono: u.email, acesso: Date.now() }, { merge: true }).catch(() => { });
+      hubDoc().set({ ultimoAcesso: Date.now() }, { merge: true }).catch(() => { });
       listen(col('projetos'), s => { ST.docs = docsMap(s); });
       listen(col('agenda'), s => { ST.agenda = docsList(s).filter(e => /^\d{4}-\d{2}-\d{2}$/.test(String(e.data || ''))); });
+      listen(col('eventos'), s => { ST.eventos = docsList(s); });
+      listen(col('fontes'), s => { ST.fontes = docsMap(s); });
+      listenDoc(col('sistema').doc('robo'), d => { ST.robo = d.exists ? d.data() : null; }, true);
+      ST.acessoOk = false;
+      const ua = FB.db.collection('hub').doc('acesso').onSnapshot(d => { ST.acessoOk = true; const v = d.exists ? d.data() : null; ST.donos = v && Array.isArray(v.donos) ? v.donos : []; render(); }, () => { ST.acessoOk = false; });
+      ST.unsub.push(ua);
       listen(col('metas'), s => { ST.metas = docsList(s); });
       listen(col('pessoas'), s => { ST.pessoas = docsMap(s); });
     } else {
@@ -735,7 +832,9 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const op = t.closest('[data-open]'); if (op) { location.hash = '#/p/' + encodeURIComponent(op.dataset.open); return; }
     const fl = t.closest('[data-filtro]'); if (fl) { ST.filtro = fl.dataset.filtro; render(); return; }
     const sm = t.closest('[data-sem]'); if (sm) { ST.semana += +sm.dataset.sem; render(); return; }
-    const ev = t.closest('[data-ev]'); if (ev && canEdit()) { const x = ST.agenda.find(a => a.id === ev.dataset.ev); if (x) dlgEvento(x); return; }
+    const ev = t.closest('[data-ev]'); if (ev && canEdit()) { closePop(); const x = evAll().find(a => a.id === ev.dataset.ev); if (x && x.manual) { const m = ST.agenda.find(a => a.id === x.id); if (m) dlgEvento(m); } else if (x) dlgEvInfo(x); return; }
+    const dn = t.closest('[data-dono]'); if (dn && canEdit()) { const em = dn.dataset.dono; setDono(em, !ST.donos.includes(em)); return; }
+    const rf = t.closest('[data-rmf]'); if (rf && canEdit()) { const f = ST.fontes[rf.dataset.rmf] || {}; dlgConfirm('Desconectar agenda', 'Os compromissos de ' + (f.nome || 'esta agenda') + ' saem da Minha Agenda. Você pode conectar de novo quando quiser.', 'rmf', rf.dataset.rmf); return; }
     const mt = t.closest('[data-meta]'); if (mt && canEdit()) { const x = ST.metas.find(a => a.id === mt.dataset.meta); if (x) dlgMeta(x); return; }
     const tg = t.closest('[data-tog]'); if (tg && canEdit()) { const on = !tg.classList.contains('on'); setAccess(tg.dataset.tog, tg.dataset.email, on); render(); return; }
     const rp = t.closest('[data-rmp]'); if (rp && canEdit()) { const em = rp.dataset.rmp; dlgConfirm('Remover pessoa', (ST.pessoas[em] && ST.pessoas[em].nome || em) + ' deixa de ver todos os projetos do painel.', 'rmp', em); return; }
@@ -759,6 +858,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       if (k === 'meta-del') { col('metas').doc(x.dataset.id).delete().catch(failMsg); closeDlg(); toast('Meta excluída.'); }
       if (k === 'ev-del') { col('agenda').doc(x.dataset.id).delete().catch(failMsg); closeDlg(); toast('Compromisso excluído.'); }
       if (k === 'rmp') { closeDlg(); removePerson(x.dataset.id); }
+      if (k === 'rmf') { closeDlg(); removeFonte(x.dataset.id); }
     }
   });
   document.addEventListener('keydown', e => {
@@ -783,6 +883,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   });
   document.addEventListener('submit', async e => {
     const f = e.target;
+    if (f.dataset.addf != null) { e.preventDefault(); if (!canEdit()) return; const ok = await addFonte(f); if (ok) f.reset(); return; }
     if (f.dataset.addp != null && f.classList.contains('addp')) { e.preventDefault(); if (!canEdit()) return; const ok = await addPerson(f.nome.value, f.email.value, f.dataset.addp); if (ok) f.reset(); return; }
     if (f.dataset.form === 'meta') {
       e.preventDefault(); if (!canEdit()) return;
@@ -794,7 +895,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     }
     if (f.dataset.form === 'ev') {
       e.preventDefault(); if (!canEdit()) return;
-      const d = { titulo: f.titulo.value.trim().slice(0, 80), data: f.data.value, atualizado: Date.now() };
+      const d = { titulo: f.titulo.value.trim().slice(0, 80), data: f.data.value, hora: isHora(f.hora.value) ? f.hora.value : '', quem: AGS.some(a => a.id === f.quem.value) ? f.quem.value : '', atualizado: Date.now() };
       if (!d.titulo || !/^\d{4}-\d{2}-\d{2}$/.test(d.data)) return;
       if (f.dataset.id) col('agenda').doc(f.dataset.id).set(d, { merge: true }).catch(failMsg);
       else col('agenda').add(d).catch(failMsg);
@@ -804,7 +905,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   addEventListener('hashchange', route);
   addEventListener('online', () => { ST.offline = false; render(); });
   addEventListener('resize', () => { if (!$('#pop').classList.contains('hidden')) closePop(); });
-  window.__hub = { ST, PROJ, render, route };
+  window.__hub = { ST, PROJ, render, route, evAll };
   /* ---------- início ---------- */
   if (CFG) startFirebase();
   else showApp();

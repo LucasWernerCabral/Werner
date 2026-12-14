@@ -1,17 +1,20 @@
 rules_version = '2';
-// Regras do banco do painel. Troque SEU-EMAIL@gmail.com pelo seu e-mail (tudo minúsculo) antes de publicar.
 service cloud.firestore {
   match /databases/{database}/documents {
     function logado() { return request.auth != null && request.auth.token.email_verified == true; }
-    function dono() { return logado() && request.auth.token.email == 'SEU-EMAIL@gmail.com'; }
-    // configuração geral: só o dono
+    // Dono principal: troque pelo seu e-mail, em minúsculas, só no Firebase (não neste arquivo público).
+    function principal() { return logado() && request.auth.token.email == 'SEU-EMAIL@gmail.com'; }
+    // Donos: o principal e quem recebeu "Acesso total" no painel (lista em hub/acesso).
+    function dono() {
+      return principal() || (logado() && exists(/databases/$(database)/documents/hub/acesso)
+        && request.auth.token.email in get(/databases/$(database)/documents/hub/acesso).data.donos);
+    }
+    match /hub/acesso { allow read: if dono(); allow write: if principal(); }
     match /hub/config { allow read, write: if dono(); }
-    // cada projeto: o dono vê e altera; quem estiver na lista "emails" só vê
     match /hub/config/projetos/{id} {
       allow read: if dono() || (logado() && request.auth.token.email in resource.data.emails);
       allow write: if dono();
     }
-    // agenda, metas e pessoas: só o dono
     match /hub/config/{colecao}/{id} { allow read, write: if dono(); }
   }
 }

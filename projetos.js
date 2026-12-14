@@ -28,6 +28,12 @@ window.PAINEL = {
   subtitulo: 'Hub Pessoal',
   repositorio: 'LucasWernerCabral/Werner',
   ramo: 'gh-pages',
+  /* Agendas da Minha Agenda: cada compromisso aparece com a cor de quem é (os links das agendas ficam no banco, em Configurações). */
+  agendas: [
+    { id: 'lucas', nome: 'Lucas', cor: '#1d6bff' },
+    { id: 'amanda', nome: 'Amanda', cor: '#ec4899' },
+    { id: 'beach', nome: 'Beach House', cor: '#0ea5e9' }
+  ],
   assuntos: [
     {
       id: 'construcoes',
