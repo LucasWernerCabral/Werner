@@ -37,6 +37,7 @@ const ICONES: Record<string, ReactNode> = {
   pausa: <><path d="M8 5v14M16 5v14" /></>,
   duplicar: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
   externo: <><path d="M14 4h6v6M20 4 10 14" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
+  carta: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></>,
   casa: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h5v-6h4v6h5V10" /></>,
   voltar: <><path d="M19 12H5" /><path d="m11 18-6-6 6-6" /></>,
   menos: <path d="M5 12h14" />,

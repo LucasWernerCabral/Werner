@@ -57,20 +57,24 @@ export function estadoInicial(agora = new Date()): EstadoDemo {
   const t = agora.toISOString();
   const privados = contatosIniciaisDoAmbiente();
   const base = privados
-    ? privados.map((c) => ({ nome: c.nome, telefone: c.telefone, oculto: undefined as string | undefined }))
-    : CONTATOS_PUBLICOS.map((c) => ({ nome: c.nome, telefone: '', oculto: `+55 (82) 9••••-${c.final}` }));
+    ? privados.map((c) => ({ nome: c.nome, telefone: c.telefone, email: c.email ?? '', oculto: undefined as string | undefined, emailOculto: undefined as string | undefined }))
+    : CONTATOS_PUBLICOS.map((c) => ({ nome: c.nome, telefone: '', email: '', oculto: `+55 (82) 9••••-${c.final}`, emailOculto: c.email }));
   return {
     versao: 2, logado: false, semeado: false,
     perfil: { id: 'demo', nome: 'Lucas e Amanda', email: 'demonstracao@passagens.local' },
     contatos: base.map((c, i) => ({
-      id: `demo-contato-${i + 1}`, nome: c.nome, telefone: c.telefone, ...(c.oculto ? { telefone_oculto: c.oculto } : {}),
+      id: `demo-contato-${i + 1}`, nome: c.nome, telefone: c.telefone, email: c.email, ...(c.oculto ? { telefone_oculto: c.oculto } : {}), ...(c.emailOculto ? { email_oculto: c.emailOculto } : {}),
       ativo: true, envio_inicio: '08:00', envio_fim: '22:00', consentimento_em: t, consentimento_obs: 'Demonstração', criado_em: t, atualizado_em: t,
     })),
     fontes: fontesIniciais(t),
     prefs: { moeda: 'BRL', origem_padrao: 'MCZ', aeroportos_proximos: ['REC', 'AJU'], adultos_padrao: 2 },
-    config: { limite_tempo_real_mes: 250, limite_mensagens_mes: 300, horario_relatorio: '08:00' },
+    config: { limite_tempo_real_mes: 250, limite_mensagens_mes: 300, horario_relatorio: '08:00', canal_whatsapp: false, canal_email: true },
     atividades: [], proxId: 1, pesquisas: [], tarefas: [], execucoes: [], alertas: [], mensagens: [], historico: [], uso: [], favoritos: [],
   };
+}
+
+export function emailValido(s: string): boolean {
+  return s.length <= 200 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s);
 }
 
 function valido(x: unknown): x is EstadoDemo {
@@ -101,6 +105,11 @@ export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = (
   const salvar = () => arm.gravar(JSON.stringify(e));
   const avisar = () => ouvintes.forEach((cb) => cb());
   const exigir = () => { if (!e.logado) throw new ErroApp('Entre para continuar.'); };
+  /** Canais em que o contato recebe, conforme Configurações (na demonstração: só e-mail, como no app). */
+  const canaisDoContato = (c: Contato): Array<'whatsapp' | 'email'> => {
+    const zap = e.config.canal_whatsapp ?? false, mail = e.config.canal_email ?? true;
+    return [...(zap && (c.telefone || c.telefone_oculto) ? ['whatsapp' as const] : []), ...(mail && (c.email || c.email_oculto) ? ['email' as const] : [])];
+  };
   const registrar = (acao: string, detalhe: string) => {
     e.atividades.push({ id: e.proxId++, usuario_id: 'demo', acao, detalhe, criado_em: relogio().toISOString() });
     if (e.atividades.length > 300) e.atividades = e.atividades.slice(-300);
@@ -132,11 +141,14 @@ export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = (
       e.alertas.push(alerta);
       if (t.modoEnvio !== 'relatorio_diario') {
         for (const c of e.contatos.filter((x) => t.destinatarios.includes(x.id) && x.ativo && x.consentimento_em)) {
-          e.mensagens.push({
-            id: novoId(), alertaId: alerta.id, tarefaId: t.id, contatoId: c.id, contatoNome: c.nome, telefone: c.telefone || c.telefone_oculto || '',
-            conteudo: textoDoAlerta(alerta, agora), status: 'simulada', erro: 'Demonstração: nada é enviado de verdade', tentativas: 0, custoEstimado: 0, criadoEm: agora.toISOString(),
-          });
-          alerta.enviado = true;
+          for (const canal of canaisDoContato(c)) {
+            e.mensagens.push({
+              id: novoId(), alertaId: alerta.id, tarefaId: t.id, contatoId: c.id, contatoNome: c.nome, canal,
+              telefone: canal === 'whatsapp' ? c.telefone || c.telefone_oculto || '' : '', email: canal === 'email' ? c.email || c.email_oculto || '' : '',
+              conteudo: textoDoAlerta(alerta, agora), status: 'simulada', erro: 'Demonstração: nada é enviado de verdade', tentativas: 0, custoEstimado: 0, criadoEm: agora.toISOString(),
+            });
+            alerta.enviado = true;
+          }
         }
       }
     }
@@ -189,23 +201,27 @@ export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = (
     reiniciar() { e = estadoInicial(relogio()); arm.apagar(); salvar(); avisar(); },
 
     async contatos() { exigir(); return e.contatos.map((c) => ({ ...c })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); },
-    async salvarContato(c) {
+    async salvarContato(entrada) {
+      let c = entrada;
       exigir();
       const nome = c.nome.trim();
       if (!nome || nome.length > 80) throw new ErroApp('O nome precisa ter de 1 a 80 letras.');
       if (!validarE164(c.telefone).ok) throw new ErroApp('Informe o número no formato internacional, ex.: +55 82 99999-0000.');
       if (e.contatos.some((x) => x.telefone === c.telefone && x.id !== c.id)) throw new ErroApp('Já existe um contato com esse número.');
+      c = { ...c, email: (c.email ?? '').trim().toLowerCase() };
+      if (c.email && !emailValido(c.email)) throw new ErroApp('Confira o e-mail: ele precisa ter o formato nome@provedor.com.');
       const t = relogio().toISOString();
       if (c.id) {
         const a = e.contatos.find((x) => x.id === c.id);
         if (!a) throw new ErroApp('Contato não encontrado.');
         const det = a.ativo && !c.ativo ? 'desativado' : !a.ativo && c.ativo ? 'reativado' : !a.consentimento_em && c.consentimento_em ? 'consentimento registrado' : 'alterado';
         Object.assign(a, { ...c, nome, atualizado_em: t });
-        delete a.telefone_oculto;
-        registrar('contato', `Contato do WhatsApp ${det}: ${nome}`);
+        if (c.telefone) delete a.telefone_oculto;
+        if (c.email) delete a.email_oculto;
+        registrar('contato', `Contato ${det}: ${nome}`);
       } else {
-        e.contatos.push({ ...c, id: novoId(), nome, criado_em: t, atualizado_em: t });
-        registrar('contato', 'Contato do WhatsApp incluído: ' + nome);
+        e.contatos.push({ ...c, email: c.email ?? '', id: novoId(), nome, criado_em: t, atualizado_em: t });
+        registrar('contato', 'Contato incluído: ' + nome);
       }
       salvar();
     },
@@ -222,7 +238,9 @@ export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = (
       exigir();
       const c = e.contatos.find((x) => x.id === id);
       if (!c) throw new ErroApp('Contato não encontrado.');
-      e.mensagens.push({ id: novoId(), alertaId: null, tarefaId: null, contatoId: c.id, contatoNome: c.nome, telefone: c.telefone || c.telefone_oculto || '', conteudo: 'Mensagem de teste', status: 'simulada', erro: 'Demonstração: nada é enviado de verdade', tentativas: 0, custoEstimado: 0, criadoEm: relogio().toISOString() });
+      const canais = canaisDoContato(c);
+      if (!canais.length) throw new ErroApp('Nenhum canal ligado para este contato. Confira o e-mail do contato e os canais em Configurações.');
+      for (const canal of canais) e.mensagens.push({ id: novoId(), alertaId: null, tarefaId: null, contatoId: c.id, contatoNome: c.nome, canal, telefone: canal === 'whatsapp' ? c.telefone || c.telefone_oculto || '' : '', email: canal === 'email' ? c.email || c.email_oculto || '' : '', conteudo: 'Mensagem de teste', status: 'simulada', erro: 'Demonstração: nada é enviado de verdade', tentativas: 0, custoEstimado: 0, criadoEm: relogio().toISOString() });
       salvar();
       return 'Na demonstração nada é enviado: a mensagem aparece só na Central de alertas.';
     },
@@ -256,7 +274,7 @@ export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = (
     async statusServidor() {
       const mes = hojeMaceio(relogio()).slice(0, 7);
       const usados = e.uso.filter((u) => u.mes === mes).reduce((s, u) => s + u.consultas, 0);
-      return { travelpayouts: false, googleFlights: false, whatsapp: false, modelo: null, saldoTempoReal: Math.max(0, e.config.limite_tempo_real_mes - usados) };
+      return { travelpayouts: false, googleFlights: false, whatsapp: false, email: false, modelo: null, saldoTempoReal: Math.max(0, e.config.limite_tempo_real_mes - usados) };
     },
 
     async preferencias() { exigir(); return { ...e.prefs }; },
@@ -266,7 +284,7 @@ export function criarRepositorioDemo(arm: Armazenamento, relogio: () => Date = (
       e.prefs = { ...p, aeroportos_proximos: [...new Set(p.aeroportos_proximos)] };
       salvar();
     },
-    async configuracoes() { exigir(); return { ...e.config }; },
+    async configuracoes() { exigir(); return { ...e.config, canal_whatsapp: e.config.canal_whatsapp ?? false, canal_email: e.config.canal_email ?? true }; },
     async salvarConfiguracoes(c) { exigir(); e.config = { ...c }; registrar('configuracao', 'Limites e horários alterados'); salvar(); },
     async atividades(limite) { exigir(); return e.atividades.slice(-limite).reverse().map((a) => ({ ...a })); },
 

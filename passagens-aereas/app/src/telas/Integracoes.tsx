@@ -106,12 +106,14 @@ export function Integracoes() {
   );
 }
 
-const SERVICOS: { uso: string; fonte: string; nome: string; chave: 'travelpayouts' | 'googleFlights' | 'whatsapp'; para: string; passos: string[] }[] = [
+const SERVICOS: { uso: string; fonte: string; nome: string; chave: 'travelpayouts' | 'googleFlights' | 'whatsapp' | 'email'; para: string; passos: string[] }[] = [
   { uso: 'travelpayouts', fonte: 'travelpayouts', nome: 'Aviasales (Travelpayouts)', chave: 'travelpayouts', para: 'Explorador, calendário e datas flexíveis',
     passos: ['Crie a conta grátis em travelpayouts.com e entre no programa Aviasales.', 'Em Ferramentas › API, copie o token.', 'No Supabase do projeto, em Edge Functions › Secrets, crie TRAVELPAYOUTS_TOKEN com esse valor (e TRAVELPAYOUTS_MARKER, se quiser o código de parceiro nos links).'] },
   { uso: 'google_flights', fonte: 'google-flights', nome: 'Google Flights (SerpApi)', chave: 'googleFlights', para: 'Preço de agora para datas exatas',
     passos: ['Crie a conta grátis em serpapi.com (250 consultas por mês).', 'Copie a “API key” do painel.', 'No Supabase, em Edge Functions › Secrets, crie SERPAPI_KEY com esse valor.'] },
-  { uso: 'whatsapp', fonte: 'whatsapp-cloud', nome: 'WhatsApp (API oficial da Meta)', chave: 'whatsapp', para: 'Alertas e resumos',
+  { uso: 'email', fonte: 'email-gmail', nome: 'E-mail (Gmail do Lucas)', chave: 'email', para: 'Alertas e resumos, sem custo (até 100 e-mails por dia)',
+    passos: ['Em script.google.com, crie um projeto com o código do README (seção “Alertas por e-mail”), com os e-mails que podem receber.', 'Implante como “App da Web”, executando como você e com acesso “Qualquer pessoa”, e autorize o envio pelo Gmail.', 'Guarde o endereço da implantação no Supabase: secret EMAIL_URL, ou na tabela segredos com a chave email_url.', 'Cadastre o e-mail de cada pessoa em Contatos e deixe “Por e-mail” ligado em Configurações.'] },
+  { uso: 'whatsapp', fonte: 'whatsapp-cloud', nome: 'WhatsApp (API oficial da Meta)', chave: 'whatsapp', para: 'Alertas e resumos (precisa de forma de pagamento na Meta)',
     passos: ['Em developers.facebook.com, crie um app do tipo Empresa e adicione o produto WhatsApp.', 'Em WhatsApp › Configuração da API, inclua os números de Lucas e Amanda como destinatários do número de teste (cada um confirma por código).', 'Crie um usuário do sistema no Gerenciador de Negócios e gere um token permanente com a permissão whatsapp_business_messaging.', 'No Supabase, em Edge Functions › Secrets, crie WHATSAPP_TOKEN e WHATSAPP_PHONE_NUMBER_ID (o “ID do número de telefone”).', 'Opcional: aprove o modelo alerta_passagem (o texto está no guia) e crie WHATSAPP_MODELO=alerta_passagem para receber alertas mesmo sem conversa aberta nas últimas 24 h.'] },
 ];
 
@@ -135,6 +137,7 @@ function Servidor() {
         {SERVICOS.map((sv) => {
           const u = doMes.find((x) => x.fonte === sv.uso);
           const ligado = !!st.dados?.[sv.chave];
+          const canalDesligado = (sv.chave === 'whatsapp' && conf.dados?.canal_whatsapp === false) || (sv.chave === 'email' && conf.dados?.canal_email === false);
           const limite = sv.chave === 'googleFlights' ? conf.dados?.limite_tempo_real_mes : sv.chave === 'whatsapp' ? conf.dados?.limite_mensagens_mes : fontes.dados?.find((f) => f.id === sv.fonte)?.limite_mensal;
           return (
             <div className="item" key={sv.uso} style={{ flexWrap: 'wrap' }}>
@@ -142,8 +145,8 @@ function Servidor() {
                 <b>{sv.nome}</b>
                 <small>{sv.para}</small>
                 <div className="chips">
-                  <span className={'chip ' + (demo ? 'destaque' : ligado ? 'ok' : 'atencao')}>{demo ? 'Simulada' : ligado ? 'Ligada' : 'Falta a chave'}</span>
-                  <span className="chip">{u?.consultas ?? 0}{limite ? ` de ${limite}` : ''} {sv.chave === 'whatsapp' ? 'envios' : 'consultas'} no mês</span>
+                  <span className={'chip ' + (demo ? 'destaque' : canalDesligado ? '' : ligado ? 'ok' : 'atencao')}>{demo ? 'Simulada' : canalDesligado ? 'Desligada em Configurações' : ligado ? 'Ligada' : sv.chave === 'email' ? 'Falta o programa do Google' : 'Falta a chave'}</span>
+                  <span className="chip">{u?.consultas ?? 0}{limite ? ` de ${limite}` : ''} {sv.chave === 'whatsapp' || sv.chave === 'email' ? 'envios' : 'consultas'} no mês</span>
                   {u?.erros ? <span className="chip erro">{u.erros} com erro</span> : null}
                   {u?.tempoMedioMs ? <span className="chip">{u.tempoMedioMs} ms em média</span> : null}
                   {u?.ultimaConsulta && <span className="chip">última {haQuanto(u.ultimaConsulta)}</span>}
@@ -157,7 +160,7 @@ function Servidor() {
           );
         })}
       </div>
-      <p style={{ fontSize: 14, marginBottom: 0 }}>Custo estimado no mês: <b>{reais(total, true)}</b>. Os três serviços estão em planos gratuitos; o Supabase também (projetos gratuitos podem ser pausados depois de uma semana sem uso; se acontecer, basta reativar no painel). Os limites do mês ficam em Configurações.</p>
+      <p style={{ fontSize: 14, marginBottom: 0 }}>Custo estimado no mês: <b>{reais(total, true)}</b>. O WhatsApp só entrega com forma de pagamento na Meta; os outros serviços estão em planos gratuitos; o Supabase também (projetos gratuitos podem ser pausados depois de uma semana sem uso; se acontecer, basta reativar no painel). Os limites do mês ficam em Configurações.</p>
       <p className="muted" style={{ fontSize: 13, marginBottom: 0 }}>As chaves ficam guardadas só no servidor (Supabase), nunca no app nem no GitHub.</p>
     </section>
   );

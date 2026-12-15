@@ -38,7 +38,7 @@ export function alertaDaLinha(r: Linha): Alerta {
 
 export function mensagemDaLinha(r: Linha): Mensagem {
   return {
-    id: r.id, alertaId: r.alerta_id, tarefaId: r.tarefa_id, contatoId: r.contato_id, contatoNome: r.contato_nome, telefone: r.telefone,
+    id: r.id, alertaId: r.alerta_id, tarefaId: r.tarefa_id, contatoId: r.contato_id, contatoNome: r.contato_nome, telefone: r.telefone ?? '', canal: r.canal ?? 'whatsapp', email: r.email ?? '',
     conteudo: r.conteudo, status: r.status, erro: r.erro ?? '', tentativas: r.tentativas, custoEstimado: Number(r.custo_estimado ?? 0), criadoEm: r.criado_em,
   };
 }

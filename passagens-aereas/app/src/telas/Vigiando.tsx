@@ -55,7 +55,7 @@ export function Vigiando() {
     <>
       <style>{CSS_VIGIANDO}</style>
       <div className="cab">
-        <div><h1>Vigiando</h1><p>Eu confiro esses preços todo dia e aviso vocês no WhatsApp quando baixarem.</p></div>
+        <div><h1>Vigiando</h1><p>Eu confiro esses preços todo dia e aviso vocês por e-mail quando baixarem.</p></div>
         <div className="acoes"><button className="btn pri" type="button" onClick={() => ir('buscar')}><Icone nome="mais" />Vigiar outra viagem</button></div>
       </div>
 

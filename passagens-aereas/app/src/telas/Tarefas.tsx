@@ -243,7 +243,7 @@ function FormTarefa({ inicial, contatos, aoFechar }: { inicial: Partial<Tarefa>;
         <label className="campo"><span>Companhias preferidas (opcional, separadas por vírgula)</span><input value={t.companhiasPreferidas.join(', ')} onChange={(e) => setT({ ...t, companhiasPreferidas: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} placeholder="LATAM, GOL, Azul" /></label>
 
         <h3 style={{ margin: '6px 0 10px', fontSize: 16 }}>Para quem enviar</h3>
-        {!contatos.length ? <p className="muted" style={{ fontSize: 14 }}>Cadastre os contatos em “Contatos do WhatsApp”.</p> : (
+        {!contatos.length ? <p className="muted" style={{ fontSize: 14 }}>Cadastre os contatos em “Contatos”.</p> : (
           <div style={{ display: 'grid', gap: 8, marginBottom: 14 }}>
             {contatos.map((c) => (
               <label key={c.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

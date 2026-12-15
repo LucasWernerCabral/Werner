@@ -62,10 +62,11 @@ export function enviarMensagem(cfg: ConfigWhatsApp, telefone: string, texto: str
   return cfg.modelo && campos.length === 4 ? enviarModelo(cfg, telefone, campos) : enviarTexto(cfg, telefone, texto);
 }
 
+/** Modelo aprovado pela Meta em 15/12/2026 (enviado como Utilidade; a Meta o classificou como Marketing). */
 export const MODELO_SUGERIDO = {
   nome: 'alerta_passagem',
-  categoria: 'UTILITY',
+  categoria: 'MARKETING',
   idioma: 'pt_BR',
-  corpo: '✈️ OPORTUNIDADE DE PASSAGEM AÉREA\nPesquisa: {{1}}\n{{2}}\n{{3}}\nCompra: {{4}}\nPreço e disponibilidade podem mudar até a conclusão da compra.',
-  exemplo: ['Férias de janeiro', 'Maceió → Buenos Aires · ida 12/01/2027, volta 19/01/2027 · 2 adultos · Aerolíneas Argentinas', 'R$ 1.450,00 por pessoa (total R$ 2.900,00) · antes R$ 2.150,00, economia de 32,56%', 'https://www.google.com/travel/flights'],
+  corpo: 'Se liga, achei essas passagens aqui... ✈️\n\nPesquisa: {{1}}\n{{2}}\n{{3}}\nPara comprar: {{4}}\n\nO preço e a disponibilidade podem mudar até a compra.',
+  exemplo: ['Férias de janeiro', 'Maceió → Buenos Aires · ida 12/01/2027, volta 19/01/2027 · 2 adultos · Aerolíneas Argentinas', 'R$ 1.450 por pessoa (total R$ 2.900) · antes R$ 2.150, economia de 32,56%', 'https://www.google.com/travel/flights'],
 };

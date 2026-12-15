@@ -72,9 +72,9 @@ export function Alertas() {
                 const [n, c] = STATUS_MSG[m.status];
                 return (
                   <button key={m.id} type="button" className="item" style={{ width: '100%', background: 'none', border: 0, borderTop: '1px solid var(--line)', textAlign: 'left', cursor: 'pointer' }} onClick={() => setAbrir(m)}>
-                    <div className="av"><Icone nome="whatsapp" /></div>
+                    <div className="av"><Icone nome={m.canal === 'email' ? 'carta' : 'whatsapp'} /></div>
                     <span className="txt">
-                      <b>{m.contatoNome || 'Contato'}</b>
+                      <b>{m.contatoNome || 'Contato'} <span className="muted" style={{ fontWeight: 400 }}>· {m.canal === 'email' ? 'e-mail' : 'WhatsApp'}</span></b>
                       <small>{dataHora(m.criadoEm)} · {m.conteudo.split('\n').slice(0, 3).join(' · ').slice(0, 120)}</small>
                       <span className="chips"><span className={'chip ' + c}>{n}</span>{m.tentativas > 1 && <span className="chip">{m.tentativas} tentativas</span>}{m.erro && <span className="chip erro">{m.erro.slice(0, 60)}</span>}</span>
                     </span>

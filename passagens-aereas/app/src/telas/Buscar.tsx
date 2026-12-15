@@ -97,7 +97,7 @@ export function Buscar() {
     if (!r) return;
     try {
       const t = await vigiarBusca(repo, r.parametros);
-      avisar(`Pronto! Vou vigiar "${t.nome}" todo dia e aviso no WhatsApp quando o preço baixar.`);
+      avisar(`Pronto! Vou vigiar "${t.nome}" todo dia e aviso por e-mail quando o preço baixar.`);
     } catch (e) { avisar(mensagem(e)); }
   }
 

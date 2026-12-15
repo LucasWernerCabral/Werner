@@ -87,17 +87,19 @@ export function criarRepositorioSupabase(url: string, chave: string): Repositori
     async atualizarNome(nome) { const id = await meuId(); ok(await sb.from('perfis').update({ nome: nome.trim() }).eq('id', id)); },
 
     async contatos() {
-      return (ok(await sb.from('contatos_whatsapp').select('*').order('nome')) as Contato[]).map((c) => ({ ...c, envio_inicio: String(c.envio_inicio).slice(0, 5), envio_fim: String(c.envio_fim).slice(0, 5) }));
+      return (ok(await sb.from('contatos_whatsapp').select('*').order('nome')) as Contato[]).map((c) => ({ ...c, email: c.email ?? '', envio_inicio: String(c.envio_inicio).slice(0, 5), envio_fim: String(c.envio_fim).slice(0, 5) }));
     },
     async salvarContato(c) {
-      const { id, ...dados } = c;
+      const { id, ...resto } = c;
+      const dados = { ...resto, email: (resto.email ?? '').trim().toLowerCase() };
       if (id) { const r = await sb.from('contatos_whatsapp').update(dados).eq('id', id).select('id'); if (!ok(r).length) throw new ErroApp('Contato não encontrado.'); }
       else ok(await sb.from('contatos_whatsapp').insert(dados));
     },
     async excluirContato(id) { ok(await sb.from('contatos_whatsapp').delete().eq('id', id)); },
     async enviarTeste(id) {
-      const r = await api<{ status?: string; erro?: string }>({ acao: 'enviar_teste', contatoId: id });
-      if (r.status === 'enviada') return 'Mensagem de teste enviada. Confira o WhatsApp.';
+      const r = await api<{ status?: string; erro?: string; canais?: { canal: string; status: string }[] }>({ acao: 'enviar_teste', contatoId: id });
+      const onde = (r.canais ?? []).filter((x) => x.status !== 'falhou').map((x) => (x.canal === 'email' ? 'o e-mail' : 'o WhatsApp'));
+      if (r.status === 'enviada') return `Mensagem de teste enviada. Confira ${onde.join(' e ') || 'as mensagens'}.`;
       throw new ErroApp(r.erro || 'Não foi possível enviar.');
     },
 
@@ -121,7 +123,10 @@ export function criarRepositorioSupabase(url: string, chave: string): Repositori
     async configuracoes() {
       const linhas = ok(await sb.from('configuracoes').select('chave, valor')) as { chave: string; valor: unknown }[];
       const m = new Map(linhas.map((l) => [l.chave, l.valor]));
-      return { limite_tempo_real_mes: Number(m.get('limite_tempo_real_mes') ?? 250), limite_mensagens_mes: Number(m.get('limite_mensagens_mes') ?? 300), horario_relatorio: String(m.get('horario_relatorio') ?? '08:00') } as Configuracoes;
+      return {
+        limite_tempo_real_mes: Number(m.get('limite_tempo_real_mes') ?? 250), limite_mensagens_mes: Number(m.get('limite_mensagens_mes') ?? 300), horario_relatorio: String(m.get('horario_relatorio') ?? '08:00'),
+        canal_whatsapp: m.get('canal_whatsapp') !== false, canal_email: m.get('canal_email') !== false,
+      } as Configuracoes;
     },
     async salvarConfiguracoes(c) {
       ok(await sb.from('configuracoes').upsert(Object.entries(c).map(([chave, valor]) => ({ chave, valor })), { onConflict: 'chave' }));

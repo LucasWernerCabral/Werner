@@ -52,8 +52,9 @@ insert into public.fontes (id, nome, categoria, observacao, ordem) values
   ('amadeus', 'Amadeus', 'provedor_dados', 'Portal Self-Service encerrado em 17/07/2026; hoje só por contrato Enterprise. Não usada.', 71),
   -- 13 e 15 Mensagens e IA
   ('whatsapp-cloud', 'WhatsApp Business Cloud API', 'mensagens', 'API oficial da Meta, com o número de teste (grátis para até 5 números).', 80),
+  ('email-gmail', 'E-mail (Gmail do Lucas)', 'mensagens', 'Programa do Google Apps Script na conta do Lucas: envia pelo Gmail, sem custo, até 100 e-mails por dia.', 81),
   ('ia-linguagem', 'Interpretador de frases', 'ia', 'Entende pesquisas escritas como conversa por regras fixas, sem custo de IA.', 90)
 on conflict (id) do nothing;
 
 update public.fontes set habilitada = true, limite_mensal = case id when 'google-flights' then 250 else null end
-where id in ('travelpayouts', 'google-flights', 'whatsapp-cloud', 'ia-linguagem');
+where id in ('travelpayouts', 'google-flights', 'whatsapp-cloud', 'email-gmail', 'ia-linguagem');

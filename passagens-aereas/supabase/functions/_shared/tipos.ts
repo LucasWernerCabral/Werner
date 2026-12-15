@@ -180,6 +180,9 @@ export interface Mensagem {
   contatoId: string;
   contatoNome: string;
   telefone: string;
+  /** Canal da mensagem (antigas: WhatsApp). */
+  canal?: 'whatsapp' | 'email';
+  email?: string;
   conteudo: string;
   status: 'pendente' | 'aguardando_horario' | 'enviada' | 'entregue' | 'lida' | 'falhou' | 'simulada';
   erro: string;
