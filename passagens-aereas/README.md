@@ -55,22 +55,24 @@ O Supabase já está criado e configurado (projeto `passagens-aereas`, região S
    1. Em developers.facebook.com, crie um app do tipo *Empresa* e adicione o produto **WhatsApp**.
    2. Em WhatsApp → Configuração da API, inclua os dois números como destinatários do número de teste (cada um confirma com o código que chega no WhatsApp).
    3. No Gerenciador de Negócios, crie um *usuário do sistema* e gere um token permanente com a permissão `whatsapp_business_messaging`. Crie os secrets `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID` (o “ID do número de telefone”).
-   4. Para receber alertas mesmo sem conversa aberta nas últimas 24 h, crie o modelo abaixo, espere a aprovação e crie o secret `WHATSAPP_MODELO` = `alerta_passagem`. Sem modelo, a plataforma manda texto normal, que só chega se houve conversa com o número nas últimas 24 h.
+   4. Para receber alertas mesmo sem conversa aberta nas últimas 24 h, crie o modelo abaixo, espere a aprovação e crie o secret `WHATSAPP_MODELO` = `alerta_passagem`. Sem modelo, a plataforma manda texto normal, que só chega se houve conversa com o número nas últimas 24 h. **Feito:** modelo aprovado e secret criado em 15/12/2026.
    5. Situação de entrega (opcional): em WhatsApp → Configuração, use o webhook `https://jmxsmiapgukodwqlczts.supabase.co/functions/v1/whatsapp-webhook`, invente um texto para o token de verificação e crie o secret `WHATSAPP_VERIFY_TOKEN` com ele. Assine o campo `messages`.
 6. Em **Contatos do WhatsApp**, toque no ícone do WhatsApp de cada contato para mandar a mensagem de teste.
 
-Modelo `alerta_passagem` (categoria *Utilidade*, idioma *Português (BR)*):
+Modelo `alerta_passagem` (idioma *Português (BR)*; enviado como *Utilidade*, a Meta classificou como *Marketing* e aprovou em 15/12/2026):
 
 ```text
-✈️ OPORTUNIDADE DE PASSAGEM AÉREA
+Se liga, achei essas passagens aqui... ✈️
+
 Pesquisa: {{1}}
 {{2}}
 {{3}}
-Compra: {{4}}
-Preço e disponibilidade podem mudar até a conclusão da compra.
+Para comprar: {{4}}
+
+O preço e a disponibilidade podem mudar até a compra.
 ```
 
-Exemplos para a Meta: `Férias de janeiro` · `Maceió → Buenos Aires · ida 12/01/2027, volta 19/01/2027 · 2 adultos · Aerolíneas Argentinas` · `R$ 1.450,00 por pessoa (total R$ 2.900,00) · antes R$ 2.150,00, economia de 32,56%` · `https://www.google.com/travel/flights`
+Exemplos para a Meta: `Férias de janeiro` · `Maceió → Buenos Aires · ida 12/01/2027, volta 19/01/2027 · 2 adultos · Aerolíneas Argentinas` · `R$ 1.450 por pessoa (total R$ 2.900) · antes R$ 2.150, economia de 32,56%` · `https://www.google.com/travel/flights`
 
 ## Custos
 
