@@ -270,6 +270,11 @@ export async function carregarPanorama(favoritos: string[]): Promise<Panorama> {
       tickers = [...new Set((top ?? []).map((t) => t.ticker as string))]
     }
   }
+  if (!tickers.length) {
+    // sem lista e sem Score calculado: os 10 mais negociados no último pregão (critério objetivo, não é recomendação)
+    const { data: liq } = await sb.from('mercado_variacao_dia').select('ticker').order('volume_financeiro', { ascending: false, nullsFirst: false }).limit(10)
+    tickers = (liq ?? []).map((t) => t.ticker as string)
+  }
   const [indices, cad, selic] = await Promise.all([
     Promise.all(['IBOV', 'IFIX'].map(async (c) => {
       const { data } = await sb.from('mercado_indices').select('data, valor').eq('indice', c).order('data', { ascending: false }).limit(PONTOS_RESUMO)
@@ -277,17 +282,17 @@ export async function carregarPanorama(favoritos: string[]): Promise<Panorama> {
       return { codigo: c, nome: c === 'IBOV' ? 'Ibovespa' : 'IFIX', tipo: 'indice' as const, serie }
     })),
     tickers.length
-      ? sb.from('mercado_ativos').select('ticker, tipo_ativo, mercado_emissores(nome_pregao, razao_social, setor)').in('ticker', tickers)
+      ? sb.from('mercado_ativos').select('ticker, tipo_ativo, nome_exibicao, mercado_emissores(nome_pregao, razao_social, setor)').in('ticker', tickers)
       : Promise.resolve({ data: [] as unknown[] }),
     sb.from('mercado_macroeconomia').select('valor').eq('serie', 'selic_meta').order('data', { ascending: false }).limit(1),
   ])
-  const porTicker = new Map(((cad.data ?? []) as { ticker: string; tipo_ativo: TipoMercado; mercado_emissores: unknown }[]).map((a) => [a.ticker, a]))
+  const porTicker = new Map(((cad.data ?? []) as { ticker: string; tipo_ativo: TipoMercado; nome_exibicao?: string | null; mercado_emissores: unknown }[]).map((a) => [a.ticker, a]))
   const ativos = await Promise.all(tickers.filter((t) => porTicker.has(t)).map(async (t) => {
     const a = porTicker.get(t)!
     const em = (Array.isArray(a.mercado_emissores) ? a.mercado_emissores[0] : a.mercado_emissores) as { nome_pregao?: string | null; razao_social?: string; setor?: string | null } | null
     const { data } = await sb.from('mercado_cotacoes').select('data, fechamento, abertura, maxima, minima, volume_financeiro')
       .eq('ticker', t).order('data', { ascending: false }).limit(PONTOS_RESUMO)
-    return { codigo: t, nome: em?.nome_pregao || em?.razao_social || t, tipo: a.tipo_ativo, setor: em?.setor ?? null, serie: (data ?? []).map(linhaCotacao).reverse() }
+    return { codigo: t, nome: em?.nome_pregao || a.nome_exibicao || em?.razao_social || t, tipo: a.tipo_ativo, setor: em?.setor ?? null, serie: (data ?? []).map(linhaCotacao).reverse() }
   }))
   const datas = [...indices, ...ativos].map((a) => a.serie.at(-1)?.data).filter((d): d is string => !!d).sort()
   return { indices: indices.filter((i) => i.serie.length), ativos, selic: selic.data?.[0] ? Number(selic.data[0].valor) : null, atualizadoEm: datas.at(-1) ?? null }

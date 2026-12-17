@@ -3,7 +3,10 @@
 Marque `[x]` ao concluir e registre no CHANGELOG. Indique quem pegou a tarefa: `(ChatGPT)`, `(Claude)` ou `(Lucas)`.
 
 ## Mercado (v0.17.0)
-- [ ] Cotações reais: criar o Supabase e ligar a coleta diária (`mercado_cotacoes`, `mercado_indices` IBOV/IFIX). Até lá só a demonstração fictícia.
+- [x] Cotações reais: Supabase criado e coleta diária ligada (Yahoo Finance, 0023).
+- [ ] Lucas: criar a própria conta no painel do Supabase, desligar cadastro público e configurar a URL do app (ver mensagem de 17/12).
+- [ ] Ligar coleta CVM (cadastro, DFP/ITR) para fundamentos, Radar e Werner Score.
+- [ ] Remover o esquema temporário `implantacao_tmp` depois das próximas migrações.
 - [ ] Fonte do Ibovespa/IFIX (`b3_indices`) com formato e condições de uso validados.
 - [ ] Validar o módulo com o ChatGPT (aberto depois do congelamento da D-083, a pedido do Lucas).
 

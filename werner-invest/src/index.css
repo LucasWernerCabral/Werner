@@ -595,3 +595,8 @@ a.indice-cartao:hover { transform: translateY(-2px); }
   .avatar { width: 36px; height: 36px; border-radius: 10px; font-size: .75rem; }
 }
 .abas-mercado { flex-wrap: nowrap; margin: 0 -2px; }
+.mercado > * { min-width: 0; }
+@media (max-width: 899px) { .faixa-indices { max-width: calc(100% + 28px); } }
+@media (max-width: 440px) { .selo-consultivo { display: none; } .topo { gap: 6px; } .topo h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (max-width: 899px) { .mercado-grade { grid-template-columns: minmax(0, 1fr); } }
+.busca-ativo input { width: 100%; }

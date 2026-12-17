@@ -31,12 +31,12 @@ create table if not exists coleta_yahoo.universo (
 insert into coleta_yahoo.universo (ticker, simbolo, tipo)
 select t, t || '.SA', 'acao' from unnest(array[
   'ABEV3','ALOS3','ALUP11','ASAI3','AURE3','AZZA3','B3SA3','BBAS3','BBDC3','BBDC4','BBSE3','BEEF3','BPAC11','BRAP4','BRAV3',
-  'BRKM5','CMIG3','CMIG4','CMIN3','COGN3','CPFE3','CPLE3','CPLE6','CSAN3','CSMG3','CSNA3','CXSE3','CYRE3','DIRR3','EGIE3',
-  'ELET3','ELET6','EMBR3','ENEV3','ENGI11','EQTL3','FLRY3','GGBR4','GOAU4','HAPV3','HYPE3','IGTI11','IRBR3','ISAE4','ITSA4',
+  'BRKM5','CMIG3','CMIG4','CMIN3','COGN3','CPFE3','CPLE3','CSAN3','CSMG3','CSNA3','CXSE3','CYRE3','DIRR3','EGIE3',
+  'ENEV3','ENGI11','EQTL3','FLRY3','GGBR4','GOAU4','HAPV3','HYPE3','IGTI11','IRBR3','ISAE4','ITSA4',
   'ITUB3','ITUB4','KLBN11','KEPL3','LEVE3','LREN3','MBRF3','MGLU3','MOTV3','MRVE3','MULT3','NATU3','PCAR3','PETR3','PETR4',
   'POMO4','PRIO3','PSSA3','QUAL3','RADL3','RAIL3','RAIZ4','RDOR3','RECV3','RENT3','SANB11','SAPR11','SBSP3','SLCE3','SMFT3',
-  'SMTO3','STBP3','SUZB3','TAEE11','TIMS3','TOTS3','UGPA3','UNIP6','USIM5','VALE3','VAMO3','VBBR3','VIVA3','VIVT3','WEGE3',
-  'YDUQ3','ABCB4','GRND3','ODPV3','FRAS3','INTB3','BRSR6','CSUD3'
+  'SMTO3','SUZB3','TAEE11','TIMS3','TOTS3','UGPA3','UNIP6','USIM5','VALE3','VAMO3','VBBR3','VIVA3','VIVT3','WEGE3',
+  'YDUQ3','AXIA3','EMBJ3','ABCB4','GRND3','FRAS3','INTB3','BRSR6','CSUD3'
 ]) as t
 on conflict (ticker) do nothing;
 
@@ -132,16 +132,19 @@ exception when others then
   return jsonb_build_object('erro', left(sqlerrm, 300));
 end $$;
 
--- Selic meta do Banco Central (SGS 432), últimos valores.
-create or replace function coleta_yahoo.coletar_selic(p_ultimos int default 5)
+-- Selic meta do Banco Central (SGS 432), últimos dias (o SGS também traz dias futuros até a próxima reunião do Copom: ignorados).
+create or replace function coleta_yahoo.coletar_selic(p_ultimos int default 10)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare resp record; x jsonb; d date; v numeric; ins int := 0;
+  hoje date := (now() at time zone 'America/Sao_Paulo')::date;
 begin
   perform set_config('http.timeout_msec', '20000', true);
-  select status, content into resp from extensions.http_get('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/' || p_ultimos || '?formato=json');
+  select status, content into resp from extensions.http_get('https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados?formato=json&dataInicial='
+    || to_char(hoje - p_ultimos, 'DD/MM/YYYY') || '&dataFinal=' || to_char(hoje, 'DD/MM/YYYY'));
   if resp.status <> 200 then return jsonb_build_object('erro', 'http ' || resp.status); end if;
   for x in select * from jsonb_array_elements(resp.content::jsonb) loop
     d := to_date(x ->> 'data', 'DD/MM/YYYY'); v := (x ->> 'valor')::numeric;
+    continue when d > hoje;
     insert into public.mercado_macroeconomia (serie, data, valor, unidade, fonte_id, codigo_origem, data_referencia, data_publicacao, hash_conteudo)
     values ('selic_meta', d, v, 'pct_aa', 'bcb_sgs', 'SGS 432', d, d, encode(extensions.digest('selic_meta|' || d || '|' || v, 'sha256'), 'hex'))
     on conflict (serie, data, fonte_id) do nothing;

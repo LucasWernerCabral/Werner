@@ -174,7 +174,7 @@ export function Mercado() {
               )}
             </>
           )}
-          {panorama?.atualizadoEm && <p className="suave pequeno rodape-lista">Último pregão: {dataCurta(panorama.atualizadoEm)}{fonte.tipo === 'supabase' ? ' · fechamento diário' : ''}</p>}
+          {panorama?.atualizadoEm && <p className="suave pequeno rodape-lista">Último pregão: {dataCurta(panorama.atualizadoEm)}{fonte.tipo === 'supabase' ? ' · fechamento diário · fonte: Yahoo Finance (não oficial)' : ''}{fonte.tipo === 'supabase' && !favoritos.length ? ' · lista inicial: os mais negociados' : ''}</p>}
         </section>
 
         <section className="detalhe-ativo" aria-label="Detalhe">
