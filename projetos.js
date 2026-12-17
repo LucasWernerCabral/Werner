@@ -170,7 +170,8 @@ window.PAINEL = {
       icone: 'grafico',
       cor: '#b8860b',
       itens: [
-        { titulo: 'Werner Invest – demonstração', descricao: 'Todas as telas com dados fictícios, incluindo o Mercado com gráficos, no PC, iPad e celular. Nada é salvo fora do aparelho. A versão com login e dados reais entra na implantação (GitHub + Supabase).', link: 'werner-invest/demo/', icone: 'grafico', destaque: true },
+        { titulo: 'Werner Invest – app (login)', descricao: 'Plataforma com seus dados e cotações reais (Yahoo Finance, atualizadas todo dia útil às 19h30). Entra com o e-mail e a senha criados no Supabase.', link: 'werner-invest/app/', icone: 'grafico', destaque: true },
+        { titulo: 'Werner Invest – demonstração', descricao: 'Todas as telas com dados fictícios, incluindo o Mercado com gráficos, no PC, iPad e celular. Nada é salvo fora do aparelho. A versão com login e dados reais entra na implantação (GitHub + Supabase).', link: 'werner-invest/demo/', icone: 'grafico' },
         { titulo: 'Roteiro de implantação', descricao: 'As 16 etapas para colocar a plataforma no ar com dados reais, backup e reversão.', link: 'https://github.com/LucasWernerCabral/Werner/blob/main/werner-invest/docs/IMPLANTACAO.md', icone: 'documento' },
         { titulo: 'Simulador de renda passiva (v1)', descricao: 'Primeira versão do simulador, publicada no Claude.', link: 'https://claude.ai/artifact/UNmHayEkaZJsmE5cWLDCjX', icone: 'link' },
         { titulo: 'Werner Invest – código', descricao: 'Código do app, do banco, da coleta, do backtesting e toda a documentação no GitHub.', link: 'https://github.com/LucasWernerCabral/Werner/tree/main/werner-invest', icone: 'pasta' }
