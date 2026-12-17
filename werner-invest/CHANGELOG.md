@@ -3,6 +3,10 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.19.2] — 2026-12-17 — Implementação: Claude · Relato: Lucas
+### Corrigido
+- Aposentadoria: a data de nascimento era gravada a cada dígito do ano (o banco recusava e a página toda virava erro). Agora só grava data completa entre 1930 e 2015; erros ao salvar aparecem no próprio quadro, sem apagar a tela. Valores numéricos limitados às faixas aceitas pelo banco.
+
 ## [0.19.1] — 2026-12-17 — Implementação: Claude · Relato: Lucas
 ### Corrigido
 - Importar o PDF do CNIS dava "destroy is not a function" (API do pdf.js 6): leitura corrigida; erro de arquivo agora aparece só no quadro de importação.

@@ -26,6 +26,7 @@ export function Aposentadoria() {
   const [inpc, setInpc] = useState<Inpc[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [erroPerfil, setErroPerfil] = useState<string | null>(null)
   const [versao, setVersao] = useState(0)
 
   useEffect(() => {
@@ -73,7 +74,8 @@ export function Aposentadoria() {
 
   async function salvarPerfil(p: Partial<PerfilAposentadoria>) {
     setPerfil((x) => (x ? { ...x, ...p } : x))
-    try { await repo!.salvarPerfil(p) } catch (e) { setErro((e as Error).message) }
+    setErroPerfil(null)
+    try { await repo!.salvarPerfil(p) } catch (e) { setErroPerfil(`Não consegui salvar: ${(e as Error).message}`) }
   }
 
   const atual = estrategias.find((e) => e.id === 'atual')?.cenario
@@ -87,20 +89,21 @@ export function Aposentadoria() {
 
       <section className="cartao pilha">
         <h2>Seus dados</h2>
+        {erroPerfil && <div className="alerta atencao pequeno">{erroPerfil}</div>}
         <div className="grade-form">
           <label>Data de nascimento
-            <input type="date" value={perfil.nascimento ?? ''} onChange={(e) => void salvarPerfil({ nascimento: e.target.value || null })} /></label>
+            <CampoData valor={perfil.nascimento} aoMudar={(v) => void salvarPerfil({ nascimento: v })} /></label>
           <label>Sexo (as regras do INSS são diferentes)
             <select value={perfil.sexo ?? ''} onChange={(e) => void salvarPerfil({ sexo: (e.target.value || null) as PerfilAposentadoria['sexo'] })}>
               <option value="">Escolha</option><option value="M">Masculino</option><option value="F">Feminino</option></select></label>
           <label>Com quanto quer se aposentar (R$ por mês, em valores de hoje)
-            <CampoNumero valor={perfil.renda_desejada} aoMudar={(v) => void salvarPerfil({ renda_desejada: v })} /></label>
+            <CampoNumero valor={perfil.renda_desejada} aoMudar={(v) => void salvarPerfil({ renda_desejada: v === null ? null : Math.min(Math.max(v, 0), 1_000_000) })} /></label>
           <label>Como vai contribuir daqui para frente
             <select value={perfil.plano_categoria} onChange={(e) => void salvarPerfil({ plano_categoria: e.target.value as CategoriaPlano })}>
               {(Object.keys(ROTULO_CATEGORIA) as CategoriaPlano[]).map((c) => <option key={c} value={c}>{ROTULO_CATEGORIA[c]}</option>)}</select></label>
           {(perfil.plano_categoria === 'clt' || perfil.plano_categoria === 'individual') && (
             <label>{perfil.plano_categoria === 'clt' ? 'Salário bruto mensal (R$)' : 'Valor sobre o qual vai contribuir (R$)'}
-              <CampoNumero valor={perfil.plano_salario} aoMudar={(v) => void salvarPerfil({ plano_salario: v })} />
+              <CampoNumero valor={perfil.plano_salario} aoMudar={(v) => void salvarPerfil({ plano_salario: v === null ? null : Math.min(Math.max(v, 0), 1_000_000) })} />
               <span className="pequeno suave">Desconto do INSS: {brl(custoMensal(perfil.plano_categoria, perfil.plano_salario ?? SALARIO_MINIMO))} por mês.</span></label>
           )}
         </div>
@@ -169,6 +172,19 @@ export function Aposentadoria() {
       )}
     </div>
   )
+}
+
+/** Data de nascimento: só grava quando a data está completa e plausível (o campo muda a cada dígito do ano). */
+function CampoData({ valor, aoMudar }: { valor: string | null; aoMudar: (v: string | null) => void }) {
+  const [txt, setTxt] = useState(valor ?? '')
+  const [invalida, setInvalida] = useState(false)
+  const valida = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && Number(v.slice(0, 4)) >= 1930 && Number(v.slice(0, 4)) <= 2015
+  return <>
+    <input type="date" min="1930-01-01" max="2015-12-31" value={txt}
+      onChange={(e) => { const v = e.target.value; setTxt(v); if (valida(v)) { setInvalida(false); if (v !== valor) aoMudar(v) } }}
+      onBlur={() => setInvalida(!!txt && !valida(txt))} />
+    {invalida && <span className="pequeno" style={{ color: 'var(--critico)' }}>Confira a data (ano entre 1930 e 2015).</span>}
+  </>
 }
 
 function CampoNumero({ valor, aoMudar }: { valor: number | null; aoMudar: (v: number | null) => void }) {
@@ -337,8 +353,8 @@ function Previdencia({ planos, perfil, cenario, aoMudar, aoErro, aoSalvarPerfil 
                 <div><dt>Falta guardar por mês (previdência ou investimentos)</dt><dd><strong>{comp.aporteExtra > 0 ? brl(comp.aporteExtra) : 'nada: já chega'}</strong></dd></div>
               </dl>
               <div className="grade-form">
-                <label>Rendimento acima da inflação (% ao ano)<CampoNumero valor={perfil.retorno_real_pct} aoMudar={(v) => void aoSalvarPerfil({ retorno_real_pct: v ?? 4 })} /></label>
-                <label>Renda até qual idade<CampoNumero valor={perfil.idade_fim} aoMudar={(v) => void aoSalvarPerfil({ idade_fim: Math.round(v ?? 90) })} /></label>
+                <label>Rendimento acima da inflação (% ao ano)<CampoNumero valor={perfil.retorno_real_pct} aoMudar={(v) => void aoSalvarPerfil({ retorno_real_pct: Math.min(15, Math.max(-5, v ?? 4)) })} /></label>
+                <label>Renda até qual idade<CampoNumero valor={perfil.idade_fim} aoMudar={(v) => void aoSalvarPerfil({ idade_fim: Math.min(110, Math.max(70, Math.round(v ?? 90))) })} /></label>
               </div>
               <p className="pequeno suave">Sem imposto de renda no resgate e com rendimento constante; taxas de administração acima de 1% ao ano comem boa parte do ganho. O aporte mensal do Aporte do dia também conta como investimento para essa meta.</p>
             </div>
