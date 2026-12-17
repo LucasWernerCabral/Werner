@@ -3,6 +3,11 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.19.1] — 2026-12-17 — Implementação: Claude · Relato: Lucas
+### Corrigido
+- Importar o PDF do CNIS dava "destroy is not a function" (API do pdf.js 6): leitura corrigida; erro de arquivo agora aparece só no quadro de importação.
+- Leitura do CNIS: remunerações de cooperativa/agrupamento de contratantes (valor no fim da linha) e recolhimentos de MEI (IREC-MEI) ou plano simplificado (IREC-LC123), que passam a contar pelo salário mínimo e só para a aposentadoria por idade. Conferido com um extrato real.
+
 ## [0.19.0] — 2026-12-17 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
 ### Adicionado
 - Módulo **Aposentadoria** (`/aposentadoria`): importa o extrato CNIS do Meu INSS (PDF lido no próprio aparelho, ou texto colado) ou períodos lançados à mão; calcula tempo, média corrigida pelo INPC desde 07/1994 com descarte das contribuições baixas (EC 103, art. 26 § 6º) e as 6 regras (pontos, idade progressiva, pedágios de 50% e 100%, idade de transição e permanente) com valores de 2026 (mínimo R$ 1.621,00, teto R$ 8.475,55, tabela progressiva do empregado). Compara formas de contribuir (plano atual, só o mínimo, plano simplificado, teto, parar agora e o valor exato para a renda desejada), aponta a mais vantajosa e lista o "pulo do gato" (descarte, meses abaixo do mínimo, buracos no extrato, tempos especiais, esperar × antecipar, PGBL).
