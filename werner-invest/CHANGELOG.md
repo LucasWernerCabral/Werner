@@ -3,6 +3,15 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.19.0] — 2026-12-17 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
+### Adicionado
+- Módulo **Aposentadoria** (`/aposentadoria`): importa o extrato CNIS do Meu INSS (PDF lido no próprio aparelho, ou texto colado) ou períodos lançados à mão; calcula tempo, média corrigida pelo INPC desde 07/1994 com descarte das contribuições baixas (EC 103, art. 26 § 6º) e as 6 regras (pontos, idade progressiva, pedágios de 50% e 100%, idade de transição e permanente) com valores de 2026 (mínimo R$ 1.621,00, teto R$ 8.475,55, tabela progressiva do empregado). Compara formas de contribuir (plano atual, só o mínimo, plano simplificado, teto, parar agora e o valor exato para a renda desejada), aponta a mais vantajosa e lista o "pulo do gato" (descarte, meses abaixo do mínimo, buracos no extrato, tempos especiais, esperar × antecipar, PGBL).
+- Previdência privada: cadastro de planos (PGBL, VGBL, fundo de pensão; tabela de IR; saldo; contribuição; taxa) e cálculo do complemento da renda desejada (capital necessário e quanto guardar por mês, em reais de hoje).
+- Migração 0026: tabelas `aposentadoria_perfil`, `aposentadoria_contribuicoes` e `previdencia_planos` (RLS só do titular) e coleta mensal do INPC (BCB SGS 188, desde 07/1994).
+- Dependência `pdfjs-dist` (carregada só ao importar um PDF).
+### Limitações conhecidas
+- Tempo contado em meses; tempo especial, rural, militar e de regime próprio não entram sozinhos; pedágio de 50% sem fator previdenciário; salário mínimo e teto futuros constantes em reais de hoje. Não substitui o Meu INSS nem um advogado previdenciário.
+
 ## [0.18.0] — 2026-12-17 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
 ### Adicionado
 - **Aporte do dia** (topo do Aporte Inteligente): você informa quanto vai investir hoje e a plataforma monta a compra: divide o valor entre renda fixa, ações, FIIs e ETF para aproximar a carteira das metas (80/10/5/5, sem vender nada) e escolhe os ativos por regras públicas (liquidez, proventos em todos os últimos 5 anos ou 11 de 12 meses nos FIIs, dividend yield de 12 meses dentro de uma faixa, volatilidade e maior queda limitadas, 3 anos de histórico). Quantidades inteiras (mercado fracionário), taxa B3 incluída, sobra para o Tesouro Selic com o motivo, reserva de emergência primeiro, preferência por diversificar. Mostra o "porquê" de cada ativo e como a carteira fica depois. Consultivo: nada é executado.

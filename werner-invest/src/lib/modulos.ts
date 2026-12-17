@@ -22,6 +22,8 @@ export const MODULOS: Modulo[] = [
     resumo: 'Impacto de cada candidato na sua carteira: concentração, alocação 80/10/5/5, correlação e simulação do aporte. Consultivo.' },
   { rota: '/aporte-inteligente', titulo: 'Aporte Inteligente', icone: 'aporteInteligente', fase: 'Fase 06 (Aporte do dia pronto; simulação pelo Score aguarda a CVM)', secaoPdf: '10',
     resumo: 'Informe quanto vai investir hoje e veja o que comprar: Tesouro Selic, ações e FIIs estáveis que pagam dividendos, em cotas inteiras e pelas suas metas 80/10/5/5. Nada é executado.' },
+  { rota: '/aposentadoria', titulo: 'Aposentadoria', icone: 'aposentadoria', fase: 'v0.19 (simulação INSS e previdência privada)', secaoPdf: '12',
+    resumo: 'Importe o extrato do INSS, diga com quanto quer se aposentar e veja a regra e a forma de contribuir mais vantajosas, com o complemento da previdência privada.' },
   { rota: '/dividendos', titulo: 'Dividendos', icone: 'dividendos', fase: 'Fase 05 (manual) · 03 (automático)', secaoPdf: '8',
     resumo: 'Calendário, histórico, anunciados x projetados, JCP, yield sobre custo e evolução da renda passiva.' },
   { rota: '/carteira', titulo: 'Carteira', icone: 'carteira', fase: 'Fase 05', secaoPdf: '4',

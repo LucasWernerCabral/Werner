@@ -7,6 +7,7 @@ const P: Record<string, string> = {
   carteira: 'M3 7h18v13H3zM3 7l2-4h14l2 4M16 13h2',
   aportes: 'M12 5v14M5 12h14',
   simulador: 'M3 3v18h18M7 15l4-4 3 3 6-7',
+  aposentadoria: 'M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 12v6a2 2 0 0 0 4 0',
   custos: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h4',
   alertas: 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0',
   relatorios: 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h6M9 17h6',
