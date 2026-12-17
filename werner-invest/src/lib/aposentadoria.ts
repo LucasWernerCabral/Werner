@@ -254,25 +254,48 @@ export function complemento(falta: number, mesesAteApos: number, mesesDeRenda: n
 }
 
 // ---------------------------------------------------------------- extrato CNIS
+/** Salário mínimo anual antes da reforma (para recolhimentos de MEI e plano simplificado, que contam pelo mínimo). */
+const SM_ANTIGO: Record<number, number> = { 2009: 465, 2010: 510, 2011: 545, 2012: 622, 2013: 678, 2014: 724, 2015: 788, 2016: 880, 2017: 937, 2018: 954 }
+const minimoHistorico = (m: number) => salarioMinimoDoMes(m) || SM_ANTIGO[Math.floor(m / 12)] || SALARIO_MINIMO
+
 /**
- * Lê o texto do extrato CNIS (Meu INSS → Extrato de Contribuição): pega cada "MM/AAAA valor".
- * Nas linhas de recolhimento (autônomo/facultativo), depois da competência vêm a data de pagamento, a contribuição
- * e o salário de contribuição: nesse caso o valor usado é o salário (o segundo). Vínculos no mesmo mês somam.
+ * Lê o texto do extrato CNIS (Meu INSS → Extrato de Contribuição), linha a linha. Cada "MM/AAAA" abre um trecho até
+ * o próximo "MM/AAAA" da linha:
+ *  - remunerações de vínculo (empregado, cooperativa): o valor é o último "1.234,56" do trecho;
+ *  - recolhimentos (autônomo/facultativo), com data de pagamento: o maior valor do trecho (salário > contribuição);
+ *  - recolhimento de MEI (IREC-MEI) ou plano simplificado (IREC-LC123): conta pelo salário mínimo do mês, só para idade.
+ * Vínculos no mesmo mês somam (atividades concomitantes).
  */
 export function lerCnis(texto: string): { contribuicoes: Contribuicao[]; linhas: number } {
-  const re = /(?<![\d/])(\d{2})\/(\d{4})(?:\s+(\d{2}\/\d{2}\/\d{4}))?\s+(\d{1,3}(?:\.\d{3})*,\d{2})(?:\s+(\d{1,3}(?:\.\d{3})*,\d{2}))?/g
+  const comp = /(?<![\d/.])(\d{2})\/(\d{4})(?![\d/])/g
+  const valorRe = /(?<![\d.,/])\d{1,3}(?:\.\d{3})*,\d{2}(?![\d])/g
   const num = (v: string) => Number(v.replace(/\./g, '').replace(',', '.'))
-  const porMes = new Map<string, number>()
+  const porMes = new Map<string, { valor: number; simp: boolean; normal: boolean }>()
   let linhas = 0
-  for (const g of texto.matchAll(re)) {
-    const mes = Number(g[1]), ano = Number(g[2])
-    if (mes < 1 || mes > 12 || ano < 1950 || ano > 2100) continue
-    const valor = g[3] && g[5] ? num(g[5]) : num(g[4])
-    const chave = `${ano}-${String(mes).padStart(2, '0')}`
-    porMes.set(chave, (porMes.get(chave) ?? 0) + valor)
-    linhas++
+  for (const linha of texto.split(/\r?\n/)) {
+    const marcas = [...linha.matchAll(comp)].filter((g) => Number(g[1]) >= 1 && Number(g[1]) <= 12 && Number(g[2]) >= 1950 && Number(g[2]) <= 2100)
+    marcas.forEach((g, k) => {
+      const trecho = linha.slice(g.index! + g[0].length, k + 1 < marcas.length ? marcas[k + 1].index : linha.length)
+      const valores = [...trecho.matchAll(valorRe)].map((x) => num(x[0]))
+      const mes = Number(g[2]) * 12 + Number(g[1]) - 1
+      const chave = `${g[2]}-${g[1]}`
+      const simplificado = /IREC-(MEI|LC123)/.test(trecho)
+      let valor: number | null = null
+      if (simplificado) valor = minimoHistorico(mes)
+      else if (!valores.length) return
+      else if (/^\s*\d{2}\/\d{2}\/\d{4}/.test(trecho)) valor = Math.max(...valores)
+      else valor = valores[valores.length - 1]
+      const x = porMes.get(chave) ?? { valor: 0, simp: false, normal: false }
+      x.valor += valor
+      if (simplificado) x.simp = true; else x.normal = true
+      porMes.set(chave, x)
+      linhas++
+    })
   }
-  return { contribuicoes: [...porMes.entries()].sort().map(([competencia, valor]) => ({ competencia, valor: round2(valor) })), linhas }
+  return {
+    contribuicoes: [...porMes.entries()].sort().map(([competencia, x]) => ({ competencia, valor: round2(x.valor), ...(x.simp && !x.normal ? { categoria: 'simplificado' as const } : {}) })),
+    linhas,
+  }
 }
 
 // ---------------------------------------------------------------- "pulo do gato"

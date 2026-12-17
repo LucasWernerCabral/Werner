@@ -184,12 +184,13 @@ function Contribuicoes({ contribs, historico, semInpc, aoMudar, aoErro }: {
   const [lendo, setLendo] = useState(false)
   const [manual, setManual] = useState({ de: '', ate: '', valor: '', simplificado: false })
   const [confirmaApagar, setConfirmaApagar] = useState(false)
+  const [erroArquivo, setErroArquivo] = useState<string | null>(null)
 
   async function arquivo(f: File | undefined) {
     if (!f) return
-    setLendo(true)
+    setLendo(true); setErroArquivo(null); setLido(null)
     try { const t = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf') ? await textoDoPdf(f) : await f.text(); setTexto(t); setLido(lerCnis(t).contribuicoes) }
-    catch (e) { aoErro(`Não consegui ler o arquivo: ${(e as Error).message}`) } finally { setLendo(false) }
+    catch (e) { setErroArquivo(`Não consegui ler o arquivo (${(e as Error).message}). Tente de novo ou cole o texto do extrato no campo abaixo.`) } finally { setLendo(false) }
   }
   async function importar() {
     if (!lido?.length || !repo) return
@@ -233,9 +234,10 @@ function Contribuicoes({ contribs, historico, semInpc, aoMudar, aoErro }: {
         <label className="pequeno">Ou cole aqui o texto do extrato
           <textarea rows={4} value={texto} onChange={(e) => { setTexto(e.target.value); setLido(e.target.value.trim() ? lerCnis(e.target.value).contribuicoes : null) }} /></label>
         {lendo && <p className="pequeno suave">Lendo o arquivo…</p>}
+        {erroArquivo && <div className="alerta atencao pequeno">{erroArquivo}</div>}
         {lido && (lido.length === 0 ? <div className="alerta atencao pequeno">Não encontrei meses com valores (formato "MM/AAAA 1.234,56"). Confira se o PDF tem as remunerações.</div> : (
           <div className="pilha">
-            <p className="pequeno">Encontrei <strong>{lido.length} meses</strong>, de {mesBr(mesIdx(lido[0].competencia))} a {mesBr(mesIdx(lido[lido.length - 1].competencia))}. Confira alguns:
+            <p className="pequeno">Encontrei <strong>{lido.length} meses</strong>{lido.some((c) => c.categoria === 'simplificado') ? ` (${lido.filter((c) => c.categoria === 'simplificado').length} só de MEI ou plano simplificado)` : ''}, de {mesBr(mesIdx(lido[0].competencia))} a {mesBr(mesIdx(lido[lido.length - 1].competencia))}. Confira alguns:
               {' '}{lido.slice(-3).map((c) => `${mesBr(mesIdx(c.competencia))}: ${brl(c.valor)}`).join(' · ')}.</p>
             <div className="acoes esquerda"><button className="btn-primario" onClick={() => void importar()}>{deCnis ? 'Substituir o extrato anterior' : 'Importar'}</button></div>
           </div>

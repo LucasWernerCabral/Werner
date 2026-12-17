@@ -101,10 +101,16 @@ Competência Remuneração Indicadores Competência Remuneração Indicadores
 05/2010 1.300,00
 Competência Data Pgto. Contribuição Salário Contribuição Indicadores
 01/2018 15/02/2018 190,80 954,00
-05/2010 15/06/2010 110,00 500,00`
+05/2010 15/06/2010 110,00 500,00
+Origem 10 Contribuinte Individual 01/02/2022 30/06/2024 999.99999.99-9
+02/2022   45.078.180   45.078.180/0001-62   Não Cooperado   1.212,00
+Vínculo 12 Data Início 08/07/2024 08/04/2026 04/2026 999.99999.99-9 1173
+03/2023   15/03/2023   325,50   IREC-MEI   04/2023   05/04/2023   325,50   IREC-MEI 65,10   65,10
+Extrato Previdenciário 17/12/2026 20:11:52 Decreto 3.048/99`
     const r = lerCnis(txt)
     expect(r.contribuicoes).toEqual([
       { competencia: '2010-03', valor: 1200 }, { competencia: '2010-04', valor: 1250.5 }, { competencia: '2010-05', valor: 1800 }, { competencia: '2018-01', valor: 954 },
+      { competencia: '2022-02', valor: 1212 }, { competencia: '2023-03', valor: 1302, categoria: 'simplificado' }, { competencia: '2023-04', valor: 1302, categoria: 'simplificado' },
     ])
   })
 
