@@ -12,7 +12,7 @@ Painel pessoal com os projetos do Lucas: menu lateral, números do dia, projetos
 | `firestore.rules` | As regras do banco que decidem quem vê cada projeto |
 | `robo/` | O robô (Google Apps Script) que traz as agendas do Google, do Outlook e do Airbnb para a Minha Agenda |
 | `vendor/firebase/` | Biblioteca do login e do banco |
-| `risco/`, `cardapio/`, `beach-house/`, `travessia/`, `passagens-aereas/` | Apps e páginas que rodam dentro do site |
+| `risco/`, `cardapio/`, `beach-house/`, `travessia/`, `passagens-aereas/`, `werner-invest/` | Apps e páginas que rodam dentro do site |
 | `icons/`, `manifest.webmanifest`, `sw.js` | Ícone na tela de início e funcionamento sem internet |
 
 ## Login e permissões (Firebase, grátis)
