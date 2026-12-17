@@ -3,6 +3,21 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.17.1] — 2026-12-17 — Implementação: Claude · Decisões: Lucas · Validação ChatGPT: pendente
+### Implantação (etapas 3 a 7 e 10–11 do roteiro, antecipadas a pedido do Lucas)
+- Supabase criado (projeto `werner-invest`, São Paulo, plano grátis) com as migrações 0001–0023 aplicadas, conferidas por hash a partir do GitHub.
+- App com login publicado no Hub (`werner-invest/app/`), usando a chave publicável do Supabase (pública por desenho; o RLS protege os dados). Cadastro público desligado no app; a conta do titular é criada no painel do Supabase.
+### Adicionado
+- Migração 0021: endurecimento do Security Advisor (caminho de busca fixo; funções de gatilho fora da API).
+- Migração 0022: views `mercado_variacao_dia` (maiores altas/baixas) e `mercado_busca_ativos` (busca por ticker ou empresa), com `security_invoker`.
+- Migração 0023: coleta diária **no próprio banco** (http + pg_cron), sem servidor nem senha fora do Supabase: Yahoo Finance (fonte gratuita, não oficial, aprovada pelo Lucas para uso pessoal) para 131 ativos + Ibovespa, e Selic meta do Banco Central (SGS 432). Dias úteis às 19h30 e revisão aos sábados. Carga inicial de 5 anos (≈160 mil cotações). Registro em `atualizacoes_mercado`; nada é apagado.
+- Mercado estilo Home Broker: busca por ativo ou empresa, abas Acompanhando / Maiores altas / Maiores baixas (só com mais de R$ 5 mi negociados no dia), estrela para acompanhar, avatar por ticker (sem logotipos de terceiros).
+- Tema claro, escuro ou automático (botão na barra superior; preferência guardada no aparelho).
+### Limitações conhecidas
+- IFIX: o Yahoo só fornece o valor do dia; o histórico vai se formando a partir de 17/12/2026.
+- Fechamento do Yahoo já ajustado por desdobramentos; volume financeiro estimado (quantidade × fechamento).
+- Indicadores fundamentalistas e Werner Score dependem da coleta da CVM (ainda não ligada).
+
 ## [0.17.0] — 2026-12-17 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
 Aberto a pedido do Lucas ("plataforma mais moderna, com indicadores das ações e gráficos como o app Bolsa do iPhone"), por cima do congelamento da D-083; só leitura e consultivo.
 ### Adicionado

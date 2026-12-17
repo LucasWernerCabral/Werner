@@ -3,13 +3,18 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { GraficoEvolucao, Minilinha } from '../components/Grafico'
 import { Icon } from '../components/Icon'
 import {
-  FAIXAS, INDICADORES_FUNDAMENTOS, alinhar, base100, carregarFundamentos, carregarPanorama, carregarSerie, dataCurta,
-  estatisticas, fmtCompacto, fmtNum, fmtPct, fmtPreco, fonteAtual, lerFavoritos, recortar, salvarFavoritos, tickerExiste,
-  variacao, type AtivoResumo, type Faixa, type Fundamentos, type Panorama, type Ponto, type TipoMercado,
+  FAIXAS, INDICADORES_FUNDAMENTOS, alinhar, base100, buscarAtivos, carregarFundamentos, carregarMaioresVariacoes, carregarPanorama,
+  carregarResumo, carregarSerie, corAvatar, dataCurta, estatisticas, fmtCompacto, fmtNum, fmtPct, fmtPreco, fonteAtual, lerFavoritos,
+  recortar, salvarFavoritos, variacao, type AtivoResumo, type Faixa, type Fundamentos, type Panorama, type Ponto, type ResultadoBusca,
+  type TipoMercado, type VariacaoDia,
 } from '../lib/mercado'
 
-type Filtro = 'todos' | 'acao' | 'fii' | 'etf'
-const FILTROS: { id: Filtro; rotulo: string }[] = [{ id: 'todos', rotulo: 'Todos' }, { id: 'acao', rotulo: 'Ações' }, { id: 'fii', rotulo: 'FIIs' }, { id: 'etf', rotulo: 'ETFs' }]
+type Aba = 'acompanhando' | 'altas' | 'baixas'
+const ABAS: { id: Aba; rotulo: string }[] = [{ id: 'acompanhando', rotulo: 'Acompanhando' }, { id: 'altas', rotulo: 'Maiores altas' }, { id: 'baixas', rotulo: 'Maiores baixas' }]
+
+export function Avatar({ codigo }: { codigo: string }) {
+  return <span className="avatar" style={{ background: corAvatar(codigo) }} aria-hidden="true">{codigo.slice(0, 2)}</span>
+}
 const ROTULO_TIPO: Record<TipoMercado, string> = { indice: 'Índice', acao: 'Ação', fii: 'FII', etf: 'ETF', bdr: 'BDR' }
 
 function Variacao({ v, modo = 'pct', tipo }: { v: { abs: number; pct: number } | null; modo?: 'pct' | 'abs'; tipo?: TipoMercado }) {
@@ -26,10 +31,12 @@ export function Mercado() {
   const [favoritos, setFavoritos] = useState<string[]>(() => lerFavoritos())
   const [panorama, setPanorama] = useState<Panorama | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const [filtro, setFiltro] = useState<Filtro>('todos')
+  const [aba, setAba] = useState<Aba>('acompanhando')
   const [modoVar, setModoVar] = useState<'pct' | 'abs'>('pct')
   const [busca, setBusca] = useState('')
-  const [msgBusca, setMsgBusca] = useState<string | null>(null)
+  const [resultados, setResultados] = useState<ResultadoBusca[] | null>(null)
+  const [ranking, setRanking] = useState<{ aba: Aba; itens: VariacaoDia[] } | null>(null)
+  const [avulso, setAvulso] = useState<AtivoResumo | null>(null)
 
   useEffect(() => {
     let vivo = true
@@ -37,29 +44,45 @@ export function Mercado() {
     return () => { vivo = false }
   }, [favoritos])
 
+  // busca com pequena espera entre as letras
+  useEffect(() => {
+    if (busca.trim().length < 2) return
+    let vivo = true
+    const t = setTimeout(() => { buscarAtivos(busca).then((r) => vivo && setResultados(r)).catch(() => vivo && setResultados([])) }, 250)
+    return () => { vivo = false; clearTimeout(t) }
+  }, [busca])
+  useEffect(() => {
+    if (aba === 'acompanhando' || ranking?.aba === aba) return
+    let vivo = true
+    carregarMaioresVariacoes(aba).then((itens) => vivo && setRanking({ aba, itens })).catch(() => vivo && setRanking({ aba, itens: [] }))
+    return () => { vivo = false }
+  }, [aba, ranking])
+
   const todos = useMemo(() => [...(panorama?.indices ?? []), ...(panorama?.ativos ?? [])], [panorama])
-  const lista = (panorama?.ativos ?? []).filter((a) => filtro === 'todos' || a.tipo === filtro)
-  const selecionado = codigo ? todos.find((a) => a.codigo === codigo.toUpperCase()) ?? null : null
+  const lista = panorama?.ativos ?? []
+  const cod = codigo?.toUpperCase()
+  const naLista = cod ? todos.find((a) => a.codigo === cod) ?? null : null
+  // ativo aberto pela busca ou pelo ranking, fora da lista
+  useEffect(() => {
+    if (!cod || naLista || !panorama || avulso?.codigo === cod) return
+    let vivo = true
+    carregarResumo(cod).then((r) => vivo && setAvulso(r ?? { codigo: cod, nome: '', tipo: 'acao', serie: [] })).catch(() => undefined)
+    return () => { vivo = false }
+  }, [cod, naLista, panorama, avulso])
+  const selecionado = naLista ?? (avulso && avulso.codigo === cod && avulso.serie.length ? avulso : null)
+  const acompanhados = favoritos.length ? favoritos : lista.map((a) => a.codigo)
   const ibov = panorama?.indices.find((i) => i.codigo === 'IBOV') ?? null
   // No computador, sem nada escolhido, o Ibovespa abre ao lado (como no app Bolsa).
   const emDetalhe = selecionado ?? (ibov && !codigo ? ibov : null)
 
-  async function adicionar(ev: FormEvent) {
+  function abrirPrimeiro(ev: FormEvent) {
     ev.preventDefault()
-    const t = busca.trim().toUpperCase()
-    setMsgBusca(null)
-    if (!/^[A-Z0-9]{4}[0-9]{1,2}$/.test(t)) { setMsgBusca('Digite um ticker da B3, por exemplo ABCD3 ou ABCD11.'); return }
-    const atual = favoritos.length ? favoritos : (panorama?.ativos ?? []).map((a) => a.codigo)
-    if (atual.includes(t)) { navegar(`/mercado/${t}`); setBusca(''); return }
-    if (!(await tickerExiste(t))) { setMsgBusca(`${t} não está no cadastro de ativos${fonte.tipo === 'demo' ? ' da demonstração' : ''}.`); return }
-    const nova = [...atual, t]
-    salvarFavoritos(nova); setFavoritos(nova); setBusca('')
-    navegar(`/mercado/${t}`)
+    const r = resultados?.[0]
+    if (r) { navegar(`/mercado/${r.codigo}`); setBusca(''); setResultados(null) }
   }
-  function remover(t: string) {
-    const nova = (favoritos.length ? favoritos : (panorama?.ativos ?? []).map((a) => a.codigo)).filter((x) => x !== t)
+  function alternarAcompanhar(t: string) {
+    const nova = acompanhados.includes(t) ? acompanhados.filter((x) => x !== t) : [...acompanhados, t]
     salvarFavoritos(nova); setFavoritos(nova)
-    if (codigo === t) navegar('/mercado')
   }
 
   if (fonte.tipo === 'indisponivel') {
@@ -100,33 +123,66 @@ export function Mercado() {
 
       <div className="mercado-grade">
         <section className="cartao lista-acoes" aria-label="Lista de acompanhamento">
-          <div className="lista-cabecalho">
-            <h2>Acompanhando</h2>
-            <button className="pilula-btn" onClick={() => setModoVar((m) => (m === 'pct' ? 'abs' : 'pct'))} title="Alternar entre % e R$">
-              {modoVar === 'pct' ? '%' : 'R$'}
-            </button>
-          </div>
-          <form onSubmit={adicionar} className="busca-ticker">
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Adicionar ticker (ex.: ABCD3)" aria-label="Adicionar ticker" maxLength={6} autoCapitalize="characters" />
-            <button className="btn-primario" type="submit" aria-label="Adicionar"><Icon nome="aportes" size={18} /></button>
+          <form onSubmit={abrirPrimeiro} className="busca-ativo" role="search">
+            <Icon nome="busca" size={18} />
+            <input value={busca} onChange={(e) => { setBusca(e.target.value); if (e.target.value.trim().length < 2) setResultados(null) }}
+              placeholder="Buscar por ativo ou empresa" aria-label="Buscar por ativo ou empresa" maxLength={40} enterKeyHint="search" />
+            {busca && <button type="button" className="limpar" onClick={() => { setBusca(''); setResultados(null) }} aria-label="Limpar busca"><Icon nome="fechar" size={14} /></button>}
           </form>
-          {msgBusca && <p className="suave pequeno">{msgBusca}</p>}
-          <div className="segmentos" role="tablist">
-            {FILTROS.map((f) => <button key={f.id} role="tab" aria-selected={filtro === f.id} className={filtro === f.id ? 'ativo' : ''} onClick={() => setFiltro(f.id)}>{f.rotulo}</button>)}
-          </div>
-          <ul className="linhas-ativos">
-            {lista.map((a) => <LinhaAtivo key={a.codigo} a={a} ativo={emDetalhe?.codigo === a.codigo} modo={modoVar} onRemover={() => remover(a.codigo)} />)}
-            {panorama && !lista.length && <li className="suave pequeno vazio">Nada aqui ainda. Adicione um ticker acima.</li>}
-            {!panorama && !erro && [0, 1, 2, 3].map((k) => <li key={k} className="linha-ativo esqueleto" />)}
-          </ul>
-          {panorama?.atualizadoEm && <p className="suave pequeno rodape-lista">Último pregão: {dataCurta(panorama.atualizadoEm)}{fonte.tipo === 'supabase' ? ' · fechamento diário' : ''}</p>}
+          {resultados && busca.trim().length >= 2 ? (
+            <ul className="linhas-ativos resultados-busca" aria-label="Resultados da busca">
+              {resultados.map((r) => (
+                <li key={r.codigo} className="linha-ativo">
+                  <Link to={`/mercado/${r.codigo}`} onClick={() => { setBusca(''); setResultados(null) }} className="linha-simples">
+                    <Avatar codigo={r.codigo} />
+                    <span className="linha-nome"><strong>{r.codigo}</strong><small>{r.nome} · {ROTULO_TIPO[r.tipo]}</small></span>
+                  </Link>
+                  <button className={`estrela ${acompanhados.includes(r.codigo) ? 'marcada' : ''}`} onClick={() => alternarAcompanhar(r.codigo)}
+                    aria-pressed={acompanhados.includes(r.codigo)} aria-label={`${acompanhados.includes(r.codigo) ? 'Deixar de acompanhar' : 'Acompanhar'} ${r.codigo}`}>
+                    <Icon nome="score" size={18} />
+                  </button>
+                </li>
+              ))}
+              {!resultados.length && <li className="suave pequeno vazio">Nenhum ativo encontrado{fonte.tipo === 'demo' ? ' na demonstração (só empresas fictícias)' : ''}.</li>}
+            </ul>
+          ) : (
+            <>
+              <div className="abas-mercado" role="tablist" aria-label="Listas">
+                {ABAS.map((a) => <button key={a.id} role="tab" aria-selected={aba === a.id} className={aba === a.id ? 'ativo' : ''} onClick={() => setAba(a.id)}>{a.rotulo}</button>)}
+                {aba === 'acompanhando' && <button className="chip-var" onClick={() => setModoVar((m) => (m === 'pct' ? 'abs' : 'pct'))} title="Alternar entre % e R$" aria-label="Alternar entre porcentagem e reais">{modoVar === 'pct' ? '%' : 'R$'}</button>}
+              </div>
+              {aba === 'acompanhando' ? (
+                <ul className="linhas-ativos">
+                  {lista.map((a) => <LinhaAtivo key={a.codigo} a={a} ativo={emDetalhe?.codigo === a.codigo} modo={modoVar} onRemover={() => alternarAcompanhar(a.codigo)} />)}
+                  {panorama && !lista.length && <li className="suave pequeno vazio">Nada aqui ainda. Busque um ativo e toque na estrela.</li>}
+                  {!panorama && !erro && [0, 1, 2, 3].map((k) => <li key={k} className="linha-ativo esqueleto" />)}
+                </ul>
+              ) : (
+                <ul className="linhas-ativos">
+                  {ranking?.aba === aba ? ranking.itens.map((v) => (
+                    <li key={v.codigo} className={`linha-ativo ${emDetalhe?.codigo === v.codigo ? 'ativo' : ''}`}>
+                      <Link to={`/mercado/${v.codigo}`} className="linha-ranking">
+                        <Avatar codigo={v.codigo} />
+                        <span className="linha-nome"><strong>{v.nome}</strong><small>{v.codigo}</small></span>
+                        <span className="linha-preco"><strong>{fmtPreco(v.fechamento, v.tipo)}</strong><span className={v.pct >= 0 ? 'sobe seta' : 'desce seta'}>{v.pct >= 0 ? '↑' : '↓'} {fmtPct(Math.abs(v.pct), false)}</span></span>
+                      </Link>
+                    </li>
+                  )) : [0, 1, 2, 3].map((k) => <li key={k} className="linha-ativo esqueleto" />)}
+                  {ranking?.aba === aba && !ranking.itens.length && <li className="suave pequeno vazio">Sem dados do último pregão.</li>}
+                  {ranking?.aba === aba && ranking.itens.length > 0 && <li className="suave pequeno vazio">Variação do último pregão sobre o anterior{fonte.tipo === 'supabase' ? `, só ativos com mais de R$ 5 mi negociados no dia` : ''}.</li>}
+                </ul>
+              )}
+            </>
+          )}
+          {panorama?.atualizadoEm && <p className="suave pequeno rodape-lista">Último pregão: {dataCurta(panorama.atualizadoEm)}{fonte.tipo === 'supabase' ? ' · fechamento diário · fonte: Yahoo Finance (não oficial)' : ''}{fonte.tipo === 'supabase' && !favoritos.length ? ' · lista inicial: os mais negociados' : ''}</p>}
         </section>
 
         <section className="detalhe-ativo" aria-label="Detalhe">
           {codigo && <Link to="/mercado" className="voltar so-estreito"><span aria-hidden="true">‹</span> Mercado</Link>}
           {emDetalhe
-            ? <Detalhe key={emDetalhe.codigo} ativo={emDetalhe} ibov={ibov} demo={fonte.tipo === 'demo'} />
-            : codigo && panorama ? <div className="cartao suave">“{codigo}” não está na sua lista. Adicione pelo campo de busca.</div> : null}
+            ? <Detalhe key={emDetalhe.codigo} ativo={emDetalhe} ibov={ibov} demo={fonte.tipo === 'demo'}
+                acompanhando={acompanhados.includes(emDetalhe.codigo)} onAcompanhar={emDetalhe.tipo === 'indice' ? undefined : () => alternarAcompanhar(emDetalhe.codigo)} />
+            : cod && panorama && avulso?.codigo === cod ? <div className="cartao suave">Sem cotações de “{cod}” na base.</div> : cod ? <div className="grafico esqueleto" style={{ height: 300 }} /> : null}
         </section>
       </div>
       <p className="suave pequeno nota-consultiva">Informativo e consultivo: não é recomendação de compra ou venda e nenhuma ordem é executada.</p>
@@ -139,6 +195,7 @@ function LinhaAtivo({ a, ativo, modo, onRemover }: { a: AtivoResumo; ativo: bool
   return (
     <li className={`linha-ativo ${ativo ? 'ativo' : ''}`}>
       <Link to={`/mercado/${a.codigo}`}>
+        <Avatar codigo={a.codigo} />
         <span className="linha-nome"><strong>{a.codigo}</strong><small>{a.nome}</small></span>
         <Minilinha serie={a.serie.slice(-22)} sobe={v ? v.pct >= 0 : undefined} />
         <span className="linha-preco"><strong>{fmtPreco(a.serie.at(-1)?.fechamento, a.tipo)}</strong><Variacao v={v} modo={modo} tipo={a.tipo} /></span>
@@ -148,7 +205,7 @@ function LinhaAtivo({ a, ativo, modo, onRemover }: { a: AtivoResumo; ativo: bool
   )
 }
 
-function Detalhe({ ativo, ibov, demo }: { ativo: AtivoResumo; ibov: AtivoResumo | null; demo: boolean }) {
+function Detalhe({ ativo, ibov, demo, acompanhando, onAcompanhar }: { ativo: AtivoResumo; ibov: AtivoResumo | null; demo: boolean; acompanhando: boolean; onAcompanhar?: () => void }) {
   const [serie, setSerie] = useState<Ponto[] | null>(null)
   const [serieIbov, setSerieIbov] = useState<Ponto[] | null>(null)
   const [fund, setFund] = useState<Fundamentos | null>(null)
@@ -188,7 +245,13 @@ function Detalhe({ ativo, ibov, demo }: { ativo: AtivoResumo; ibov: AtivoResumo 
             <h2>{ativo.codigo} <span className="etiqueta">{ROTULO_TIPO[ativo.tipo]}</span></h2>
             <p className="suave">{ativo.nome}{ativo.setor ? ` · ${ativo.setor}` : ''}</p>
           </div>
-          {!indice && <Link className="etiqueta link-score" to="/score">Werner Score {fund?.score != null ? fmtNum(fund.score, 0) : '—'}</Link>}
+          <div className="detalhe-acoes">
+            {onAcompanhar && (
+              <button className={`estrela ${acompanhando ? 'marcada' : ''}`} onClick={onAcompanhar} aria-pressed={acompanhando} title={acompanhando ? 'Deixar de acompanhar' : 'Acompanhar'}
+                aria-label={`${acompanhando ? 'Deixar de acompanhar' : 'Acompanhar'} ${ativo.codigo}`}><Icon nome="score" size={20} /></button>
+            )}
+            {!indice && <Link className="etiqueta link-score" to="/score">Werner Score {fund?.score != null ? fmtNum(fund.score, 0) : '—'}</Link>}
+          </div>
         </div>
         <div className="preco-grande">
           <strong>{fmtPreco(ult?.fechamento, ativo.tipo)}</strong>
