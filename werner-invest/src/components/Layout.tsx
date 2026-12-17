@@ -40,10 +40,10 @@ function LayoutInterno() {
   const { session, sair } = useAuth()
   const [aberto, setAberto] = useState(false)
   const { pathname } = useLocation()
-  const atual = MODULOS.find((m) => m.rota === pathname)
+  const atual = MODULOS.find((m) => m.rota === pathname) ?? MODULOS.find((m) => m.rota !== '/' && pathname.startsWith(m.rota + '/'))
 
   const links = MODULOS.map((m) => (
-    <NavLink key={m.rota} to={m.rota} end onClick={() => setAberto(false)}
+    <NavLink key={m.rota} to={m.rota} end={m.rota === '/'} onClick={() => setAberto(false)}
       className={({ isActive }) => 'nav-item' + (isActive ? ' ativo' : '')} title={m.titulo}>
       <Icon nome={m.icone} />
       <span>{m.titulo}</span>
@@ -86,7 +86,7 @@ function LayoutInterno() {
 
       <nav className="barra-inferior">
         {MODULOS.filter((m) => m.principal).map((m) => (
-          <NavLink key={m.rota} to={m.rota} end className={({ isActive }) => (isActive ? 'ativo' : '')}>
+          <NavLink key={m.rota} to={m.rota} end={m.rota === '/'} className={({ isActive }) => (isActive ? 'ativo' : '')}>
             <Icon nome={m.icone} /><span>{m.titulo.split(' ')[0]}</span>
           </NavLink>
         ))}
