@@ -353,3 +353,69 @@ export const INDICADORES_FUNDAMENTOS: { chave: string; rotulo: string; fmt: (v: 
   { chave: 'margem_fcl_pct', rotulo: 'Margem FCL', fmt: (v) => fmtPct(v, false), dica: 'Fluxo de caixa livre ÷ receita' },
   { chave: 'beta', rotulo: 'Beta', fmt: (v) => fmtNum(v, 2), dica: 'Sensibilidade ao Ibovespa (1 = igual ao índice)' },
 ]
+
+// ---------------------------------------------------------------- Home Broker: altas/baixas, busca, resumo avulso
+export type VariacaoDia = { codigo: string; nome: string; tipo: TipoMercado; fechamento: number; pct: number }
+/** Liquidez mínima (volume financeiro do dia) para entrar em maiores altas/baixas: evita ativos quase sem negócio. */
+export const VOLUME_MINIMO_RANKING = 5_000_000
+
+export async function carregarMaioresVariacoes(ordem: 'altas' | 'baixas', limite = 15): Promise<VariacaoDia[]> {
+  if (modoDemo) {
+    const s = demo()
+    const lista = MODELOS_DEMO.filter((m) => m.tipo !== 'indice').map((m) => {
+      const [a, b] = s[m.codigo].slice(-2)
+      return { codigo: m.codigo, nome: m.nome, tipo: m.tipo, fechamento: b.fechamento, pct: (b.fechamento / a.fechamento - 1) * 100 }
+    })
+    return lista.filter((v) => (ordem === 'altas' ? v.pct > 0 : v.pct < 0)).sort((x, y) => (ordem === 'altas' ? y.pct - x.pct : x.pct - y.pct)).slice(0, limite)
+  }
+  if (!supabase) return []
+  let q = supabase.from('mercado_variacao_dia').select('ticker, nome, tipo_ativo, fechamento, variacao_pct').gte('volume_financeiro', VOLUME_MINIMO_RANKING)
+  q = ordem === 'altas' ? q.gt('variacao_pct', 0) : q.lt('variacao_pct', 0)
+  const { data, error } = await q.order('variacao_pct', { ascending: ordem === 'baixas' }).limit(limite)
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((x) => ({ codigo: x.ticker as string, nome: (x.nome as string) ?? x.ticker, tipo: (x.tipo_ativo as TipoMercado) ?? 'acao', fechamento: Number(x.fechamento), pct: Number(x.variacao_pct) }))
+}
+
+export type ResultadoBusca = { codigo: string; nome: string; tipo: TipoMercado }
+/** Busca por ticker ou nome da empresa (mínimo 2 letras). */
+export async function buscarAtivos(termo: string): Promise<ResultadoBusca[]> {
+  const t = termo.trim()
+  if (t.length < 2) return []
+  if (modoDemo) {
+    const n = normalizar(t)
+    return MODELOS_DEMO.filter((m) => m.tipo !== 'indice' && (normalizar(m.codigo).includes(n) || normalizar(m.nome).includes(n)))
+      .map((m) => ({ codigo: m.codigo, nome: m.nome, tipo: m.tipo }))
+  }
+  if (!supabase) return []
+  const seguro = t.replace(/[^\p{L}\p{N} ]/gu, '').slice(0, 40)
+  if (seguro.length < 2) return []
+  const { data, error } = await supabase.from('mercado_busca_ativos').select('ticker, nome, tipo_ativo')
+    .or(`ticker.ilike.${seguro.toUpperCase().replace(/ /g, '')}*,nome.ilike."*${seguro}*"`).order('ticker').limit(20)
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((x) => ({ codigo: x.ticker as string, nome: x.nome as string, tipo: x.tipo_ativo as TipoMercado }))
+}
+export const normalizar = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()
+
+/** Resumo de um ativo fora da lista (aberto pela busca ou por altas/baixas). */
+export async function carregarResumo(codigo: string): Promise<AtivoResumo | null> {
+  if (modoDemo) {
+    const m = MODELOS_DEMO.find((x) => x.codigo === codigo)
+    return m ? { codigo: m.codigo, nome: m.nome, tipo: m.tipo, setor: m.setor ?? null, serie: demo()[m.codigo].slice(-PONTOS_RESUMO) } : null
+  }
+  if (!supabase || !/^[A-Z0-9]{4}[0-9]{1,2}$/.test(codigo)) return null
+  const [{ data: cad }, { data: cot }] = await Promise.all([
+    supabase.from('mercado_busca_ativos').select('ticker, nome, tipo_ativo, setor').eq('ticker', codigo).limit(1),
+    supabase.from('mercado_cotacoes').select('data, fechamento, abertura, maxima, minima, volume_financeiro').eq('ticker', codigo).order('data', { ascending: false }).limit(PONTOS_RESUMO),
+  ])
+  const a = cad?.[0]
+  if (!a) return null
+  return { codigo, nome: a.nome as string, tipo: a.tipo_ativo as TipoMercado, setor: (a.setor as string) ?? null, serie: (cot ?? []).map(linhaCotacao).reverse() }
+}
+
+/** Cor do avatar pelo ticker (só identidade visual, sem logotipos de terceiros). */
+const CORES_AVATAR = ['#1F6FB2', '#0F766E', '#7C3AED', '#B45309', '#BE185D', '#15803D', '#4338CA', '#0E7490']
+export function corAvatar(codigo: string) {
+  let h = 0
+  for (const c of codigo.slice(0, 4)) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return CORES_AVATAR[h % CORES_AVATAR.length]
+}

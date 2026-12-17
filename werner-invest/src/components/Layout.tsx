@@ -6,6 +6,7 @@ import { MODULOS } from '../lib/modulos'
 import { useAuth } from '../auth/AuthProvider'
 import { modoDemo } from '../lib/supabase'
 import { Icon } from './Icon'
+import { useTema } from '../lib/tema'
 
 export function Marca({ compacta = false }: { compacta?: boolean }) {
   return (
@@ -33,6 +34,16 @@ function Sino() {
       <Icon nome="alertas" />
       {naoLidos > 0 && <span className="sino-contador">{naoLidos > 99 ? '99+' : naoLidos}</span>}
     </Link>
+  )
+}
+
+function BotaoTema() {
+  const { pref, proximo } = useTema()
+  const rotulo = pref === 'auto' ? 'Tema automático (segue o aparelho)' : pref === 'escuro' ? 'Tema escuro' : 'Tema claro'
+  return (
+    <button className="icone-btn" onClick={proximo} aria-label={`${rotulo}. Tocar para trocar`} title={rotulo}>
+      <Icon nome={pref === 'auto' ? 'temaAuto' : pref === 'escuro' ? 'lua' : 'sol'} />
+    </button>
   )
 }
 
@@ -74,6 +85,7 @@ function LayoutInterno() {
           </button>
           <h1>{atual?.titulo ?? 'Werner Invest'}</h1>
           <span className="selo-consultivo" title="A plataforma nunca executa ordens">Somente consulta</span>
+          <BotaoTema />
           {repositorio && <Sino />}
         </header>
         {modoDemo && (

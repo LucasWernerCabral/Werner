@@ -9,12 +9,18 @@ export async function criarBanco(usuarios: string[]) {
   const db = new PGlite()
   await db.exec(`
     create role authenticated nologin;
+    create role anon nologin;
     create schema auth;
+    create schema extensions;
+    create schema cron;
+    create function cron.schedule(nome text, quando text, comando text) returns bigint language sql as $$ select 1::bigint $$;
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}');
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth to authenticated;`)
-  for (const f of readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort()) await db.exec(readFileSync(join(DIR, f), 'utf8'))
+  // Extensões do Supabase (http, pg_cron) não existem no PGlite: as funções que as usam são criadas, mas não executadas nos testes.
+  const semExtensoes = (sql: string) => sql.replace(/^create extension if not exists (http|pg_cron)\b.*$/gm, '')
+  for (const f of readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort()) await db.exec(semExtensoes(readFileSync(join(DIR, f), 'utf8')))
   await db.exec(`grant usage on schema public to authenticated;
     grant select, insert, update, delete on all tables in schema public to authenticated;
     grant execute on all functions in schema public to authenticated;`)
