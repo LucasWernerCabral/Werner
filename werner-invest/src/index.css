@@ -600,3 +600,17 @@ a.indice-cartao:hover { transform: translateY(-2px); }
 @media (max-width: 440px) { .selo-consultivo { display: none; } .topo { gap: 6px; } .topo h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 @media (max-width: 899px) { .mercado-grade { grid-template-columns: minmax(0, 1fr); } }
 .busca-ativo input { width: 100%; }
+
+/* Aporte do dia (v0.18.0) */
+.mt { margin-top: 0.75rem; }
+.aporte-dia { border-top: 3px solid var(--hw-dourado); }
+.aporte-dia-total { margin: 0; font-size: 1.05rem; }
+.aporte-dia-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.aporte-dia-lista > li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.75rem; align-items: start; padding: 0.7rem 0.8rem; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo); }
+.aporte-dia-lista > li > div { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.aporte-dia-valor { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.aporte-dia-lista ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+.aporte-dia details > div, .aporte-dia details > p { margin-top: 0.5rem; }
+@media (max-width: 520px) {
+  .aporte-dia-lista > li { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+}

@@ -90,6 +90,8 @@ export interface RepositorioCarteira {
   salvarPerfil(p: Partial<PerfilInvestidor>): Promise<void>
   listarCarteiras(): Promise<Carteira[]>
   criarCarteira(nome: string): Promise<Carteira>
+  /** Só funciona com a carteira vazia (o banco recusa se houver qualquer registro). */
+  excluirCarteira(id: string): Promise<void>
   listarOperacoes(carteiraId: string): Promise<Operacao[]>
   salvarOperacao(op: NovaOperacao): Promise<void>
   excluirOperacao(id: string): Promise<void>
@@ -181,6 +183,11 @@ function repositorioSupabase(): RepositorioCarteira {
       const { data: u } = await sb.auth.getUser()
       const { data, error } = await sb.from('carteiras').insert({ nome, dono_id: u.user!.id }).select('id, nome, instituicao').single()
       erro(error); return data!
+    },
+    async excluirCarteira(id) {
+      const { error } = await sb.from('carteiras').delete().eq('id', id)
+      if (error?.message.includes('carteira_nao_vazia')) throw new Error('A carteira só pode ser excluída quando estiver vazia.')
+      erro(error)
     },
     async listarOperacoes(carteiraId) {
       const { data, error } = await sb.from('operacoes').select(COLUNAS).eq('carteira_id', carteiraId)
@@ -422,7 +429,7 @@ function repositorioSupabase(): RepositorioCarteira {
 }
 
 function repositorioMemoria(): RepositorioCarteira {
-  const carteiras: Carteira[] = []
+  let carteiras: Carteira[] = []
   let ops: Operacao[] = []
   let provs: Provento[] = []
   let recs: Recebimento[] = []
@@ -461,6 +468,10 @@ function repositorioMemoria(): RepositorioCarteira {
     },
     async listarCarteiras() { return [...carteiras] },
     async criarCarteira(nome) { const c = { id: novoId(), nome, instituicao: null }; carteiras.push(c); return c },
+    async excluirCarteira(id) {
+      if (ops.some((o) => o.carteira_id === id) || provs.some((p) => p.carteira_id === id)) throw new Error('A carteira só pode ser excluída quando estiver vazia.')
+      carteiras = carteiras.filter((c) => c.id !== id)
+    },
     async listarOperacoes(id) { return ops.filter((o) => o.carteira_id === id) },
     async salvarOperacao(op) {
       if (op.id) ops = ops.map((o) => (o.id === op.id ? { ...o, ...op, id: o.id } : o))
