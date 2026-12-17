@@ -1,0 +1,122 @@
+{
+  "metas": {
+    "acao": 10,
+    "fii": 5,
+    "etf": 5,
+    "bdr": 0,
+    "rf": 80
+  },
+  "saldo_rf": 200000,
+  "reserva_meta": 20000,
+  "reserva_saldo": 20000,
+  "posicoes": [
+    {
+      "ticker": "AAAA3",
+      "tipo": "acao",
+      "quantidade": 600,
+      "custo": 11000
+    }
+  ],
+  "mercado": [
+    {
+      "ticker": "AAAA3",
+      "tipo": "acao",
+      "cnpj": "1",
+      "setor": "Energia",
+      "grupo": "G1",
+      "preco": 20
+    },
+    {
+      "ticker": "BBBB3",
+      "tipo": "acao",
+      "cnpj": "2",
+      "setor": "Saneamento",
+      "grupo": "G2",
+      "preco": 25
+    },
+    {
+      "ticker": "CCCC3",
+      "tipo": "acao",
+      "cnpj": "3",
+      "setor": "Bancos",
+      "grupo": "G3",
+      "preco": 10
+    },
+    {
+      "ticker": "DDDD3",
+      "tipo": "acao",
+      "cnpj": "4",
+      "setor": "Seguros",
+      "grupo": "G4",
+      "preco": 15
+    },
+    {
+      "ticker": "EEEE3",
+      "tipo": "acao",
+      "cnpj": "5",
+      "setor": "Energia",
+      "grupo": "G5",
+      "preco": 42.37
+    }
+  ],
+  "candidatos": [
+    {
+      "ticker": "BBBB3",
+      "werner": 88,
+      "dividend": 80,
+      "stability": 80,
+      "safety": 85
+    },
+    {
+      "ticker": "CCCC3",
+      "werner": 90,
+      "dividend": 80,
+      "stability": 80,
+      "safety": 85
+    },
+    {
+      "ticker": "DDDD3",
+      "werner": 82,
+      "dividend": 80,
+      "stability": 80,
+      "safety": 85
+    },
+    {
+      "ticker": "EEEE3",
+      "werner": 84,
+      "dividend": 75,
+      "stability": 72,
+      "safety": 81
+    },
+    {
+      "ticker": "FFFF3",
+      "werner": 95,
+      "dividend": 90,
+      "stability": 90,
+      "safety": 60
+    }
+  ],
+  "descricao": "Limite por ativo apertado: a quantidade é reduzida até caber",
+  "params": {
+    "confirma_formacao": true,
+    "limite_ativo_pct": 8,
+    "limite_emissor_pct": 8
+  },
+  "reserva_acoes": 3000,
+  "aporte": 500,
+  "grupos": {
+    "DDDD3": [
+      "dividendos_estabilidade"
+    ]
+  },
+  "esperado": {
+    "resultado": "um_ativo",
+    "orcamento_acoes": 3151.64,
+    "itens": [
+      [
+        "DDDD3",
+        69
+      ]
+    ]
+  }
+}

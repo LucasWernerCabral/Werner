@@ -1,0 +1,81 @@
+# Coleta de dados PÚBLICOS de mercado (Fase 03, v0.9.0). Implementação: Claude · Revisão conceitual: ChatGPT.
+#
+# DESLIGADA até o Lucas criar o repositório e o Supabase: todo job exige a variável de repositório
+# COLETA_ATIVA = "true" (Settings → Secrets and variables → Actions → Variables).
+# A conexão usa o papel restrito "coletor_mercado" (segredo WERNER_COLETOR_DB_URL), nunca a service_role.
+# Sem gatilho de pull request: segredos nunca ficam expostos a código não revisado.
+# Horários em UTC (Brasília = UTC−3). Uma execução por rotina de cada vez (concurrency + trava no banco).
+name: Coleta de dados de mercado
+on:
+  schedule:
+    - cron: '0 10 * * 1-5'    # 07h  cadastro (CVM)
+    - cron: '0 23 * * 1-5'    # 20h  cotações (B3)
+    - cron: '0 0 * * 2-6'     # 21h  DFP/ITR (CVM)
+    - cron: '30 0 * * 2-6'    # 21h30 macro (BCB/IBGE)
+    - cron: '0 2 * * 2-6'     # 23h  Radar e depois Werner Score (só se as cotações do dia concluíram)
+    - cron: '0 9 * * 0'       # domingo 06h reconciliação semanal
+  workflow_dispatch:
+    inputs:
+      rotina: { description: 'cadastro, cotacoes, dfp, itr, macro, radar, score', required: true, default: 'macro' }
+      modo: { description: 'incremental, carga_inicial ou reconciliacao', required: true, default: 'incremental' }
+      gravar: { description: 'false = só simula e valida', required: true, default: 'false' }
+      permitir_em_avaliacao: { description: 'true só na validação inicial de uma fonte', required: true, default: 'false' }
+permissions:
+  contents: read
+jobs:
+  escolher:
+    if: vars.COLETA_ATIVA == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      rotinas: ${{ steps.r.outputs.rotinas }}
+      modo: ${{ steps.r.outputs.modo }}
+    steps:
+      - id: r
+        env:
+          EVENTO: ${{ github.event_name }}
+          AGENDA: ${{ github.event.schedule }}
+          ROTINA: ${{ inputs.rotina }}
+          MODO: ${{ inputs.modo }}
+        run: |
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            case "$ROTINA" in cadastro|cotacoes|dfp|itr|macro|radar|score) ;; *) echo "rotina inválida"; exit 1;; esac
+            case "$MODO" in incremental|carga_inicial|reconciliacao) ;; *) echo "modo inválido"; exit 1;; esac
+            echo "rotinas=[\"$ROTINA\"]" >> "$GITHUB_OUTPUT"; echo "modo=$MODO" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          case "$AGENDA" in
+            '0 10 * * 1-5') echo 'rotinas=["cadastro"]' >> "$GITHUB_OUTPUT"; echo "modo=incremental" >> "$GITHUB_OUTPUT";;
+            '0 23 * * 1-5') echo 'rotinas=["cotacoes"]' >> "$GITHUB_OUTPUT"; echo "modo=incremental" >> "$GITHUB_OUTPUT";;
+            '0 0 * * 2-6')  echo 'rotinas=["dfp","itr"]' >> "$GITHUB_OUTPUT"; echo "modo=incremental" >> "$GITHUB_OUTPUT";;
+            '30 0 * * 2-6') echo 'rotinas=["macro"]' >> "$GITHUB_OUTPUT"; echo "modo=incremental" >> "$GITHUB_OUTPUT";;
+            '0 2 * * 2-6')  echo 'rotinas=["radar","score"]' >> "$GITHUB_OUTPUT"; echo "modo=incremental" >> "$GITHUB_OUTPUT";;
+            '0 9 * * 0')    echo 'rotinas=["cotacoes","dfp","itr","macro"]' >> "$GITHUB_OUTPUT"; echo "modo=reconciliacao" >> "$GITHUB_OUTPUT";;
+          esac
+  coletar:
+    needs: escolher
+    if: vars.COLETA_ATIVA == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        rotina: ${{ fromJSON(needs.escolher.outputs.rotinas) }}
+    concurrency: { group: 'coleta-${{ matrix.rotina }}', cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r coleta/requirements.txt
+      - name: Coletar
+        working-directory: coleta
+        env:
+          WERNER_COLETOR_DB_URL: ${{ secrets.WERNER_COLETOR_DB_URL }}
+          ROTINA: ${{ matrix.rotina }}
+          MODO: ${{ needs.escolher.outputs.modo }}
+          GRAVAR: ${{ github.event_name == 'schedule' || inputs.gravar == 'true' }}
+          EM_AVALIACAO: ${{ inputs.permitir_em_avaliacao == 'true' }}
+        run: |
+          args="$ROTINA --modo $MODO"
+          [ "$GRAVAR" = "true" ] && args="$args --gravar"
+          [ "$EM_AVALIACAO" = "true" ] && args="$args --permitir-em-avaliacao"
+          python -m werner_coleta $args

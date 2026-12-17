@@ -1,0 +1,9 @@
+# Revisão do ChatGPT sobre a v0.10.0 (17/12/2026, enviada pelo Claude pelo computador do Lucas)
+
+- v0.10.0 aprovada com ajustes; v0.11 Werner Score autorizada (pesos originais 25/20/15/15/10/5/5/5).
+- Classificação: 90–100 Excelente, 80–89 Alta, 70–79 Moderada, 60–69 Atenção, 40–59 Baixa, 0–39 Incompatível (aderência à metodologia, não garantia).
+- Faixas fixas versionadas (percentil setorial só complementar no futuro). Critérios por categoria: não financeiras (DL/EBITDA, cobertura de juros; ROIC; FCL; margens; P/L, EV/EBITDA), bancos (Basileia, inadimplência, cobertura; ROE; eficiência; P/L, P/VP), seguradoras (solvência; ROE; índice combinado; P/L, P/VP).
+- Essenciais: estabilidade, dividendos, SAÚDE FINANCEIRA, lucros. Situações: definitivo (cobertura ≥ 80% + essenciais), provisório (< 80%, essencial ausente ou desatualizado), em conferência (divergência), não calculado. Cobertura pelos pesos avaliados (inclusive dentro do critério). NÃO redistribuir pesos ausentes: mostrar pontuação comprovada, cobertura e intervalo possível. Provisórios fora do ranking principal.
+- Governança preliminar: segmento B3 60% (NM 100, N2 85, N1 70, Tradicional 50) + free float 40% (≥50 100; 35–50 85; 25–35 70; 20–25 55; 15–20 40; <15 20); rótulo "Governança — avaliação preliminar" até o FRE.
+- Ajustes v0.10: 2,5× a mediana só SINALIZA possível extraordinário (classificação documental prevalece); ausência de proventos só com cobertura comprovada do ativo e período; PL negativo/recuperação judicial impedem classificação Alta/Excelente; estabilidade setorial sem nota fixa por percepção (critérios objetivos versionados); valuation por indicadores, nunca preço unitário; histórico do Score com versão, fontes, critérios e justificativas; backtesting obrigatório antes da validação definitiva.
+- Próximas: v0.12 Dividend/Stability/Safety Score, v0.13 compatibilidade, v0.14 aporte inteligente, v0.15 assistente IA.
