@@ -1,0 +1,3 @@
+# Coleta de dados públicos de mercado (Fase 03). Versões fixas.
+# Só a gravação no banco precisa de dependência externa; leitura e validação usam a biblioteca padrão.
+psycopg[binary]==3.2.3

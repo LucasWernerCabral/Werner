@@ -1,0 +1,11 @@
+# Revisão do ChatGPT sobre a v0.12.0 (17/12/2026, enviada pelo Claude pelo computador do Lucas)
+
+- v0.12.0 aprovada com ajustes; v0.13 compatibilidade autorizada. Pesos dos 4 scores preservados.
+- Ajustes: Dividend Score com saúde financeira também essencial; atualização dos fundamentos respeita o calendário regulatório do emissor (prorrogações e dispensas); "definitivo" = dentro da metodologia, ainda não validado empiricamente (sem backtesting).
+- Compatibilidade: limites (configuráveis) ativo 15%, emissor 20%, setor 30%, grupo econômico 25%, aplicados à parcela de renda variável; concentração também sobre o patrimônio total sem a reserva. Alocação 80/10/5/5 atual e simulada; reserva separada. Aporte hipotético = aporte do perfil (R$ 500), outros valores simuláveis; cotação válida, lote, custos, sobra; dinheiro novo ≠ recurso já na carteira (sem duplicar). Antes/depois: peso do ativo, emissor, setor, classe, volatilidade, concentração, distância da meta.
+- Correlação: 252 pregões (complemento 756), mínimo 126 observações coincidentes, retornos ajustados; baixa < 0,30, moderada 0,30–0,70, alta ≥ 0,70 (ressalva, não exclusão). Renda fixa nunca com volatilidade zero: sem série adequada, mostrar a volatilidade da parcela de renda variável à parte.
+- Classes: Compatível / Compatível com ressalvas / Incompatível (impedimento, limite obrigatório ou agrava exposição excessiva) / Não avaliado (dados insuficientes).
+- Proteções: reserva abaixo da meta → restrição para RV; ativo acima do limite → nunca compatível se o aporte aumenta a exposição; carteira sem avaliação atualizada → análise provisória; ON/PN/units do mesmo emissor consolidados; carteira vazia → qualidade + alocação inicial, sem correlação inventada; nunca sugerir venda nem executar.
+- Provisórios: análise preliminar em monitoramento (podem ser simulados, sem classificação definitiva nem seleção automática); em conferência aguarda; não calculado = não avaliado; impedimento = incompatível/inelegível. Requisitos mínimos para análise completa: Werner 80, Safety 80, Stability 70, Dividend 70 (configuráveis).
+- Tela "Compatibilidade com a carteira": abas Compatíveis, Com ressalvas, Incompatíveis, Em monitoramento, Simular aporte; cada ativo com scores, motivos, impacto, riscos, fontes e data.
+- Próximas: v0.14 aporte inteligente, v0.15 assistente IA.
