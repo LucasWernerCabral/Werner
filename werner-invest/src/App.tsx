@@ -7,6 +7,7 @@ import { Painel } from './pages/Painel'
 import { Score } from './pages/Score'
 import { Compatibilidade } from './pages/Compatibilidade'
 import { AporteInteligente } from './pages/AporteInteligente'
+import { Aposentadoria } from './pages/Aposentadoria'
 import { Assistente } from './pages/Assistente'
 import { Custos } from './pages/Custos'
 import { Relatorios } from './pages/Relatorios'
@@ -20,7 +21,7 @@ import { Carteira } from './pages/carteira/Carteira'
 import { EmBreve } from './pages/EmBreve'
 import { MODULOS } from './lib/modulos'
 
-const PRONTAS: Record<string, ReactNode> = { '/': <Painel />, '/score': <Score />, '/custos': <Custos />, '/carteira': <Carteira />, '/dividendos': <Carteira abaInicial="proventos" />, '/relatorios': <Relatorios />, '/simulador': <Simulador />, '/aportes': <Aportes />, '/configuracoes': <Configuracoes />, '/alertas': <Alertas />, '/radar': <Radar />, '/mercado': <Mercado />, '/compatibilidade': <Compatibilidade />, '/aporte-inteligente': <AporteInteligente />, '/assistente': <Assistente /> }
+const PRONTAS: Record<string, ReactNode> = { '/': <Painel />, '/score': <Score />, '/custos': <Custos />, '/carteira': <Carteira />, '/dividendos': <Carteira abaInicial="proventos" />, '/relatorios': <Relatorios />, '/simulador': <Simulador />, '/aportes': <Aportes />, '/configuracoes': <Configuracoes />, '/alertas': <Alertas />, '/radar': <Radar />, '/mercado': <Mercado />, '/compatibilidade': <Compatibilidade />, '/aporte-inteligente': <AporteInteligente />, '/assistente': <Assistente />, '/aposentadoria': <Aposentadoria /> }
 
 function Protegida({ children }: { children: ReactNode }) {
   const { session, carregando } = useAuth()
