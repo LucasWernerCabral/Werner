@@ -13,6 +13,7 @@ import { ROTULO_RESULTADO, VERSAO_APORTE, simularAporteInteligente, type Movimen
 import type { PainelScore } from '../lib/score'
 import type { GrupoRadar } from '../lib/radar'
 import { dataBr } from '../lib/formato'
+import { AporteDoDia } from '../components/AporteDoDia'
 
 const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? '—' : `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`)
@@ -27,7 +28,20 @@ const ROTULO_SITUACAO: Record<SimulacaoSalva['situacao'], string> = { salva: 'Sa
 const movimento = (m: MovimentoSugerido, simulacao_id: string): MovimentoReserva =>
   ({ classe: m.classe as MovimentoReserva['classe'], tipo_movimento: m.tipo, valor: m.valor, origem: 'aporte', simulacao_id })
 
+/** Página: Aporte do dia em destaque; a simulação pelo Werner Score (experimental) fica recolhida. */
 export function AporteInteligente() {
+  return (
+    <div className="pilha">
+      <AporteDoDia />
+      <details className="cartao">
+        <summary><strong>Simulação avançada pelo Werner Score</strong> <span className="pequeno suave">(experimental; depende da coleta de balanços da CVM, ainda pendente)</span></summary>
+        <div className="mt"><AporteInteligenteAvancado /></div>
+      </details>
+    </div>
+  )
+}
+
+function AporteInteligenteAvancado() {
   const { perfil } = usePerfil()
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState<string | null>(null)

@@ -5,6 +5,7 @@
  * Na demonstração pública os dados são FICTÍCIOS, gerados no aparelho, com tickers inventados.
  */
 import { supabase, modoDemo } from './supabase'
+import type { IndicadorAporte } from './aporteDoDia'
 
 export type Ponto = { data: string; fechamento: number; abertura?: number | null; maxima?: number | null; minima?: number | null; volume?: number | null }
 export type TipoMercado = 'indice' | 'acao' | 'fii' | 'etf' | 'bdr'
@@ -423,4 +424,40 @@ export function corAvatar(codigo: string) {
   let h = 0
   for (const c of codigo.slice(0, 4)) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return CORES_AVATAR[h % CORES_AVATAR.length]
+}
+
+// ---------------------------------------------------------------- Aporte do dia (v0.18.0)
+/** Indicadores do último pregão para o Aporte do dia (visão mercado_indicadores_aporte, recalculada após a coleta). */
+export async function carregarIndicadoresAporte(): Promise<IndicadorAporte[]> {
+  if (modoDemo) {
+    const s = demo()
+    return MODELOS_DEMO.filter((m) => m.tipo !== 'indice').map((m) => {
+      const serie = s[m.codigo]
+      const ult = serie[serie.length - 1]
+      const ano = serie.slice(-252)
+      const rets = ano.slice(1).map((p, i) => Math.log(p.fechamento / ano[i].fechamento))
+      const media = rets.reduce((a, b) => a + b, 0) / rets.length
+      const vol = Math.sqrt(rets.reduce((a, b) => a + (b - media) ** 2, 0) / (rets.length - 1)) * Math.sqrt(252) * 100
+      let pico = 0, queda = 0
+      for (const p of serie.slice(-756)) { pico = Math.max(pico, p.fechamento); queda = Math.min(queda, (p.fechamento / pico - 1) * 100) }
+      const liq = serie.slice(-63).reduce((a, p) => a + (p.volume ?? 0), 0) / 63
+      return {
+        ticker: m.codigo, tipo: m.tipo, nome: m.nome, data: ult.data, preco: ult.fechamento,
+        dy12m: m.tipo === 'etf' ? 0 : (m.fund?.dy_recorrente_12m_pct ?? null), anosProventos5a: m.tipo === 'etf' ? 0 : 5, mesesProventos12m: m.tipo === 'fii' ? 12 : 4,
+        vol1a: Number(vol.toFixed(2)), pregoes1a: ano.length, queda3a: Number(queda.toFixed(2)), liquidez3m: Math.round(liq), inicioHistorico: serie[0].data,
+      }
+    })
+  }
+  if (!supabase) return []
+  const { data, error } = await supabase.from('mercado_indicadores_aporte')
+    .select('ticker, tipo_ativo, nome, data, preco, dy_12m_pct, anos_com_proventos_5a, meses_com_proventos_12m, volatilidade_1a_pct, pregoes_1a, maior_queda_3a_pct, liquidez_media_3m, inicio_historico')
+    .in('tipo_ativo', ['acao', 'fii', 'etf']).limit(1000)
+  if (error) throw new Error(error.message)
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+  return (data ?? []).map((x) => ({
+    ticker: x.ticker as string, tipo: x.tipo_ativo as string, nome: x.nome as string, data: x.data as string, preco: Number(x.preco),
+    dy12m: num(x.dy_12m_pct), anosProventos5a: Number(x.anos_com_proventos_5a ?? 0), mesesProventos12m: Number(x.meses_com_proventos_12m ?? 0),
+    vol1a: num(x.volatilidade_1a_pct), pregoes1a: num(x.pregoes_1a), queda3a: num(x.maior_queda_3a_pct), liquidez3m: num(x.liquidez_media_3m),
+    inicioHistorico: (x.inicio_historico as string) ?? null,
+  }))
 }

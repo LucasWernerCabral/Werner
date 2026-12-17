@@ -3,6 +3,14 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.18.0] — 2026-12-17 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
+### Adicionado
+- **Aporte do dia** (topo do Aporte Inteligente): você informa quanto vai investir hoje e a plataforma monta a compra: divide o valor entre renda fixa, ações, FIIs e ETF para aproximar a carteira das metas (80/10/5/5, sem vender nada) e escolhe os ativos por regras públicas (liquidez, proventos em todos os últimos 5 anos ou 11 de 12 meses nos FIIs, dividend yield de 12 meses dentro de uma faixa, volatilidade e maior queda limitadas, 3 anos de histórico). Quantidades inteiras (mercado fracionário), taxa B3 incluída, sobra para o Tesouro Selic com o motivo, reserva de emergência primeiro, preferência por diversificar. Mostra o "porquê" de cada ativo e como a carteira fica depois. Consultivo: nada é executado.
+- Migração 0025: proventos pagos pelo Yahoo (5 anos, atualizados na coleta diária; status "incompleto", sem separar dividendo de JCP) e visão materializada `mercado_indicadores_aporte` (DY 12m, anos/meses com proventos, volatilidade 1 ano, maior queda 3 anos, liquidez 3 meses), recalculada após cada coleta. Dias sem negócio (preço repetido) ficam fora da volatilidade.
+- Migração 0024 e Carteira: **excluir carteira** quando ela está vazia (sem operações, eventos, transferências, proventos ou importações); o banco recusa a exclusão de carteira com histórico.
+### Mudado
+- A simulação pelo Werner Score (v0.14) fica recolhida como "Simulação avançada" até a coleta da CVM ser ligada.
+
 ## [0.17.1] — 2026-12-17 — Implementação: Claude · Decisões: Lucas · Validação ChatGPT: pendente
 ### Implantação (etapas 3 a 7 e 10–11 do roteiro, antecipadas a pedido do Lucas)
 - Supabase criado (projeto `werner-invest`, São Paulo, plano grátis) com as migrações 0001–0023 aplicadas, conferidas por hash a partir do GitHub.

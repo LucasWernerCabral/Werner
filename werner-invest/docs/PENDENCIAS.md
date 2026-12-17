@@ -4,7 +4,9 @@ Marque `[x]` ao concluir e registre no CHANGELOG. Indique quem pegou a tarefa: `
 
 ## Mercado (v0.17.0)
 - [x] Cotações reais: Supabase criado e coleta diária ligada (Yahoo Finance, 0023).
-- [ ] Lucas: criar a própria conta no painel do Supabase, desligar cadastro público e configurar a URL do app (ver mensagem de 17/12).
+- [x] Conta do titular criada, cadastro público desligado e URL do app configurada (17/12).
+- [ ] Validar com o ChatGPT os filtros e limites do Aporte do dia (D-087) e trocar o DY do Yahoo pelo da CVM/RI quando a coleta existir.
+- [ ] Previdência privada na carteira e simulador de aposentadoria/INSS (pedido do Lucas em 17/12).
 - [ ] Ligar coleta CVM (cadastro, DFP/ITR) para fundamentos, Radar e Werner Score.
 - [ ] Remover o esquema temporário `implantacao_tmp` depois das próximas migrações.
 - [ ] Fonte do Ibovespa/IFIX (`b3_indices`) com formato e condições de uso validados.

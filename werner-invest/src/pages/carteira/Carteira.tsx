@@ -51,6 +51,17 @@ export function Carteira({ abaInicial = 'geral' }: { abaInicial?: Aba }) {
     setForm(null)
     await recarregar()
   }
+  const vazia = ops.length === 0 && eventos.length === 0 && transferencias.length === 0
+  async function excluirCarteira() {
+    const c = carteiras!.find((x) => x.id === atualId)
+    if (!c || !window.confirm(`Excluir a carteira "${c.nome}"? Ela está vazia e não pode ser recuperada depois.`)) return
+    setAviso(null)
+    try {
+      await repositorio!.excluirCarteira(c.id)
+      const resto = carteiras!.filter((x) => x.id !== c.id)
+      setCarteiras(resto); setAtualId(resto[0]?.id ?? null)
+    } catch (e) { setAviso((e as Error).message) }
+  }
   async function excluir(o: Operacao) {
     const problemas = validarMudanca(ops, ops.filter((x) => x.id !== o.id), movimentos)
     if (problemas.length) { setAviso(problemas[0].mensagem + ' Exclua ou ajuste a venda primeiro.'); return }
@@ -69,6 +80,7 @@ export function Carteira({ abaInicial = 'geral' }: { abaInicial?: Aba }) {
               {carteiras.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
             </select>
           : <strong>{carteiras[0].nome}</strong>}
+        {vazia && <button className="btn-secundario" onClick={excluirCarteira} title="Disponível só com a carteira vazia">Excluir carteira</button>}
         {aba !== 'proventos' && aba !== 'importacoes' && aba !== 'eventos' && <button className="btn-primario" onClick={() => { setForm({ editando: null }); setAba('operacoes') }}>+ Nova operação</button>}
       </div>
 
