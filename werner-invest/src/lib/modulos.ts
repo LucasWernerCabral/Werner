@@ -12,6 +12,8 @@ export type Modulo = {
 export const MODULOS: Modulo[] = [
   { rota: '/', titulo: 'Painel', icone: 'painel', fase: 'Fase 02', secaoPdf: '5', principal: true,
     resumo: 'Visão consolidada: patrimônio, rentabilidade, dividendos, distribuição, risco e comparativo com CDI, IPCA e Ibovespa.' },
+  { rota: '/mercado', titulo: 'Mercado', icone: 'mercado', fase: 'v0.17 (gráficos prontos; cotações reais com a coleta ligada)', secaoPdf: '5 e 6', principal: true,
+    resumo: 'Ibovespa, IFIX e ações acompanhadas com gráficos de evolução (1 semana a 5 anos), comparação com o Ibovespa e indicadores.' },
   { rota: '/radar', titulo: 'Radar de ações', icone: 'radar', fase: 'Fase 03 (Radar pronto; aguarda a coleta ser ligada)', secaoPdf: '6 e 9', principal: true,
     resumo: 'Monitoramento diário da B3 em três grupos: pagadoras de dividendos, baixa volatilidade e as que atendem aos dois critérios.' },
   { rota: '/score', titulo: 'Werner Score', icone: 'score', fase: 'Fase 04 (Score pronto; aguarda a coleta ser ligada)', secaoPdf: '7',

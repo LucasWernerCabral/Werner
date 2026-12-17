@@ -9,6 +9,7 @@ import { PERFIL_PADRAO, repositorio, type PerfilInvestidor } from '../lib/reposi
 import { usePerfil } from '../lib/usePerfil'
 import { METAS } from '../lib/simulador'
 import { brl } from '../lib/formato'
+import { MercadoResumo } from './Mercado'
 
 // Só números calculados do que está cadastrado; o que depende de cotação (Fase 03) segue como "—".
 type Ind = { titulo: string; valor: string; rodape: string }
@@ -76,6 +77,8 @@ export function Painel() {
           : 'Os indicadores aparecem como “—” até você cadastrar operações na Carteira. Valores a mercado dependem das cotações (Fase 03). Nenhum número é inventado.'}
         {erro && ' Não foi possível carregar a carteira agora.'}
       </div>
+
+      <MercadoResumo />
 
       <section className="grade-kpi">
         {indicadores.map((t) => (

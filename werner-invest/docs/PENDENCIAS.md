@@ -2,6 +2,11 @@
 
 Marque `[x]` ao concluir e registre no CHANGELOG. Indique quem pegou a tarefa: `(ChatGPT)`, `(Claude)` ou `(Lucas)`.
 
+## Mercado (v0.17.0)
+- [ ] Cotações reais: criar o Supabase e ligar a coleta diária (`mercado_cotacoes`, `mercado_indices` IBOV/IFIX). Até lá só a demonstração fictícia.
+- [ ] Fonte do Ibovespa/IFIX (`b3_indices`) com formato e condições de uso validados.
+- [ ] Validar o módulo com o ChatGPT (aberto depois do congelamento da D-083, a pedido do Lucas).
+
 ## Bloqueadas pelo Lucas
 - [ ] Criar o projeto no Supabase (grátis) e passar URL + chave pública — passo 3 do PASSO-A-PASSO.
 - [x] Decidir público x privado: **público + GitHub Pages** (D-006).

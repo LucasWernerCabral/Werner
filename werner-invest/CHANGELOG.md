@@ -3,6 +3,22 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.17.0] — 2026-12-17 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
+Aberto a pedido do Lucas ("plataforma mais moderna, com indicadores das ações e gráficos como o app Bolsa do iPhone"), por cima do congelamento da D-083; só leitura e consultivo.
+### Adicionado
+- Módulo **Mercado** (`/mercado` e `/mercado/<ticker>`): cartões do Ibovespa, IFIX e Selic com minilinha; lista de acompanhamento com busca para adicionar ticker, filtros (ações, FIIs, ETFs), minilinha e variação do dia (toque alterna % e R$); detalhe com preço, gráfico de evolução interativo (1S, 1M, 3M, 6M, no ano, 1A, 5A; cruz e dica ao passar o mouse ou o dedo; setas do teclado), comparação com o Ibovespa em base 100, dados do pregão, máxima e mínima de 52 semanas, variação 12 meses, volatilidade, maior queda, volume médio e indicadores fundamentalistas (DY, P/L, P/VP, ROE, dív. líq./EBITDA, margem FCL, beta) e Werner Score.
+- Dados reais só das tabelas do Supabase (`mercado_indices`, `mercado_cotacoes`, `mercado_ativos`, `mercado_scores`, `mercado_macroeconomia`) preenchidas pela coleta; nenhuma cotação fica pública no GitHub. Sem banco: aviso, sem números.
+- Demonstração: cotações fictícias determinísticas, com empresas e tickers inventados (ENDM3, BNDM4…) e selo "fictício" em cada número de índice.
+- Painel: cartão "Mercado" com o Ibovespa em 6 meses e os primeiros ativos acompanhados.
+- Lista de acompanhamento guardada só no aparelho (`localStorage`, apenas tickers). Sem lista, mostra as maiores notas do Werner Score.
+### Alterado
+- Visual mais moderno em todo o app: cantos maiores, sombras suaves, fundo com brilho discreto, menu lateral em degradê, barra superior translúcida.
+- Celular: "Mercado" na barra inferior; menu lateral marca o módulo também nas sub-rotas.
+### Corrigido
+- Seletores largos na Compatibilidade passavam da tela no celular.
+### Testes
+- 294 testes (vitest), incluindo recorte de períodos, estatísticas, base 100, demonstração determinística e gráficos.
+
 ## [0.16.0] — 2026-12-17 — Implementação: Claude · Especificação: ChatGPT (validação da v0.15.0) · Decisão final: Lucas
 ### Adicionado — Motor de backtesting (só construção e testes; execução com dados reais = v0.16.1)
 - Pacote Python `backtesting/werner_backtest` (biblioteca padrão, motor `bt-v1`), determinístico com hash SHA-256 de motor + estratégia + parâmetros + base + sinais.
