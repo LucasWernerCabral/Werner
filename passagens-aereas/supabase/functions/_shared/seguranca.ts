@@ -42,12 +42,12 @@ const PAIS = /^[A-Z]{2}$/;
 
 function lista(v: unknown, max: number, re: RegExp, campo: string): string[] {
   if (v === undefined) return [];
-  if (!Array.isArray(v) || v.length > max) throw new Error(`${campo}: lista inválida (até ${max} itens).`);
-  return v.map((x) => {
-    const s = String(x).trim().toUpperCase();
-    if (!re.test(s)) throw new Error(`${campo}: valor inválido.`);
-    return s;
-  });
+  if (!Array.isArray(v)) throw new Error(`${campo}: lista inválida.`);
+  // campos vazios do formulário (ex.: destinos: ['']) são ignorados
+  const itens = v.map((x) => String(x ?? '').trim().toUpperCase()).filter((s) => s !== '');
+  if (itens.length > max) throw new Error(`${campo}: lista inválida (até ${max} itens).`);
+  for (const s of itens) if (!re.test(s)) throw new Error(`${campo}: valor inválido.`);
+  return itens;
 }
 
 function data(v: unknown, campo: string): string | undefined {
@@ -103,7 +103,7 @@ export function validarParametros(p: unknown): ParametrosPesquisa {
     escopo: escopo as ParametrosPesquisa['escopo'],
     continentes: o.continentes === undefined ? undefined : continentes(o.continentes),
     paises: o.paises === undefined ? undefined : lista(o.paises, 50, PAIS, 'Países'),
-    maxEscalas: inteiro(o.maxEscalas, 0, 3, 'Escalas'),
+    maxEscalas: inteiro(o.maxEscalas, 0, 5, 'Escalas'),
     excluir: o.excluir === undefined ? undefined : lista(o.excluir, 50, IATA, 'Excluir'),
     conferir: o.conferir === undefined ? undefined : o.conferir === true,
   };

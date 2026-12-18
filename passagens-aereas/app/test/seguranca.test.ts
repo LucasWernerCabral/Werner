@@ -15,6 +15,12 @@ describe('validarParametros', () => {
     expect(p.continentes).toEqual(['Europa']);
   });
 
+  it('ignora campos vazios que o formulário manda', () => {
+    const p = validarParametros({ modalidade: 'tradicional', origens: ['MCZ', ''], destinos: [''], adultos: 1, origemVolta: '' });
+    expect(p.origens).toEqual(['MCZ']);
+    expect(p.destinos).toEqual([]);
+  });
+
   it('recusa código de aeroporto com texto estranho', () => {
     expect(() => validarParametros({ origens: ["MCZ'; drop table x;--"], destinos: [], adultos: 1 })).toThrow(/Origens/);
     expect(() => validarParametros({ origens: ['<script>'], destinos: [], adultos: 1 })).toThrow();
