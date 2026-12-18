@@ -7,6 +7,8 @@ Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 ### Adicionado
 - Mercado e Painel: data e hora da última atualização das cotações ao lado do título ("Atualizado em dd/mm/aaaa às hh:mm", horário de Brasília), com aviso de "pregão em andamento" quando os preços do dia ainda são parciais. Recarrega sozinho a cada 5 minutos.
 - Migração 0027: coleta de hora em hora no pregão (10h30 às 17h30, seg–sex) além do fechamento das 19h30. Cotações do dia antes das 18h30 ficam como parciais ('incompleto') e são substituídas pelo fechamento; view `mercado_ultima_atualizacao`. Horário de término da coleta agora é o real (clock_timestamp). Validar com o ChatGPT.
+### Corrigido
+- Coleta automática era cortada pelo limite de 2 minutos do banco (com proventos ela leva ~3,5 min), por isso o 18/12 não entrou. Jobs agora rodam com limite de 20 minutos.
 
 ## [0.19.2] — 2026-12-17 — Implementação: Claude · Relato: Lucas
 ### Corrigido
