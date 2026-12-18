@@ -3,6 +3,11 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.19.3] — 2026-12-18 — Implementação: Claude · Pedido: Lucas
+### Adicionado
+- Mercado e Painel: data e hora da última atualização das cotações ao lado do título ("Atualizado em dd/mm/aaaa às hh:mm", horário de Brasília), com aviso de "pregão em andamento" quando os preços do dia ainda são parciais. Recarrega sozinho a cada 5 minutos.
+- Migração 0027: coleta de hora em hora no pregão (10h30 às 17h30, seg–sex) além do fechamento das 19h30. Cotações do dia antes das 18h30 ficam como parciais ('incompleto') e são substituídas pelo fechamento; view `mercado_ultima_atualizacao`. Horário de término da coleta agora é o real (clock_timestamp). Validar com o ChatGPT.
+
 ## [0.19.2] — 2026-12-17 — Implementação: Claude · Relato: Lucas
 ### Corrigido
 - Aposentadoria: a data de nascimento era gravada a cada dígito do ano (o banco recusava e a página toda virava erro). Agora só grava data completa entre 1930 e 2015; erros ao salvar aparecem no próprio quadro, sem apagar a tela. Valores numéricos limitados às faixas aceitas pelo banco.

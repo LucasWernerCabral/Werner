@@ -84,3 +84,11 @@ describe('formatação pt-BR', () => {
     expect(fmtCompacto(86_200_000)).toBe('86,2 mi')
   })
 })
+
+describe('fmtDataHora', () => {
+  it('mostra data e hora no horário de Brasília', async () => {
+    const { fmtDataHora } = await import('./mercado')
+    expect(fmtDataHora('2026-12-18T17:31:00Z')).toBe('18/12/2026 às 14:31')
+    expect(fmtDataHora('2026-12-18T22:35:00Z', true)).toBe('18/12 19:35')
+  })
+})

@@ -461,3 +461,25 @@ export async function carregarIndicadoresAporte(): Promise<IndicadorAporte[]> {
     inicioHistorico: (x.inicio_historico as string) ?? null,
   }))
 }
+
+export type UltimaAtualizacao = { atualizadoEm: string | null; ultimoPregao: string | null; emAndamento: boolean }
+
+/** Data e hora da última coleta concluída (de hora em hora no pregão, fechamento às 19h30). */
+export async function carregarUltimaAtualizacao(): Promise<UltimaAtualizacao> {
+  if (modoDemo) return { atualizadoEm: CARGA_DEMO, ultimoPregao: demo().IBOV.at(-1)!.data, emAndamento: false }
+  const sb = supabase
+  if (!sb) return { atualizadoEm: null, ultimoPregao: null, emAndamento: false }
+  const { data } = await sb.from('mercado_ultima_atualizacao').select('atualizado_em, ultimo_pregao, pregao_em_andamento').maybeSingle()
+  return { atualizadoEm: (data?.atualizado_em as string) ?? null, ultimoPregao: (data?.ultimo_pregao as string) ?? null, emAndamento: !!data?.pregao_em_andamento }
+}
+
+const CARGA_DEMO = new Date().toISOString()
+
+/** "18/12/2026 às 14:30" no horário de Brasília. */
+export function fmtDataHora(iso: string, curta = false): string {
+  const d = new Date(iso)
+  const p = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
+  }).formatToParts(d).map((x) => [x.type, x.value]))
+  return curta ? `${p.day}/${p.month} ${p.hour}:${p.minute}` : `${p.day}/${p.month}/${p.year} às ${p.hour}:${p.minute}`
+}
