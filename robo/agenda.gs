@@ -1,47 +1,61 @@
 /*
   Robô da agenda do "Meu Hub de Projetos" (Google Apps Script).
 
-  O que faz: a cada 15 minutos lê as agendas cadastradas no painel (Configurações → Agendas conectadas),
-  que são links ICS do Google Agenda, do Outlook/Hotmail e do Airbnb, e grava os compromissos dos
-  próximos meses em hub/config/eventos, no Firestore do painel. Só grava o que mudou.
+  O que faz: lê as agendas cadastradas no painel (Configurações → Agendas conectadas) e grava os compromissos
+  dos próximos meses em hub/config/eventos, no Firestore do painel. Só grava o que mudou.
+    - Agenda do Google (sua ou compartilhada com você, como a da Amanda): lida direto, e o Google avisa o robô
+      na hora em que um compromisso é criado, mudado ou apagado. Leva poucos segundos para aparecer no painel.
+    - Link ICS (Hotmail/Outlook, Airbnb e outros): lido a cada 5 minutos. O próprio Hotmail e o Airbnb
+      podem demorar para atualizar o link do lado deles.
+  As reservas diretas da Beach House não passam por aqui: a página da Beach House grava direto no banco do painel.
 
-  Instalação (uma vez): crie um projeto em script.google.com com a conta Google dona do Firebase,
-  cole este arquivo e o appsscript.json, rode a função instalar() e toque em Permitir.
+  Instalação (uma vez, e de novo depois de cada atualização deste arquivo): no projeto em script.google.com da conta
+  Google dona do Firebase, cole este arquivo e o appsscript.json, rode a função instalar() e toque em Permitir.
   Nenhum link de agenda fica neste arquivo: eles ficam no banco do painel, que só os donos leem.
 */
 var PROJETO = 'meu-hub-c5f0d';
 var FUSO = 'America/Maceio';
-var DIAS_ANTES = 7, DIAS_DEPOIS = 120, MAX_POR_FONTE = 400;
+var DIAS_ANTES = 7, DIAS_DEPOIS = 120, MAX_POR_FONTE = 400, MINUTOS = 5;
 var DOCS = 'projects/' + PROJETO + '/databases/(default)/documents';
 var API = 'https://firestore.googleapis.com/v1/' + DOCS;
+var EMAIL_OU_ID = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
 /* ---------- comandos ---------- */
 function instalar() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sincronizar') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('sincronizar').timeBased().everyMinutes(15).create();
+  ScriptApp.newTrigger('sincronizar').timeBased().everyMinutes(MINUTOS).create();
   var r = sincronizar(true);
   Logger.log(JSON.stringify(r));
   return r;
 }
 function desinstalar() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'sincronizar') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'sincronizar' || t.getHandlerFunction() === 'aoMudarAgenda') ScriptApp.deleteTrigger(t);
+  });
 }
-function sincronizar(forcar) {
+/* Gatilho do Google: chamado na hora em que algo muda numa agenda do Google conectada. */
+function aoMudarAgenda(e) {
+  var cal = String((e && e.calendarId) || '');
+  return sincronizar(false, function (f) { return f.dados.tipo === 'google' && String(f.dados.calendario || '').toLowerCase() === cal.toLowerCase(); });
+}
+function sincronizar(forcar, filtro) {
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(5000)) return { ocupado: true };
+  if (!lock.tryLock(filtro ? 20000 : 5000)) return { ocupado: true };
   var props = PropertiesService.getScriptProperties();
   var agora = Date.now(), ini = agora - DIAS_ANTES * 864e5, fim = agora + DIAS_DEPOIS * 864e5;
   var res = { fontes: 0, eventos: 0, gravados: 0, erros: [] };
   try {
     if (forcar === true) props.getKeys().forEach(function (k) { if (/^dig_/.test(k)) props.deleteProperty(k); });
-    var fontes = listarDocs('hub/config/fontes'), ids = [];
+    var todas = listarDocs('hub/config/fontes'), ids = [];
+    todas.forEach(function (f) { if (f.dados.ativo !== false && (f.dados.url || f.dados.calendario)) ids.push(f.id); });
+    var fontes = filtro ? todas.filter(filtro) : todas;
     fontes.forEach(function (f) {
       var d = f.dados;
-      if (d.ativo === false || !d.url) return;
-      ids.push(f.id); res.fontes++;
+      if (d.ativo === false || (!d.url && !d.calendario)) return;
+      res.fontes++;
       var st = { sync: agora, erro: '', total: 0 };
       try {
-        var evs = eventosDaFonte(baixar(d.url), d, ini, fim);
+        var evs = d.tipo === 'google' ? eventosDoGoogle(d, ini, fim) : eventosDaFonte(baixar(d.url), d, ini, fim);
         st.total = evs.length; res.eventos += evs.length;
         var dig = resumo(JSON.stringify(evs));
         if (props.getProperty('dig_' + f.id) !== dig) {
@@ -54,17 +68,69 @@ function sincronizar(forcar) {
       }
       try { atualizar('hub/config/fontes/' + f.id, st, true); } catch (_) { }
     });
-    var chave = ids.slice().sort().join(',');
-    if (props.getProperty('fontes') !== chave) {
-      res.gravados += limparOrfaos(ids);
-      props.getKeys().forEach(function (k) { if (/^dig_/.test(k) && ids.indexOf(k.slice(4)) < 0) props.deleteProperty(k); });
-      props.setProperty('fontes', chave);
+    if (!filtro) {
+      var chave = ids.slice().sort().join(',');
+      if (props.getProperty('fontes') !== chave) {
+        res.gravados += limparOrfaos(ids);
+        props.getKeys().forEach(function (k) { if (/^dig_/.test(k) && ids.indexOf(k.slice(4)) < 0) props.deleteProperty(k); });
+        props.setProperty('fontes', chave);
+      }
+      res.gatilhos = garantirGatilhos(todas);
+      atualizar('hub/config/sistema/robo', { ultima: agora, intervalo: MINUTOS, eventos: res.eventos, fontes: res.fontes, erro: res.erros.join(' | ').slice(0, 300) }, false);
     }
-    atualizar('hub/config/sistema/robo', { ultima: agora, eventos: res.eventos, fontes: res.fontes, erro: res.erros.join(' | ').slice(0, 300) }, false);
   } finally {
     lock.releaseLock();
   }
   return res;
+}
+
+/* ---------- agendas do Google (lidas direto, aviso na hora) ---------- */
+/* Um gatilho "agenda mudou" por agenda do Google conectada; tira os das agendas desconectadas. */
+function garantirGatilhos(fontes) {
+  var queridas = {};
+  fontes.forEach(function (f) {
+    var c = String(f.dados.calendario || '').toLowerCase();
+    if (f.dados.tipo === 'google' && f.dados.ativo !== false && EMAIL_OU_ID.test(c)) queridas[c] = true;
+  });
+  var existentes = {};
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() !== 'aoMudarAgenda') return;
+    var c = String(t.getTriggerSourceId() || '').toLowerCase();
+    if (!queridas[c] || existentes[c]) ScriptApp.deleteTrigger(t); else existentes[c] = true;
+  });
+  var criados = 0;
+  Object.keys(queridas).forEach(function (c) {
+    if (existentes[c]) return;
+    try { ScriptApp.newTrigger('aoMudarAgenda').forUserCalendar(c).onEventUpdated().create(); criados++; } catch (_) { /* agenda ainda não compartilhada: tenta de novo na próxima volta */ }
+  });
+  return criados;
+}
+function eventosDoGoogle(fonte, ini, fim) {
+  var id = String(fonte.calendario || '').trim();
+  if (!EMAIL_OU_ID.test(id)) throw new Error('Endereço da agenda do Google inválido.');
+  var cal = CalendarApp.getCalendarById(id);
+  if (!cal) throw new Error('Não consigo ver esta agenda. Se for de outra pessoa, ela precisa compartilhá-la com o Gmail dono do painel ("Ver todos os detalhes do evento").');
+  var fusoCal = cal.getTimeZone() || FUSO, saida = [];
+  cal.getEvents(new Date(ini), new Date(fim)).forEach(function (ev) {
+    try { if (ev.getMyStatus && ev.getMyStatus() === CalendarApp.GuestStatus.NO) return; } catch (_) { }
+    var diaInteiro = ev.isAllDayEvent(), a, b;
+    var item = { titulo: String(ev.getTitle() || '(sem título)').slice(0, 120), diaInteiro: diaInteiro, tipo: '', link: '', quem: String(fonte.quem || '') };
+    if (diaInteiro) {
+      var di = ev.getAllDayStartDate(), df = ev.getAllDayEndDate();
+      a = di.getTime(); b = df.getTime();
+      item.dia = Utilities.formatDate(di, fusoCal, 'yyyy-MM-dd');
+      item.ate = Utilities.formatDate(new Date(Math.max(a, b - 864e5)), fusoCal, 'yyyy-MM-dd');
+      item.hora = '';
+    } else {
+      a = ev.getStartTime().getTime(); b = ev.getEndTime().getTime();
+      item.dia = diaLocal(a); item.ate = diaLocal(Math.max(a, b - 1)); item.hora = horaLocal(a);
+    }
+    item.inicio = a; item.fim = b;
+    item.k = ev.getId() + '|' + a;
+    saida.push(item);
+  });
+  saida.sort(function (x, y) { return x.inicio - y.inicio || (x.titulo < y.titulo ? -1 : 1); });
+  return saida.slice(0, MAX_POR_FONTE);
 }
 
 /* ---------- agendas (ICS) ---------- */

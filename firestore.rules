@@ -15,6 +15,25 @@ service cloud.firestore {
       allow read: if dono() || (logado() && request.auth.token.email in resource.data.emails);
       allow write: if dono();
     }
-    match /hub/config/{colecao}/{id} { allow read, write: if dono(); }
+    // Reservas diretas e bloqueios da Beach House: só os donos, e só com os campos e valores esperados.
+    function reservaValida(r) {
+      return r.keys().hasOnly(['tipo', 'nome', 'dia', 'ate', 'hosp', 'total', 'pago', 'status', 'obs', 'criado', 'atualizado', 'por'])
+        && r.tipo in ['reserva', 'bloqueio']
+        && r.nome is string && r.nome.size() > 0 && r.nome.size() <= 80
+        && r.dia is string && r.dia.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && r.ate is string && r.ate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && r.ate > r.dia
+        && (!('status' in r) || r.status in ['Pré-reserva', 'Confirmada', 'Pagamento parcial', 'Quitada', 'Cancelada'])
+        && (!('hosp' in r) || (r.hosp is int && r.hosp >= 1 && r.hosp <= 30))
+        && (!('total' in r) || (r.total is number && r.total >= 0 && r.total <= 1000000))
+        && (!('pago' in r) || (r.pago is number && r.pago >= 0 && r.pago <= 1000000))
+        && (!('obs' in r) || (r.obs is string && r.obs.size() <= 300))
+        && (!('por' in r) || (r.por is string && r.por.size() <= 120));
+    }
+    match /hub/config/reservas/{id} {
+      allow read, delete: if dono();
+      allow create, update: if dono() && reservaValida(request.resource.data);
+    }
+    // Demais coleções do painel (agenda, eventos, fontes, metas, pessoas, sistema): só os donos.
+    match /hub/config/{colecao}/{id} { allow read: if dono(); allow write: if dono() && colecao != 'reservas'; }
   }
 }
