@@ -132,3 +132,10 @@ grant select on public.mercado_ultima_atualizacao to authenticated;
 
 -- De hora em hora durante o pregão (pedido do Lucas): 10h30 a 17h30 de Brasília (13h30 a 20h30 UTC), dias úteis.
 select cron.schedule('werner-cotacoes-pregao', '30 13-20 * * 1-5', $$select coleta_yahoo.coletar('5d')$$);
+
+-- 18/12/2026: a coleta completa leva ~3,5 min e o pg_cron do Supabase corta em 2 min (statement_timeout).
+-- Cada job de coleta define o próprio limite antes de rodar.
+select cron.alter_job(jobid, command := $c$set statement_timeout = '20min'; $c$ || command)
+  from cron.job
+ where jobname in ('werner-cotacoes-diarias', 'werner-cotacoes-revisao', 'werner-cotacoes-pregao', 'werner-inpc-mensal')
+   and command not like 'set statement_timeout%';
