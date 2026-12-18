@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { modoDemo } from '../lib/supabase'
 import { Icon } from './Icon'
 import { useTema } from '../lib/tema'
+import { SeloAtualizacao } from './SeloAtualizacao'
 
 export function Marca({ compacta = false }: { compacta?: boolean }) {
   return (
@@ -83,7 +84,10 @@ function LayoutInterno() {
           <button className="icone-btn so-celular" onClick={() => setAberto(true)} aria-label="Abrir menu">
             <Icon nome="menu" />
           </button>
-          <h1>{atual?.titulo ?? 'Werner Invest'}</h1>
+          <div className="topo-titulo">
+            <h1>{atual?.titulo ?? 'Werner Invest'}</h1>
+            {(pathname === '/' || pathname.startsWith('/mercado')) && <SeloAtualizacao />}
+          </div>
           <span className="selo-consultivo" title="A plataforma nunca executa ordens">Somente consulta</span>
           <BotaoTema />
           {repositorio && <Sino />}

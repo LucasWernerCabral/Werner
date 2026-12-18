@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { GraficoEvolucao, Minilinha } from '../components/Grafico'
 import { Icon } from '../components/Icon'
+import { useUltimaAtualizacao } from '../components/SeloAtualizacao'
 import {
-  FAIXAS, INDICADORES_FUNDAMENTOS, alinhar, base100, buscarAtivos, carregarFundamentos, carregarMaioresVariacoes, carregarPanorama,
+  FAIXAS, INDICADORES_FUNDAMENTOS, fmtDataHora, alinhar, base100, buscarAtivos, carregarFundamentos, carregarMaioresVariacoes, carregarPanorama,
   carregarResumo, carregarSerie, corAvatar, dataCurta, estatisticas, fmtCompacto, fmtNum, fmtPct, fmtPreco, fonteAtual, lerFavoritos,
   recortar, salvarFavoritos, variacao, type AtivoResumo, type Faixa, type Fundamentos, type Panorama, type Ponto, type ResultadoBusca,
   type TipoMercado, type VariacaoDia,
@@ -174,7 +175,7 @@ export function Mercado() {
               )}
             </>
           )}
-          {panorama?.atualizadoEm && <p className="suave pequeno rodape-lista">Último pregão: {dataCurta(panorama.atualizadoEm)}{fonte.tipo === 'supabase' ? ' · fechamento diário · fonte: Yahoo Finance (não oficial)' : ''}{fonte.tipo === 'supabase' && !favoritos.length ? ' · lista inicial: os mais negociados' : ''}</p>}
+          {panorama?.atualizadoEm && <p className="suave pequeno rodape-lista">Último pregão: {dataCurta(panorama.atualizadoEm)}{fonte.tipo === 'supabase' ? ' · atualizado de hora em hora no pregão (10h30 às 17h30) e no fechamento (19h30) · fonte: Yahoo Finance (não oficial)' : ''}{fonte.tipo === 'supabase' && !favoritos.length ? ' · lista inicial: os mais negociados' : ''}</p>}
         </section>
 
         <section className="detalhe-ativo" aria-label="Detalhe">
@@ -236,6 +237,8 @@ function Detalhe({ ativo, ibov, demo, acompanhando, onAcompanhar }: { ativo: Ati
   const comp = usarComp && compPts!.length === recorte.length ? compPts : null
   const fmtEixo = comp ? (v: number) => fmtNum(v, 0) : indice ? (v: number) => fmtNum(v, 0) : (v: number) => fmtNum(v, 2)
   const ult = est.ultimo
+  const atual = useUltimaAtualizacao()
+  const parcial = !!atual?.emAndamento
 
   return (
     <div className="pilha">
@@ -258,7 +261,7 @@ function Detalhe({ ativo, ibov, demo, acompanhando, onAcompanhar }: { ativo: Ati
           <span className={vFaixa && vFaixa.pct < 0 ? 'desce' : 'sobe'}>
             {vFaixa ? `${vFaixa.abs >= 0 ? '+' : ''}${indice ? fmtNum(vFaixa.abs, 0) : fmtNum(vFaixa.abs, 2)} (${fmtPct(vFaixa.pct)})` : '—'} <small className="suave">{titulo}</small>
           </span>
-          {ult && <small className="suave">Fechamento de {dataCurta(ult.data)}{demo ? ' · dado fictício' : ''}</small>}
+          {ult && <small className="suave">{parcial && ult.data === atual?.ultimoPregao ? `Cotação parcial de ${dataCurta(ult.data)} (pregão em andamento)` : `Fechamento de ${dataCurta(ult.data)}`}{atual?.atualizadoEm ? ` · atualizado em ${fmtDataHora(atual.atualizadoEm)}` : ''}{demo ? ' · dado fictício' : ''}</small>}
         </div>
 
         <div className="segmentos faixas" role="tablist" aria-label="Período do gráfico">
