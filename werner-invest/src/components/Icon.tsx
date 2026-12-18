@@ -23,6 +23,7 @@ const P: Record<string, string> = {
   sair: 'M9 21H5V3h4M16 17l5-5-5-5M21 12H9',
   hub: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   aporteInteligente: 'M12 3v18M7 8l5-5 5 5M5 21h14',
+  dayTrade: 'M12 6v6l4 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z',
   compatibilidade: 'M9 12l2 2 4-4M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z',
 }
 

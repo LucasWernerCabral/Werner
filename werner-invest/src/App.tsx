@@ -17,11 +17,12 @@ import { Configuracoes } from './pages/Configuracoes'
 import { Alertas } from './pages/Alertas'
 import { Radar } from './pages/Radar'
 import { Mercado } from './pages/Mercado'
+import { DayTrade } from './pages/DayTrade'
 import { Carteira } from './pages/carteira/Carteira'
 import { EmBreve } from './pages/EmBreve'
 import { MODULOS } from './lib/modulos'
 
-const PRONTAS: Record<string, ReactNode> = { '/': <Painel />, '/score': <Score />, '/custos': <Custos />, '/carteira': <Carteira />, '/dividendos': <Carteira abaInicial="proventos" />, '/relatorios': <Relatorios />, '/simulador': <Simulador />, '/aportes': <Aportes />, '/configuracoes': <Configuracoes />, '/alertas': <Alertas />, '/radar': <Radar />, '/mercado': <Mercado />, '/compatibilidade': <Compatibilidade />, '/aporte-inteligente': <AporteInteligente />, '/assistente': <Assistente />, '/aposentadoria': <Aposentadoria /> }
+const PRONTAS: Record<string, ReactNode> = { '/': <Painel />, '/score': <Score />, '/custos': <Custos />, '/carteira': <Carteira />, '/dividendos': <Carteira abaInicial="proventos" />, '/relatorios': <Relatorios />, '/simulador': <Simulador />, '/aportes': <Aportes />, '/configuracoes': <Configuracoes />, '/alertas': <Alertas />, '/radar': <Radar />, '/mercado': <Mercado />, '/compatibilidade': <Compatibilidade />, '/aporte-inteligente': <AporteInteligente />, '/assistente': <Assistente />, '/aposentadoria': <Aposentadoria />, '/day-trade': <DayTrade /> }
 
 function Protegida({ children }: { children: ReactNode }) {
   const { session, carregando } = useAuth()

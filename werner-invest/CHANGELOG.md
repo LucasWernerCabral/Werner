@@ -3,6 +3,14 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.20.0] — 2026-12-18 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
+### Adicionado
+- Módulo **Day Trade** (`/day-trade`), no estilo do Aporte Inteligente: cenário da bolsa no momento, ações em "hora de comprar", "em operação" e "hora de vender", sinais do dia com preço, alvo, stop e situação do e-mail, as 30 ações mais líquidas com o motivo de cada uma, resultado bruto dos sinais encerrados e as regras dt-v1 explicadas. Aviso fixo de alto risco e de IR do day trade (20%).
+- Migração 0028: esquema `daytrade` no próprio banco. De hora em hora no pregão (10h40 a 16h40 de Brasília, dias úteis) busca candles de 15 minutos no Yahoo Finance, calcula médias móveis 9/21, IFR 14, ATR 14, VWAP e volume relativo ao horário e grava análises e sinais (`daytrade_execucoes`, `daytrade_analises`, `daytrade_sinais`, `daytrade_candles`, só leitura para o app). A análise das 16h40 encerra as operações abertas.
+- Alerta por e-mail a cada sinal novo, com a primeira linha "Hora de comprar a ação XXXX" ou "Hora de vender a ação XXXX", enviado pelo Gmail do titular por um programa do Google Apps Script (sem custo). E-mail de destino e endereço do programa ficam só no banco. Botões para ligar/desligar e para e-mail de teste. Sinal com mais de 75 minutos não é enviado.
+### Limitações conhecidas
+- Cotações do Yahoo com cerca de 15 minutos de atraso e análise só de hora em hora: o preço pode passar do alvo ou do stop entre duas análises. Regras sem backtest com dados reais ainda. Não é recomendação; nenhuma ordem é enviada.
+
 ## [0.19.3] — 2026-12-18 — Implementação: Claude · Pedido: Lucas
 ### Adicionado
 - Mercado e Painel: data e hora da última atualização das cotações ao lado do título ("Atualizado em dd/mm/aaaa às hh:mm", horário de Brasília), com aviso de "pregão em andamento" quando os preços do dia ainda são parciais. Recarrega sozinho a cada 5 minutos.
