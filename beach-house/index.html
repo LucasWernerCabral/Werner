@@ -290,6 +290,7 @@ details>div{padding-top:10px}
 
 <main id="app"></main>
 
+<script src="../nuvem.js"></script>
 <script>
 /* ================= ESTADO ================= */
 const IMG = {
@@ -929,6 +930,15 @@ function vLogin(){
     </form>
     <div class="notice n-info">${ICON.info}<div>Protótipo: qualquer valor entra. Na implantação, o acesso usa login com senha forte e verificação em duas etapas.</div></div>
   </div></div>`;
+  if(window.HUB_FIREBASE){
+    // login de verdade: a mesma conta do Hub de projetos (só os donos do painel entram)
+    app.querySelector(".notice").innerHTML=`${ICON.info}<div>Entre com a mesma conta do Hub de projetos. Se você já entrou no Hub neste aparelho, a área abre sozinha.</div>`;
+    app.querySelector("#lf").onsubmit=async e=>{e.preventDefault();
+      const em=app.querySelector("#lu").value.trim(),pw=app.querySelector("#lp").value;
+      if(!NUVEM.auth){toast("Sem conexão com o banco do Hub. Confira a internet e recarregue a página.");return}
+      try{await NUVEM.auth.signInWithEmailAndPassword(em,pw)}catch(err){toast(/user-not-found|wrong-password|invalid-credential|invalid-login/.test(err&&err.code||"")?"E-mail ou senha incorretos.":"Não deu certo. Tente de novo.")}};
+    return;
+  }
   app.querySelector("#lf").onsubmit=e=>{e.preventDefault();S.admin=true;go("admin",{tab:"painel"})};
 }
 const TABS=[["painel","Painel"],["calendario","Calendário"],["reservas","Reservas"],["financeiro","Financeiro"],["tarifas","Tarifas"],["regras","Regras e contrato"],["marketing","Marketing"],["mensagens","Mensagens"],["integracoes","Integrações"],["casa","Dados da casa"]];
@@ -948,13 +958,13 @@ function aPainel(el){
   const rec=dir.reduce((s,b)=>s+(b.pago||0),0),aRec=dir.filter(b=>b.status!=="Cancelada"&&b.status!=="Expirada").reduce((s,b)=>s+((b.total||0)-(b.pago||0)),0);
   const up=B.filter(b=>b.start>=TODAY&&!["Cancelada","Expirada"].includes(b.status)).sort((a,b)=>a.start<b.start?-1:1).slice(0,4);
   const opp=opportunities().slice(0,1);
-  el.innerHTML=`${exNote}
+  el.innerHTML=`${NUVEM.on?"":exNote}
   <div class="kpis">
     ${[["Reservas ativas",B.filter(b=>!["Cancelada","Expirada","Hospedagem concluída"].includes(b.status)).length],["Ocupação 30 dias",occupancy()+"%"],["Recebido (diretas)",brl(rec)],["A receber",brl(aRec)],
        ["Diretas / Airbnb",`${dir.length} / ${B.filter(b=>b.canal==="airbnb").length}`],["Pendentes de pagamento",B.filter(b=>b.status==="Aguardando pagamento").length],["Contratos pendentes",B.filter(b=>b.contrato==="Pendente").length],["Promoções ativas",S.campaigns.filter(c=>c.ativo).length]]
        .map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("")}
   </div>
-  <div class="notice n-bad">${ICON.warn}<div><b>Sincronização com o Airbnb não configurada.</b> As datas do Airbnb no calendário são de exemplo. <button class="linkbtn" data-go="admin" data-tab="integracoes" style="color:var(--pool);padding:0">Configurar</button></div></div>
+  ${NUVEM.on?`<div class="notice n-info">${ICON.info}<div><b>Ligado ao Hub de projetos.</b> As reservas diretas e os bloqueios que você lançar aqui aparecem na hora na Minha Agenda do Hub. As do Airbnb chegam pelo robô do Hub a cada 5 minutos${NUVEM.airbnb.length?"":" (nenhuma recebida ainda: conecte o link do Airbnb no Hub, em Configurações → Agendas conectadas)"}.</div></div>`:`<div class="notice n-bad">${ICON.warn}<div><b>Sincronização com o Airbnb não configurada.</b> As datas do Airbnb no calendário são de exemplo. <button class="linkbtn" data-go="admin" data-tab="integracoes" style="color:var(--pool);padding:0">Configurar</button></div></div>`}
   <div class="stack"><h3>Próximos check-ins</h3>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Entrada</th><th>Saída</th><th>Hóspede</th><th>Canal</th><th>Status</th></tr></thead><tbody>${up.map(b=>`<tr><td>${fmtD(b.start)}</td><td>${fmtD(b.end)}</td><td>${esc(b.nome)}</td><td>${srcTag(b.canal)}</td><td>${pill(b.status)}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">Nenhum check-in agendado.</td></tr>`}</tbody></table></div></div>
   ${opp.length?`<div class="card sug stack"><span class="eyebrow">Oportunidade</span><p>${esc(opp[0].msg)}</p><button class="btn btn-sun btn-sm" style="align-self:flex-start" data-go="admin" data-tab="marketing">Ver sugestão</button></div>`:""}`;
@@ -973,20 +983,23 @@ function aCal(el){
     <div class="legend"><span><i class="sw" style="background:#FFE4E6"></i>Airbnb</span><span><i class="sw" style="background:var(--sun)"></i>Direta</span><span><i class="sw" style="background:var(--blk)"></i>Bloqueio manual</span></div>
     <p class="small muted">Toque num dia livre para bloquear; toque num bloqueio manual para liberar.</p>
   </div>
-  <div class="row"><button class="btn btn-ghost btn-sm" id="sync">Atualizar agora do Airbnb</button><span class="small muted">Última sincronização: ${S.lastSync||"nunca"}</span></div>
+  <div class="row"><button class="btn btn-ghost btn-sm" id="sync">Atualizar agora do Airbnb</button><span class="small muted">${NUVEM.on?"Ligado ao Hub: diretas na hora, Airbnb a cada 5 minutos":"Última sincronização: "+(S.lastSync||"nunca")}</span></div>
   <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Período</th><th>Origem</th><th>Descrição</th></tr></thead><tbody>${list.map(b=>`<tr><td>${fmtD(b.start)} → ${fmtD(b.end)}</td><td>${srcTag(b.src)}</td><td>${esc(b.nome)}${b.hold?" · pré-reserva":""}</td></tr>`).join("")||`<tr><td colspan="3" class="muted">Nada neste mês.</td></tr>`}</tbody></table></div>`;
   el.querySelector("#ap1").onclick=()=>{aMonth=addMonths(aMonth,-1);aCal(el)};el.querySelector("#an1").onclick=()=>{aMonth=addMonths(aMonth,1);aCal(el)};
-  el.querySelector("#sync").onclick=()=>toast("Não foi possível sincronizar: o link iCal do Airbnb ainda não foi cadastrado");
+  el.querySelector("#sync").onclick=()=>toast(NUVEM.on?"O Airbnb chega pelo robô do Hub a cada 5 minutos. As reservas diretas já estão em tempo real.":"Não foi possível sincronizar: o link iCal do Airbnb ainda não foi cadastrado");
   el.querySelectorAll("[data-ad]").forEach(b=>b.onclick=()=>{const s=b.dataset.ad;const blk=S.blocks.find(x=>s>=x.start&&s<x.end);
+    if(NUVEM.on){nuvemDia(s,blk);return}
     if(!blk){S.blocks.push({id:"M"+Date.now(),start:s,end:addDays(s,1),src:"manual",nome:"Bloqueio manual"});toast(`${fmtD(s)} bloqueado`)}
     else if(blk.src==="manual"){if(blk.end===addDays(blk.start,1))S.blocks=S.blocks.filter(x=>x!==blk);else{const i=S.blocks.indexOf(blk);S.blocks.splice(i,1,{...blk,end:s},{...blk,id:blk.id+"b",start:addDays(s,1)});S.blocks=S.blocks.filter(x=>x.start<x.end)}toast(`${fmtD(s)} liberado`)}
     else toast(blk.src==="airbnb"?"Reserva do Airbnb: altere pelo Airbnb":"Reserva direta: gerencie em Reservas");aCal(el)});
 }
 function aReservas(el){
-  el.innerHTML=`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Código</th><th>Hóspede</th><th>Período</th><th>Canal</th><th>Pagamento</th><th>Total</th><th>Contrato</th><th>Status</th></tr></thead><tbody>
-  ${S.bookings.map(b=>`<tr><td>${esc(b.cod)}</td><td>${esc(b.nome)}</td><td>${fmtD(b.start)} → ${fmtD(b.end)}</td><td>${srcTag(b.canal)}</td><td>${esc(b.metodo)}</td><td>${b.total!=null?brl(b.total):"—"}</td><td>${esc(b.contrato)}</td><td>${pill(b.status)}</td></tr>`).join("")}
+  const acoes=b=>NUVEM.on&&b.nuvem?`<select class="nst" data-nst="${esc(b.nuvem)}" aria-label="Situação de ${esc(b.nome)}">${RES_STATUS.map(x=>`<option${x===b.status?" selected":""}>${x}</option>`).join("")}</select> <button class="linkbtn" data-ndel="${esc(b.nuvem)}">Excluir</button>`:pill(b.status);
+  el.innerHTML=`${NUVEM.on?formReserva():""}<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Código</th><th>Hóspede</th><th>Período</th><th>Canal</th><th>Pagamento</th><th>Total</th><th>Contrato</th><th>Status</th></tr></thead><tbody>
+  ${S.bookings.map(b=>`<tr><td>${esc(b.cod)}</td><td>${esc(b.nome)}</td><td>${fmtD(b.start)} → ${fmtD(b.end)}</td><td>${srcTag(b.canal)}</td><td>${esc(b.metodo)}</td><td>${b.total!=null?brl(b.total):"—"}</td><td>${esc(b.contrato)}</td><td>${acoes(b)}</td></tr>`).join("")||`<tr><td colspan="8" class="muted">Nenhuma reserva ainda.</td></tr>`}
   </tbody></table></div>
   <p class="small muted">Os valores de reservas do Airbnb não chegam pelo iCal, apenas as datas.</p>`;
+  if(NUVEM.on)ligarReservas(el);
 }
 function aFin(el){
   const rows=[];S.bookings.filter(b=>b.canal==="direta"&&b.total).forEach(b=>{
@@ -1116,10 +1129,124 @@ function demoFlow(k){const f=flow();
     S.bookings.unshift({cod:f.cod,nome:f.dados.nome,start:f.ci,end:f.co,hosp:f.hosp,total:q.total,pago:0,metodo:"PIX à vista",status:"Aguardando pagamento",canal:"direta",contrato:"Pendente",flow:f})}
 }
 
+/* ================= LIGAÇÃO COM O HUB (reservas em tempo real) =================
+   Com a conta de dono do Hub de projetos, a área do proprietário lê e grava no banco do Hub
+   (hub/config/reservas). O Hub mostra na Minha Agenda na hora. As do Airbnb vêm do robô do Hub
+   (hub/config/eventos, agenda "beach"). Sem login, a página continua como protótipo, com dados de exemplo. */
+const NUVEM={on:false,auth:null,db:null,user:null,reservas:[],airbnb:[],unsub:[]};
+const RES_STATUS=["Pré-reserva","Confirmada","Pagamento parcial","Quitada","Cancelada"];
+const isoOk=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||""));
+function nuvemCol(){return NUVEM.db.collection("hub").doc("config").collection("reservas")}
+function nuvemParar(){NUVEM.unsub.forEach(u=>{try{u()}catch(e){}});NUVEM.unsub=[]}
+async function nuvemIniciar(){
+  const cfg=window.HUB_FIREBASE;if(!cfg||!cfg.apiKey)return;
+  try{
+    for(const f of["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"])
+      await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="../vendor/firebase/"+f;sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+    const fb=window.firebase;if(!fb.apps.length)fb.initializeApp(cfg);
+    NUVEM.auth=fb.auth();NUVEM.auth.languageCode="pt-BR";NUVEM.db=fb.firestore();
+    NUVEM.auth.onAuthStateChanged(async u=>{
+      nuvemParar();NUVEM.user=u;NUVEM.on=false;
+      if(!u||!u.emailVerified){if(route==="admin")go("login");return}
+      try{await NUVEM.db.collection("hub").doc("config").get()}catch(e){toast("Esta conta não tem acesso à área do proprietário.");return}
+      NUVEM.on=true;S.admin=true;
+      NUVEM.unsub.push(nuvemCol().onSnapshot(s=>{NUVEM.reservas=[];s.forEach(d=>NUVEM.reservas.push({id:d.id,...d.data()}));nuvemAplicar()},()=>{}));
+      NUVEM.unsub.push(NUVEM.db.collection("hub").doc("config").collection("eventos").where("quem","==","beach").onSnapshot(s=>{NUVEM.airbnb=[];s.forEach(d=>NUVEM.airbnb.push({id:d.id,...d.data()}));nuvemAplicar()},()=>{}));
+      nuvemAplicar();
+      if(route==="login"||route==="admin")go("admin",{tab:adminTab});
+    });
+  }catch(e){/* sem internet: a área do proprietário fica fechada */}
+}
+/* troca os dados de exemplo pelos de verdade */
+function nuvemAplicar(){
+  if(!NUVEM.on)return;
+  const blocks=[],bookings=[];
+  for(const r of NUVEM.reservas){
+    if(!isoOk(r.dia)||!isoOk(r.ate)||r.ate<=r.dia)continue;
+    if(r.tipo==="bloqueio"){blocks.push({id:r.id,start:r.dia,end:r.ate,src:"manual",nome:r.nome||"Bloqueio manual",nuvem:r.id});continue}
+    if(r.status!=="Cancelada")blocks.push({id:r.id,start:r.dia,end:r.ate,src:"direta",nome:r.nome,nuvem:r.id});
+    bookings.push({cod:"BH-"+String(r.id).slice(0,6).toUpperCase(),nome:r.nome,start:r.dia,end:r.ate,hosp:r.hosp??null,total:typeof r.total==="number"?r.total:null,pago:typeof r.pago==="number"?r.pago:null,metodo:"Direta",status:r.status||"Confirmada",canal:"direta",contrato:"—",nuvem:r.id});
+  }
+  for(const e of NUVEM.airbnb){
+    if(!isoOk(e.dia)||!isoOk(e.ate)||e.ate<=e.dia)continue;
+    blocks.push({id:e.id,start:e.dia,end:e.ate,src:"airbnb",nome:e.titulo||"Reserva Airbnb"});
+    bookings.push({cod:"Airbnb",nome:e.titulo||"Reserva Airbnb",start:e.dia,end:e.ate,hosp:null,total:null,pago:null,metodo:"Airbnb",status:"Confirmada",canal:"airbnb",contrato:"—"});
+  }
+  bookings.sort((a,b)=>a.start<b.start?1:-1);
+  S.blocks=blocks;S.bookings=bookings;
+  if(route==="admin"&&!document.querySelector("#nr input:focus,#nr select:focus"))vAdmin();
+}
+function conflito(dia,ate,ignorar){return S.blocks.find(b=>b.id!==ignorar&&dia<b.end&&ate>b.start)}
+function formReserva(){
+  return `<form class="card stack" id="nr" novalidate><h3>Nova reserva direta</h3>
+    <div class="field"><label for="nr-nome">Hóspede</label><input id="nr-nome" maxlength="80" autocomplete="off" required></div>
+    <div class="row" style="gap:12px;flex-wrap:wrap">
+      <div class="field"><label for="nr-dia">Entrada</label><input id="nr-dia" type="date" required></div>
+      <div class="field"><label for="nr-ate">Saída</label><input id="nr-ate" type="date" required></div>
+      <div class="field"><label for="nr-hosp">Hóspedes</label><input id="nr-hosp" type="number" min="1" max="${S.cfg.capacidade}" value="2" inputmode="numeric"></div>
+    </div>
+    <div class="row" style="gap:12px;flex-wrap:wrap">
+      <div class="field"><label for="nr-total">Valor total (R$)</label><input id="nr-total" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div class="field"><label for="nr-pago">Já pago (R$)</label><input id="nr-pago" type="number" min="0" step="0.01" inputmode="decimal"></div>
+      <div class="field"><label for="nr-st">Situação</label><select id="nr-st">${RES_STATUS.filter(x=>x!=="Cancelada").map(x=>`<option${x==="Confirmada"?" selected":""}>${x}</option>`).join("")}</select></div>
+    </div>
+    <div class="field"><label for="nr-obs">Observação (opcional)</label><input id="nr-obs" maxlength="300" autocomplete="off"></div>
+    <button class="btn btn-ink" style="align-self:flex-start">Salvar reserva</button>
+    <p class="small muted">Aparece na hora na Minha Agenda do Hub e bloqueia as datas no calendário.</p></form>`;
+}
+/* confere tudo antes de gravar (o banco confere de novo pelas regras do Firebase) */
+function lerReserva(f){
+  const v=id=>f.querySelector(id).value;
+  const nome=v("#nr-nome").trim(),dia=v("#nr-dia"),ate=v("#nr-ate"),st=v("#nr-st"),obs=v("#nr-obs").trim();
+  const num=x=>x===""?null:Number(x),hosp=num(v("#nr-hosp")),total=num(v("#nr-total")),pago=num(v("#nr-pago"));
+  if(!nome||nome.length>80)return"Digite o nome do hóspede.";
+  if(!isoOk(dia)||!isoOk(ate))return"Escolha as datas de entrada e saída.";
+  if(ate<=dia)return"A saída precisa ser depois da entrada.";
+  if((parse(ate)-parse(dia))/864e5>60)return"Reserva de no máximo 60 noites.";
+  if(hosp!=null&&(!Number.isInteger(hosp)||hosp<1||hosp>S.cfg.capacidade))return`Hóspedes: de 1 a ${S.cfg.capacidade}.`;
+  if(total!=null&&(!isFinite(total)||total<0||total>1e6))return"Valor total inválido.";
+  if(pago!=null&&(!isFinite(pago)||pago<0||(total!=null&&pago>total)))return"O valor pago não pode passar do total.";
+  if(!RES_STATUS.includes(st)||st==="Cancelada")return"Situação inválida.";
+  const c=conflito(dia,ate);
+  if(c)return`Essas datas batem com ${c.src==="airbnb"?"uma reserva do Airbnb":c.src==="manual"?"um bloqueio":"a reserva de "+c.nome} (${fmtD(c.start)} → ${fmtD(c.end)}).`;
+  const r={tipo:"reserva",nome,dia,ate,status:st,criado:Date.now(),atualizado:Date.now(),por:String(NUVEM.user&&NUVEM.user.email||"").slice(0,120)};
+  if(hosp!=null)r.hosp=hosp;if(total!=null)r.total=Math.round(total*100)/100;if(pago!=null)r.pago=Math.round(pago*100)/100;if(obs)r.obs=obs.slice(0,300);
+  return r;
+}
+function ligarReservas(el){
+  const f=el.querySelector("#nr");
+  f.onsubmit=async e=>{e.preventDefault();const r=lerReserva(f);if(typeof r==="string"){toast(r);return}
+    const b=f.querySelector("button");b.disabled=true;
+    try{await nuvemCol().add(r);vAdmin();toast("Reserva salva. Já está na agenda do Hub.")}catch(err){toast(err&&err.code==="permission-denied"?"Sem permissão para salvar.":"Não consegui salvar. Confira a internet.")}
+    b.disabled=false};
+  el.querySelectorAll("[data-nst]").forEach(s=>s.onchange=async()=>{const st=s.value;if(!RES_STATUS.includes(st))return;
+    if(st!=="Cancelada"){const r=NUVEM.reservas.find(x=>x.id===s.dataset.nst);const c=r&&conflito(r.dia,r.ate,r.id);if(c&&r.status==="Cancelada"){toast("Não dá para reativar: as datas já estão ocupadas.");vAdmin();return}}
+    try{await nuvemCol().doc(s.dataset.nst).update({status:st,atualizado:Date.now()});toast("Situação atualizada.")}catch(err){toast("Não consegui salvar. Confira a internet.")}});
+  el.querySelectorAll("[data-ndel]").forEach(b=>b.onclick=async()=>{
+    if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmar exclusão";setTimeout(()=>{if(b.isConnected){b.dataset.ok="";b.textContent="Excluir"}},4000);return}
+    try{await nuvemCol().doc(b.dataset.ndel).delete();toast("Reserva excluída.")}catch(err){toast("Não consegui excluir. Confira a internet.")}});
+}
+/* toque num dia do calendário: bloqueia um dia livre ou libera um dia de bloqueio manual */
+async function nuvemDia(s,blk){
+  try{
+    if(!blk){await nuvemCol().add({tipo:"bloqueio",nome:"Bloqueio manual",dia:s,ate:addDays(s,1),criado:Date.now(),atualizado:Date.now(),por:String(NUVEM.user&&NUVEM.user.email||"").slice(0,120)});toast(`${fmtD(s)} bloqueado`);return}
+    if(blk.src!=="manual"||!blk.nuvem){toast(blk.src==="airbnb"?"Reserva do Airbnb: altere pelo Airbnb":"Reserva direta: gerencie em Reservas");return}
+    const ref=nuvemCol().doc(blk.nuvem);
+    if(blk.end===addDays(blk.start,1))await ref.delete();
+    else if(s===blk.start)await ref.update({dia:addDays(s,1),atualizado:Date.now()});
+    else if(addDays(s,1)===blk.end)await ref.update({ate:s,atualizado:Date.now()});
+    else{await ref.update({ate:s,atualizado:Date.now()});await nuvemCol().add({tipo:"bloqueio",nome:blk.nome,dia:addDays(s,1),ate:blk.end,criado:Date.now(),atualizado:Date.now(),por:String(NUVEM.user&&NUVEM.user.email||"").slice(0,120)})}
+    toast(`${fmtD(s)} liberado`);
+  }catch(err){toast("Não consegui salvar. Confira a internet.")}
+}
+
 /* início */
 const h=(location.hash||"").slice(1);
 if(h&&["home","datas","guest","login"].includes(h))route=h;
+if(["reservas","calendario","painel"].includes(h)){route="admin";adminTab=h}
+if(h==="admin")route="admin";
 render();
+nuvemIniciar();
 </script>
 
 </body></html>
