@@ -35,7 +35,7 @@ export function Contatos() {
 
   return (
     <>
-      <Cabecalho titulo="Contatos do WhatsApp" texto="Quem recebe os alertas e relatórios. Cada tarefa escolhe os seus destinatários. Só recebe quem estiver ativo e com o consentimento registrado, dentro do horário permitido.">
+      <Cabecalho titulo="Contatos" texto="Quem recebe os alertas e relatórios, por e-mail e/ou WhatsApp (os canais ficam em Configurações). Cada tarefa escolhe os seus destinatários. Só recebe quem estiver ativo e com o consentimento registrado.">
         <button className="btn pri" type="button" onClick={() => setEditando('novo')}><Icone nome="mais" />Novo contato</button>
       </Cabecalho>
 
@@ -57,17 +57,18 @@ export function Contatos() {
                 <div className="txt">
                   <b>{c.nome}</b>
                   <small className="num">{c.telefone ? formatarTelefone(c.telefone) : `${c.telefone_oculto ?? 'Número não informado'} · número completo só na versão privada`}</small>
+                  <small className="muted">{c.email || c.email_oculto || 'Sem e-mail: não recebe alertas por e-mail'}</small>
                   <div className="chips">
                     <span className={'chip ' + (c.ativo ? 'ok' : '')}>{c.ativo ? 'Ativo' : 'Inativo'}</span>
                     {c.consentimento_em
                       ? <span className="chip marca">Consentimento em {data(c.consentimento_em)}</span>
                       : <span className="chip atencao">Consentimento pendente</span>}
-                    <span className="chip">Envio das {c.envio_inicio} às {c.envio_fim}</span>
+                    <span className="chip">WhatsApp das {c.envio_inicio} às {c.envio_fim}</span>
                   </div>
                 </div>
                 {(
                   <div className="acoes-item">
-                    <button className="btn leve" type="button" title="Enviar mensagem de teste" aria-label={'Enviar teste para ' + c.nome} disabled={testando === c.id || !c.telefone} onClick={() => testar(c)}><Icone nome="whatsapp" /></button>
+                    <button className="btn leve" type="button" title="Enviar mensagem de teste" aria-label={'Enviar teste para ' + c.nome} disabled={testando === c.id || (!c.telefone && !c.email)} onClick={() => testar(c)}><Icone nome="carta" /></button>
                     <Chave ligada={c.ativo} rotulo={(c.ativo ? 'Desativar ' : 'Ativar ') + c.nome} aoMudar={(v) => alternar(c, v)} />
                     <button className="btn leve" type="button" aria-label={'Editar ' + c.nome} onClick={() => setEditando(c)}><Icone nome="editar" /></button>
                     <button className="btn leve" type="button" aria-label={'Excluir ' + c.nome} onClick={() => setExcluindo(c)} style={{ color: 'var(--danger)' }}><Icone nome="lixeira" /></button>
@@ -95,6 +96,7 @@ function FormContato({ contato, aoFechar }: { contato: Contato | null; aoFechar:
   const { repo, atualizar, avisar } = useApp();
   const tel = separarTelefone(contato?.telefone ?? '');
   const [nome, setNome] = useState(contato?.nome ?? '');
+  const [email, setEmail] = useState(contato?.email ?? '');
   const [codigo, setCodigo] = useState(tel.codigo);
   const [numero, setNumero] = useState(tel.numero);
   const [inicio, setInicio] = useState(contato?.envio_inicio ?? '08:00');
@@ -113,10 +115,12 @@ function FormContato({ contato, aoFechar }: { contato: Contato | null; aoFechar:
     if (!nome.trim()) { setErro('Informe o nome.'); return; }
     if (!t.ok) { setErro(t.erro ?? 'Número inválido.'); return; }
     if (inicio >= fim) { setErro('O horário final precisa ser depois do inicial.'); return; }
+    const mail = email.trim().toLowerCase();
+    if (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) { setErro('Confira o e-mail: ele precisa ter o formato nome@provedor.com.'); return; }
     setOcupado(true);
     try {
       await repo.salvarContato({
-        id: contato?.id, nome, telefone: t.e164, ativo,
+        id: contato?.id, nome, telefone: t.e164, email: mail, ativo,
         envio_inicio: inicio, envio_fim: fim,
         consentimento_em: aceitou ? (contato?.consentimento_em && contato.consentimento_em.slice(0, 10) === quando ? contato.consentimento_em : new Date(quando + 'T12:00:00').toISOString()) : null,
         consentimento_obs: aceitou ? obs.trim() : '',
@@ -128,15 +132,16 @@ function FormContato({ contato, aoFechar }: { contato: Contato | null; aoFechar:
   }
 
   return (
-    <Janela titulo={contato ? 'Editar contato' : 'Novo contato'} texto="Número de WhatsApp com DDD. Para outro país, troque o código (ex.: 351 Portugal)." aoFechar={aoFechar}>
+    <Janela titulo={contato ? 'Editar contato' : 'Novo contato'} texto="E-mail para os alertas e número de WhatsApp com DDD. Para outro país, troque o código (ex.: 351 Portugal)." aoFechar={aoFechar}>
       <form onSubmit={salvar}>
         <label className="campo"><span>Nome</span><input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} required /></label>
+        <label className="campo"><span>E-mail</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} inputMode="email" autoComplete="off" placeholder={contato?.email_oculto ?? 'nome@gmail.com'} /></label>
         <div className="linha" style={{ gridTemplateColumns: 'minmax(0,90px) minmax(0,1fr)' }}>
           <label className="campo"><span>País</span><input value={codigo} onChange={(e) => setCodigo(e.target.value)} inputMode="numeric" aria-label="Código do país" placeholder="55" /></label>
           <label className="campo"><span>WhatsApp</span><input value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="tel" placeholder="82 99999-0000" required /></label>
         </div>
         <div className="linha">
-          <label className="campo"><span>Enviar a partir de</span><input type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} required /></label>
+          <label className="campo"><span>WhatsApp a partir de</span><input type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} required /></label>
           <label className="campo"><span>Até</span><input type="time" value={fim} onChange={(e) => setFim(e.target.value)} required /></label>
         </div>
         <label className="marcar">

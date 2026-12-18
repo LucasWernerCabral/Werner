@@ -7,6 +7,7 @@ import { alertaDaLinha, linhaDoPonto, pontoDaLinha, tarefaDaLinha } from './linh
 import { executarPesquisa, type Fontes } from './motor.ts';
 import { googleFlights, travelpayouts, type Medidor } from './provedores.ts';
 import type { Alerta, ParametrosPesquisa, ResultadoPesquisa, Tarefa } from './tipos.ts';
+import { enviarEmail, montarEmail } from './email.ts';
 import { enviarMensagem, enviarModelo, type ConfigWhatsApp } from './whatsapp.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -28,6 +29,18 @@ function mesAtual(agora = new Date()): string {
 async function config<T>(db: SupabaseClient, chave: string, padrao: T): Promise<T> {
   const { data } = await db.from('configuracoes').select('valor').eq('chave', chave).maybeSingle();
   return (data?.valor as T) ?? padrao;
+}
+
+/** Canais ligados em Configurações (padrão: os dois). */
+export async function canaisLigados(db: SupabaseClient): Promise<{ whatsapp: boolean; email: boolean }> {
+  return { whatsapp: (await config(db, 'canal_whatsapp', true)) !== false, email: (await config(db, 'canal_email', true)) !== false };
+}
+
+/** Endereço do programa de e-mail (Google Apps Script), guardado na tabela segredos ou no secret EMAIL_URL. */
+export async function urlDoEmail(db: SupabaseClient): Promise<string> {
+  if (env('EMAIL_URL')) return env('EMAIL_URL');
+  const { data } = await db.from('segredos').select('valor').eq('chave', 'email_url').maybeSingle();
+  return data?.valor ?? '';
 }
 
 /** Monta as fontes conforme as chaves configuradas, as fontes habilitadas e o limite do mês. */
@@ -79,20 +92,26 @@ export async function pesquisar(db: SupabaseClient, p: ParametrosPesquisa, usuar
   return { pesquisaId: id, resultado: r };
 }
 
-interface ContatoLinha { id: string; nome: string; telefone: string; ativo: boolean; envio_inicio: string; envio_fim: string; consentimento_em: string | null }
+interface ContatoLinha { id: string; nome: string; telefone: string; email?: string; ativo: boolean; envio_inicio: string; envio_fim: string; consentimento_em: string | null }
 
 async function contatosDaTarefa(db: SupabaseClient, t: Tarefa): Promise<ContatoLinha[]> {
   if (!t.destinatarios.length) return [];
-  const { data } = await db.from('contatos_whatsapp').select('id, nome, telefone, ativo, envio_inicio, envio_fim, consentimento_em').in('id', t.destinatarios);
+  const { data } = await db.from('contatos_whatsapp').select('id, nome, telefone, email, ativo, envio_inicio, envio_fim, consentimento_em').in('id', t.destinatarios);
   return (data ?? []).filter((c) => c.ativo && c.consentimento_em);
 }
 
-async function criarMensagens(db: SupabaseClient, contatos: ContatoLinha[], m: { tipo: string; conteudo: string; campos: string[]; alertaId?: string | null; tarefaId?: string | null }) {
-  if (!contatos.length) return;
-  await db.from('mensagens').insert(contatos.map((c) => ({
-    alerta_id: m.alertaId ?? null, tarefa_id: m.tarefaId ?? null, contato_id: c.id, contato_nome: c.nome, telefone: c.telefone,
-    tipo: m.tipo, conteudo: m.conteudo, campos: m.campos, status: 'pendente',
-  })));
+/** Uma mensagem por contato e por canal ligado (WhatsApp e/ou e-mail). Devolve os ids criados. */
+export async function criarMensagens(db: SupabaseClient, contatos: ContatoLinha[], m: { tipo: string; conteudo: string; campos: string[]; alertaId?: string | null; tarefaId?: string | null }): Promise<string[]> {
+  if (!contatos.length) return [];
+  const canais = await canaisLigados(db);
+  const base = (c: ContatoLinha) => ({ alerta_id: m.alertaId ?? null, tarefa_id: m.tarefaId ?? null, contato_id: c.id, contato_nome: c.nome, tipo: m.tipo, conteudo: m.conteudo, campos: m.campos, status: 'pendente' });
+  const linhas = contatos.flatMap((c) => [
+    ...(canais.whatsapp && c.telefone ? [{ ...base(c), canal: 'whatsapp', telefone: c.telefone }] : []),
+    ...(canais.email && c.email ? [{ ...base(c), canal: 'email', email: c.email, telefone: '' }] : []),
+  ]);
+  if (!linhas.length) return [];
+  const { data } = await db.from('mensagens').insert(linhas).select('id');
+  return (data ?? []).map((x: { id: string }) => x.id);
 }
 
 /** Roda uma tarefa: pesquisa, compara com o histórico, gera alertas e prepara as mensagens. */
@@ -155,19 +174,40 @@ export async function rodarTarefa(db: SupabaseClient, linha: Record<string, unkn
 /** Envia as mensagens pendentes respeitando consentimento, horário permitido e limite do mês. Reenvia falhas (até 3 tentativas). */
 export async function enviarPendentes(db: SupabaseClient, agora = new Date(), somenteIds?: string[]) {
   const cfg = configWhatsApp();
+  const urlEmail = await urlDoEmail(db);
+  const { count: emailsHoje } = await db.from('mensagens').select('id', { count: 'exact', head: true })
+    .eq('canal', 'email').in('status', ['enviada', 'entregue', 'lida']).gte('criado_em', `${hojeMaceio(agora)}T03:00:00Z`);
+  let enviadosHoje = emailsHoje ?? 0;
   let q = db.from('mensagens').select('*, contatos_whatsapp(envio_inicio, envio_fim, consentimento_em, ativo)')
     .in('status', ['pendente', 'aguardando_horario', 'falhou']).lt('tentativas', 3).order('criado_em').limit(50);
   if (somenteIds) q = q.in('id', somenteIds);
   const { data } = await q;
   const limite = Number(await config(db, 'limite_mensagens_mes', 300));
   const { count } = await db.from('mensagens').select('id', { count: 'exact', head: true })
-    .in('status', ['enviada', 'entregue', 'lida']).gte('criado_em', `${mesAtual(agora)}-01T03:00:00Z`);
+    .eq('canal', 'whatsapp').in('status', ['enviada', 'entregue', 'lida']).gte('criado_em', `${mesAtual(agora)}-01T03:00:00Z`);
   let enviadas = count ?? 0;
   const resumo = { enviadas: 0, aguardando: 0, falhas: 0 };
   for (const m of data ?? []) {
     const c = m.contatos_whatsapp;
     if (m.tipo !== 'teste' && (!c || !c.ativo || !c.consentimento_em)) {
       await db.from('mensagens').update({ status: 'falhou', erro: 'Contato inativo ou sem consentimento', tentativas: 3 }).eq('id', m.id);
+      continue;
+    }
+    if ((m.canal ?? 'whatsapp') === 'email') {
+      // E-mail: sem horário de silêncio (não toca o celular); o Gmail aceita até 100 por dia.
+      if (!urlEmail) { await db.from('mensagens').update({ status: 'falhou', erro: 'E-mail não configurado (programa do Google)', tentativas: m.tentativas + 1 }).eq('id', m.id); resumo.falhas++; continue; }
+      if (enviadosHoje >= 95) { await db.from('mensagens').update({ status: 'falhou', erro: 'Limite diário de e-mails do Gmail atingido', tentativas: m.tentativas + 1 }).eq('id', m.id); resumo.falhas++; continue; }
+      const t0 = Date.now();
+      const r = await enviarEmail(urlEmail, m.email, montarEmail(m));
+      await db.rpc('registrar_uso', { p_fonte: 'email', p_ms: Date.now() - t0, p_ok: r.ok, p_custo: 0 });
+      if (r.ok) {
+        enviadosHoje++; resumo.enviadas++;
+        await db.from('mensagens').update({ status: 'enviada', erro: '', tentativas: m.tentativas + 1 }).eq('id', m.id);
+        if (m.alerta_id) await db.from('alertas').update({ enviado: true }).eq('id', m.alerta_id);
+      } else {
+        resumo.falhas++;
+        await db.from('mensagens').update({ status: 'falhou', erro: r.erro ?? 'Falha no envio', tentativas: m.tentativas + 1 }).eq('id', m.id);
+      }
       continue;
     }
     if (m.tipo !== 'teste' && c && !dentroDoHorario(String(c.envio_inicio).slice(0, 5), String(c.envio_fim).slice(0, 5), agora)) {

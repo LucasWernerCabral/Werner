@@ -27,7 +27,7 @@ const GRUPOS: { titulo: string; itens: { id: IdModulo; nome: string; texto: stri
   {
     titulo: 'Ajustes',
     itens: [
-      { id: 'contatos', nome: 'WhatsApp', texto: 'Quem recebe os avisos e em que horário', icone: 'whatsapp' },
+      { id: 'contatos', nome: 'Contatos', texto: 'Quem recebe os avisos, por e-mail e WhatsApp', icone: 'carta' },
       { id: 'configuracoes', nome: 'Minha conta e favoritos', texto: 'Aeroporto de saída, pessoas, viagens salvas e limites', icone: 'engrenagem' },
       { id: 'integracoes', nome: 'Fontes e custos', texto: 'O que está ligado e quanto foi usado no mês', icone: 'tomada' },
       { id: 'tarefas', nome: 'Vigilâncias (avançado)', texto: 'Todos os ajustes de cada vigilância', icone: 'relogio' },

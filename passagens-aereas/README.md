@@ -21,7 +21,8 @@ Central de pesquisa, comparação e monitoramento de passagens aéreas nacionais
 | Preço de agora | Google Flights pela SerpApi, grátis até 250 consultas/mês | Preço em tempo real para rota e datas exatas, com a faixa típica de preço do Google |
 | Explorador | Google Explore pela mesma chave da SerpApi | Uma consulta traz ~90 destinos no mundo ou ~80 no Brasil saindo de Maceió, com as datas sugeridas pelo Google. A Travelpayouts quase não tem preços saindo de Maceió (2 destinos em janeiro de 2027, no teste de 14/12/2026) e fica como complemento |
 | Aeroportos | Sempre todos os aeroportos da cidade (São Paulo = GRU, CGH e VCP; Londres = LHR, LGW, STN, LTN, LCY e SEN etc.) | Pedido do Lucas em 14/12/2026, depois de a busca só por Guarulhos perder os voos mais baratos para Congonhas |
-| WhatsApp | API oficial da Meta (Cloud API) com o número de teste | Grátis para até 5 números cadastrados; com modelo aprovado, o alerta chega mesmo sem conversa aberta |
+| Avisos | **E-mail** pelo Gmail do Lucas (programa do Google Apps Script), sem custo | Desde 15/12/2026. A Meta só entrega mensagens iniciadas pela plataforma com forma de pagamento na conta do WhatsApp (cerca de R$ 0,32 por alerta, categoria marketing); sem cartão, os alertas não chegavam. O WhatsApp continua pronto e pode ser religado em Configurações |
+| WhatsApp | API oficial da Meta (Cloud API) com o número de teste; **desligado** em Configurações | Modelo `alerta_passagem` aprovado em 15/12/2026; falta forma de pagamento na conta da Meta para a entrega |
 | IA | Sem custo: interpretador de frases por regras | Entende origem, destino, região, mês, duração, passageiros, orçamento e pedido de monitoramento |
 | Telas | Início com 3 botões grandes (Achar destino barato, Pesquisar uma viagem, Vigiar um preço) e 4 abas: Início, Buscar, Vigiando e Mais | Pedido do Lucas em 14/12/2026: o menu com 15 itens era difícil de usar no celular, no iPad e no PC. As telas completas continuam em **Mais** |
 | Destino com datas flexíveis | Datas sugeridas pelo Google Explore para o destino + conferência no Google Flights; sem pista, confere 3 datas espalhadas pelo mês | A Travelpayouts quase não tem preços saindo de Maceió |
@@ -55,26 +56,62 @@ O Supabase já está criado e configurado (projeto `passagens-aereas`, região S
    1. Em developers.facebook.com, crie um app do tipo *Empresa* e adicione o produto **WhatsApp**.
    2. Em WhatsApp → Configuração da API, inclua os dois números como destinatários do número de teste (cada um confirma com o código que chega no WhatsApp).
    3. No Gerenciador de Negócios, crie um *usuário do sistema* e gere um token permanente com a permissão `whatsapp_business_messaging`. Crie os secrets `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID` (o “ID do número de telefone”).
-   4. Para receber alertas mesmo sem conversa aberta nas últimas 24 h, crie o modelo abaixo, espere a aprovação e crie o secret `WHATSAPP_MODELO` = `alerta_passagem`. Sem modelo, a plataforma manda texto normal, que só chega se houve conversa com o número nas últimas 24 h.
+   4. Para receber alertas mesmo sem conversa aberta nas últimas 24 h, crie o modelo abaixo, espere a aprovação e crie o secret `WHATSAPP_MODELO` = `alerta_passagem`. Sem modelo, a plataforma manda texto normal, que só chega se houve conversa com o número nas últimas 24 h. **Feito:** modelo aprovado e secret criado em 15/12/2026.
    5. Situação de entrega (opcional): em WhatsApp → Configuração, use o webhook `https://jmxsmiapgukodwqlczts.supabase.co/functions/v1/whatsapp-webhook`, invente um texto para o token de verificação e crie o secret `WHATSAPP_VERIFY_TOKEN` com ele. Assine o campo `messages`.
-6. Em **Contatos do WhatsApp**, toque no ícone do WhatsApp de cada contato para mandar a mensagem de teste.
+6. Em **Contatos**, toque no ícone de envelope de cada contato para mandar a mensagem de teste (por e-mail e/ou WhatsApp, conforme os canais ligados em Configurações).
 
-Modelo `alerta_passagem` (categoria *Utilidade*, idioma *Português (BR)*):
+Modelo `alerta_passagem` (idioma *Português (BR)*; enviado como *Utilidade*, a Meta classificou como *Marketing* e aprovou em 15/12/2026):
 
 ```text
-✈️ OPORTUNIDADE DE PASSAGEM AÉREA
+Se liga, achei essas passagens aqui... ✈️
+
 Pesquisa: {{1}}
 {{2}}
 {{3}}
-Compra: {{4}}
-Preço e disponibilidade podem mudar até a conclusão da compra.
+Para comprar: {{4}}
+
+O preço e a disponibilidade podem mudar até a compra.
 ```
 
-Exemplos para a Meta: `Férias de janeiro` · `Maceió → Buenos Aires · ida 12/01/2027, volta 19/01/2027 · 2 adultos · Aerolíneas Argentinas` · `R$ 1.450,00 por pessoa (total R$ 2.900,00) · antes R$ 2.150,00, economia de 32,56%` · `https://www.google.com/travel/flights`
+Exemplos para a Meta: `Férias de janeiro` · `Maceió → Buenos Aires · ida 12/01/2027, volta 19/01/2027 · 2 adultos · Aerolíneas Argentinas` · `R$ 1.450 por pessoa (total R$ 2.900) · antes R$ 2.150, economia de 32,56%` · `https://www.google.com/travel/flights`
+
+## Alertas por e-mail
+
+Os alertas saem do Gmail do Lucas por um programa do Google Apps Script, sem custo (até 100 e-mails por dia). O programa só aceita os e-mails listados nele.
+
+1. Em [script.google.com](https://script.google.com), crie um projeto e cole o código abaixo, trocando os e-mails.
+2. **Implantar → Nova implantação → App da Web**, executar como *Eu* e acesso *Qualquer pessoa*. Autorize o envio pelo Gmail.
+3. Guarde o endereço da implantação (`https://script.google.com/macros/s/.../exec`) no Supabase: secret `EMAIL_URL` ou, pelo SQL, `insert into segredos (chave, valor) values ('email_url', '...')`.
+4. Cadastre o e-mail de cada pessoa em **Contatos** e deixe **Por e-mail** ligado em **Configurações**.
+
+```js
+const PERMITIDOS = ['pessoa1@gmail.com', 'pessoa2@hotmail.com'];
+
+function doPost(e) {
+  const d = JSON.parse(e.postData.contents);
+  const para = String(d.para || '').toLowerCase().trim();
+  if (PERMITIDOS.indexOf(para) < 0) return saida({ ok: false, erro: 'destinatário não permitido' });
+  if (MailApp.getRemainingDailyQuota() < 1) return saida({ ok: false, erro: 'limite diário do Gmail atingido' });
+  MailApp.sendEmail({
+    to: para,
+    subject: String(d.assunto || 'Passagens aéreas').slice(0, 200),
+    body: String(d.texto || ''),
+    htmlBody: String(d.html || d.texto || ''),
+    name: 'Passagens Aéreas Inteligente',
+  });
+  return saida({ ok: true, restante: MailApp.getRemainingDailyQuota() });
+}
+
+function saida(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+```
+
+Os e-mails não têm horário de silêncio (não tocam o celular como o WhatsApp). O e-mail abre com “Se liga, achei essas passagens aqui... ✈️” e traz o botão **Ver a passagem**.
 
 ## Custos
 
-Tudo em plano gratuito: Supabase (projetos grátis podem ser pausados depois de uma semana sem uso; se acontecer, é só reativar no painel), Travelpayouts, SerpApi (250 consultas/mês) e o número de teste da Meta. Os limites do mês (consultas em tempo real e mensagens) ficam em **Configurações**; ao chegar no limite de tempo real, as pesquisas usam os preços das últimas 48 h. **Integrações e custos** mostra o consumo de cada serviço.
+Tudo em plano gratuito: Supabase (projetos grátis podem ser pausados depois de uma semana sem uso; se acontecer, é só reativar no painel), Travelpayouts, SerpApi (250 consultas/mês) e os e-mails pelo Gmail (até 100 por dia). O WhatsApp só entrega com forma de pagamento na conta da Meta (cerca de R$ 0,32 por alerta). Os limites do mês (consultas em tempo real e mensagens) ficam em **Configurações**; ao chegar no limite de tempo real, as pesquisas usam os preços das últimas 48 h. **Integrações e custos** mostra o consumo de cada serviço.
 
 ## O que conferir na validação (Fase 7)
 
@@ -93,7 +130,7 @@ supabase/
   functions/_shared/      Motor de pesquisa, fontes, alertas, análise, frases, WhatsApp (usado no app e no servidor)
   functions/api/          Pesquisar, executar tarefa, enviar teste, status e o agendador
   functions/whatsapp-webhook/  Situação de entrega das mensagens
-  migrations/             0001 estrutura, 0002 pesquisas e tarefas, 0003 regras de acesso, 0005 agendador (pg_cron), 0006 permissões das funções, 0007 tipo de preço do Google Explore
+  migrations/             0001 estrutura, 0002 pesquisas e tarefas, 0003 regras de acesso, 0005 agendador (pg_cron), 0006 permissões das funções, 0007 tipo de preço do Google Explore, 0008 alertas por e-mail
   seed.sql                Fontes e configurações iniciais
   test/                   Testes das regras de acesso num Postgres temporário
 ```
@@ -115,11 +152,11 @@ npm run app              # dist-app/index.html: app ligado ao Supabase (um arqui
 
 Testes do banco (PostgreSQL 15+, não rode como root): `sh passagens-aereas/supabase/test/rodar.sh`
 
-## Contatos do WhatsApp
+## Contatos
 
-| Nome | WhatsApp |
-|---|---|
-| Lucas Werner | +55 (82) 9 ••••-7997 |
-| Amanda Fontan | +55 (82) 9 ••••-7975 |
+| Nome | WhatsApp | E-mail |
+|---|---|---|
+| Lucas Werner | +55 (82) 9 ••••-7997 | l••••••@gmail.com |
+| Amanda Fontan | +55 (82) 9 ••••-7975 | a•••••••••••@hotmail.com |
 
-Os números completos não ficam aqui porque o repositório é público: estão no banco do Supabase, no projeto do Claude e na demonstração do Claude.
+Os números e e-mails completos não ficam aqui porque o repositório é público: estão no banco do Supabase, no projeto do Claude e na demonstração do Claude.

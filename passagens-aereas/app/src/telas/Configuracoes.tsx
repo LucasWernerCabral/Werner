@@ -88,16 +88,25 @@ function Limites() {
   if (!c) return <section className="card"><h2><Icone nome="engrenagem" />Limites do mês</h2>{erro ? <p className="erro-msg">{erro}</p> : <Vazio>Carregando…</Vazio>}</section>;
   return (
     <section className="card">
-      <h2><Icone nome="engrenagem" />Limites do mês</h2>
+      <h2><Icone nome="engrenagem" />Limites e avisos</h2>
       <p className="muted" style={{ marginTop: 0, fontSize: 14 }}>Para não passar dos planos gratuitos. Atingido o limite de consultas em tempo real, as pesquisas usam os preços das últimas 48 horas.</p>
-      <form onSubmit={async (ev) => { ev.preventDefault(); setErro(''); try { await repo.salvarConfiguracoes(c); avisar('Limites salvos.'); atualizar(); } catch (e) { setErro(mensagem(e)); } }}>
+      <form onSubmit={async (ev) => { ev.preventDefault(); setErro(''); try { await repo.salvarConfiguracoes(c); avisar('Configurações salvas.'); atualizar(); } catch (e) { setErro(mensagem(e)); } }}>
         <div className="linha">
           <label className="campo"><span>Consultas em tempo real (Google Flights)</span><input type="number" min={0} max={100000} value={c.limite_tempo_real_mes} onChange={(e) => setC({ ...c, limite_tempo_real_mes: Number(e.target.value) })} /><small>Plano grátis da SerpApi: 250</small></label>
           <label className="campo"><span>Mensagens de WhatsApp</span><input type="number" min={0} max={100000} value={c.limite_mensagens_mes} onChange={(e) => setC({ ...c, limite_mensagens_mes: Number(e.target.value) })} /></label>
           <label className="campo"><span>Horário do resumo diário</span><input type="time" value={c.horario_relatorio} onChange={(e) => setC({ ...c, horario_relatorio: e.target.value })} /></label>
         </div>
+        <h3 style={{ margin: '16px 0 6px', fontSize: 15 }}>Como os avisos chegam</h3>
+        <label className="marcar">
+          <input type="checkbox" checked={c.canal_email} onChange={(e) => setC({ ...c, canal_email: e.target.checked })} />
+          <span><b>Por e-mail</b><small>Sai do Gmail do Lucas, sem custo, até 100 por dia. Cada contato precisa ter o e-mail cadastrado.</small></span>
+        </label>
+        <label className="marcar">
+          <input type="checkbox" checked={c.canal_whatsapp} onChange={(e) => setC({ ...c, canal_whatsapp: e.target.checked })} />
+          <span><b>Por WhatsApp</b><small>Precisa de forma de pagamento na conta da Meta (cerca de R$ 0,32 por alerta). Sem ela, a Meta não entrega.</small></span>
+        </label>
         {erro && <p className="erro-msg">{erro}</p>}
-        <button className="btn pri" type="submit">Salvar limites</button>
+        <button className="btn pri" type="submit">Salvar</button>
       </form>
     </section>
   );

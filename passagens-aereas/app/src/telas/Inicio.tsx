@@ -59,7 +59,7 @@ export function Inicio() {
         </button>
         <button type="button" className="caminho" onClick={() => ir('vigiando')}>
           <span className="ic" style={{ background: 'var(--accent-tint)', color: 'var(--accent-ink)' }}><Icone nome="sino" tam={28} /></span>
-          <b>Vigiar um preço</b><small>Eu acompanho todo dia e aviso no WhatsApp</small>
+          <b>Vigiar um preço</b><small>Eu acompanho todo dia e aviso por e-mail</small>
         </button>
       </div>
 
@@ -81,7 +81,7 @@ export function Inicio() {
         </section>
         <section className="card">
           <div className="cab-sec"><h2>Últimos avisos</h2><button type="button" className="link-sec" onClick={() => ir('alertas')}>Ver todos</button></div>
-          {!avisos.length ? <p className="muted" style={{ margin: 0 }}>Quando um preço baixar, o aviso aparece aqui e no WhatsApp.</p> : (
+          {!avisos.length ? <p className="muted" style={{ margin: 0 }}>Quando um preço baixar, o aviso aparece aqui e chega por e-mail.</p> : (
             <div className="lista">
               {avisos.map((a) => (
                 <a key={a.id} className="item linha-botao" href={a.oferta.link} target="_blank" rel="noopener">

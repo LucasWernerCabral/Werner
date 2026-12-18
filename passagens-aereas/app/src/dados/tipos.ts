@@ -18,6 +18,10 @@ export interface Contato {
   telefone: string;
   /** Só na prévia pública: o número com dígitos escondidos. */
   telefone_oculto?: string;
+  /** E-mail para os alertas (vazio: não recebe por e-mail). */
+  email: string;
+  /** Só na prévia pública: o e-mail com letras escondidas. */
+  email_oculto?: string;
   ativo: boolean;
   envio_inicio: string;
   envio_fim: string;
@@ -27,7 +31,7 @@ export interface Contato {
   atualizado_em: string;
 }
 
-export type ContatoEntrada = Pick<Contato, 'nome' | 'telefone' | 'ativo' | 'envio_inicio' | 'envio_fim' | 'consentimento_em' | 'consentimento_obs'> & { id?: string };
+export type ContatoEntrada = Pick<Contato, 'nome' | 'telefone' | 'ativo' | 'envio_inicio' | 'envio_fim' | 'consentimento_em' | 'consentimento_obs'> & { id?: string; email?: string };
 
 export type CategoriaFonte = CategoriaFonteBase;
 export type SituacaoFonte = 'nao_configurada' | 'em_avaliacao' | 'conectada' | 'com_falha';
@@ -52,7 +56,7 @@ export type Moeda = 'BRL' | 'USD' | 'EUR' | 'GBP';
 
 export interface Preferencias { moeda: Moeda; origem_padrao: string; aeroportos_proximos: string[]; adultos_padrao: number }
 
-export interface Configuracoes { limite_tempo_real_mes: number; limite_mensagens_mes: number; horario_relatorio: string }
+export interface Configuracoes { limite_tempo_real_mes: number; limite_mensagens_mes: number; horario_relatorio: string; canal_whatsapp: boolean; canal_email: boolean }
 
 export interface PesquisaResumo { id: string; parametros: ParametrosPesquisa; total: number; criadoEm: string; tarefaId: string | null }
 
@@ -67,7 +71,7 @@ export interface Favorito {
 
 export interface RotaMonitorada { chaveRota: string; origem: string; destino: string; pontos: number; ultimo: number; ultimoEm: string }
 
-export interface StatusServidor { travelpayouts: boolean; googleFlights: boolean; whatsapp: boolean; modelo: string | null; saldoTempoReal: number }
+export interface StatusServidor { travelpayouts: boolean; googleFlights: boolean; whatsapp: boolean; modelo: string | null; saldoTempoReal: number; email?: boolean; canais?: { whatsapp: boolean; email: boolean } }
 
 export interface ResumoExecucao { status: 'ok' | 'erro' | 'parcial'; erro: string; ofertas: number; alertas: number }
 

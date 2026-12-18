@@ -97,7 +97,7 @@ describe('demonstração com acesso único', () => {
     expect((await repo.favoritos())[0].titulo).toBe('Europa em julho');
     await repo.salvarPreferencias({ moeda: 'BRL', origem_padrao: 'REC', aeroportos_proximos: ['MCZ'], adultos_padrao: 1 });
     expect((await repo.preferencias()).origem_padrao).toBe('REC');
-    await repo.salvarConfiguracoes({ limite_tempo_real_mes: 100, limite_mensagens_mes: 50, horario_relatorio: '09:00' });
+    await repo.salvarConfiguracoes({ limite_tempo_real_mes: 100, limite_mensagens_mes: 50, horario_relatorio: '09:00', canal_whatsapp: false, canal_email: true });
     expect((await repo.configuracoes()).limite_tempo_real_mes).toBe(100);
     const copia = repo.exportar!();
     const outro = criarRepositorioDemo(armazenamentoMemoria(), () => AGORA);

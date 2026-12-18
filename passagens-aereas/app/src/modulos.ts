@@ -44,7 +44,7 @@ export const MODULOS: Modulo[] = [
   { id: 'comparador', nome: 'Comparador de passagens', curto: 'Comparar', grupo: 'Pesquisar', icone: 'comparar', itens: '7, 8 e 9', resumo: 'Ofertas lado a lado e aeroportos alternativos com o custo da estrada.' },
   { id: 'tarefas', nome: 'Gerenciador de tarefas', curto: 'Tarefas', grupo: 'Monitorar', icone: 'relogio', itens: '10 e 11', resumo: 'Monitoramentos que rodam sozinhos.' },
   { id: 'alertas', nome: 'Central de alertas', curto: 'Alertas', grupo: 'Monitorar', icone: 'sino', itens: '12 e 13.5', resumo: 'Oportunidades encontradas e mensagens enviadas.' },
-  { id: 'contatos', nome: 'Contatos do WhatsApp', curto: 'Contatos', grupo: 'Monitorar', icone: 'whatsapp', itens: '13.1', resumo: 'Quem recebe os alertas.' },
+  { id: 'contatos', nome: 'Contatos', curto: 'Contatos', grupo: 'Monitorar', icone: 'carta', itens: '13.1', resumo: 'Quem recebe os alertas, por e-mail e WhatsApp.' },
   { id: 'historico', nome: 'Histórico de preços', curto: 'Histórico', grupo: 'Monitorar', icone: 'grafico', itens: '14', resumo: 'Evolução dos preços de cada rota.' },
   { id: 'relatorios', nome: 'Relatórios', curto: 'Relatórios', grupo: 'Analisar', icone: 'documento', itens: '20', resumo: 'Rankings, histórico e alertas para baixar ou imprimir.' },
   { id: 'ia', nome: 'Pergunte em português', curto: 'Perguntar', grupo: 'Analisar', icone: 'brilho', itens: '15', resumo: 'Pesquisa escrita como conversa e análise das oportunidades.' },

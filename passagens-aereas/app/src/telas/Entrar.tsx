@@ -46,7 +46,7 @@ function Arte() {
       </svg>
       <span className="selo"><Icone nome="aviao" tam={16} />Passagens Aéreas Inteligente</span>
       <h1>Os destinos mais baratos a partir de Maceió</h1>
-      <p>Pesquisa em várias fontes, monitoramento automático e alertas no WhatsApp.</p>
+      <p>Pesquisa em várias fontes, monitoramento automático e alertas por e-mail.</p>
     </div>
   );
 }
@@ -70,7 +70,7 @@ function EntrarDemo({ repo, previa }: { repo: Repositorio; previa: string }) {
       <h2>Demonstração</h2>
       <p>
         Todas as telas funcionando com preços simulados. Os dados ficam só neste navegador e nenhuma mensagem é enviada.
-        {previa === 'publica' && ' Nesta prévia pública os números de WhatsApp aparecem ocultos.'}
+        {previa === 'publica' && ' Nesta prévia pública os números e e-mails aparecem ocultos.'}
       </p>
       <button type="button" className="conta" onClick={async () => { try { await repo.entrarDemo?.(); } catch (e) { setErro(mensagem(e)); } }}>
         <span className="av"><Icone nome="aviao" /></span>

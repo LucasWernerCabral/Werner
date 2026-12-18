@@ -68,11 +68,11 @@ export const NOME_CATEGORIA: Record<CategoriaFonte, string> = {
 };
 
 /** Contatos iniciais da prévia privada (vêm de .env.privada.local, fora do repositório). */
-export function contatosIniciaisDoAmbiente(): { nome: string; telefone: string }[] | null {
+export function contatosIniciaisDoAmbiente(): { nome: string; telefone: string; email?: string }[] | null {
   const bruto = import.meta.env.VITE_CONTATOS_INICIAIS as string | undefined;
   if (!bruto) return null;
   try {
-    const lista = JSON.parse(bruto) as { nome: string; telefone: string }[];
+    const lista = JSON.parse(bruto) as { nome: string; telefone: string; email?: string }[];
     return Array.isArray(lista) ? lista.filter((c) => c && typeof c.nome === 'string' && typeof c.telefone === 'string') : null;
   } catch {
     return null;
@@ -81,6 +81,6 @@ export function contatosIniciaisDoAmbiente(): { nome: string; telefone: string }
 
 /** Na prévia pública os números não aparecem: só os nomes, com o número a informar. */
 export const CONTATOS_PUBLICOS = [
-  { nome: 'Lucas Werner', final: '7997' },
-  { nome: 'Amanda Fontan', final: '7975' },
+  { nome: 'Lucas Werner', final: '7997', email: 'l••••••@gmail.com' },
+  { nome: 'Amanda Fontan', final: '7975', email: 'a•••••••••••@hotmail.com' },
 ];

@@ -3,7 +3,7 @@
 //   cujo horário chegou, monta o relatório diário e envia as mensagens pendentes.
 // - App: exige login e e-mail autorizado. Ações: pesquisar, executar_tarefa, enviar_teste, enviar_pendentes, status.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { CORS, clienteServico, configWhatsApp, enviarPendentes, fontesDoServidor, json, pesquisar, relatorioDiario, rodarTarefa } from '../_shared/servidor.ts';
+import { CORS, canaisLigados, clienteServico, configWhatsApp, enviarPendentes, fontesDoServidor, json, pesquisar, relatorioDiario, rodarTarefa, urlDoEmail } from '../_shared/servidor.ts';
 
 async function agendador(): Promise<Response> {
   const db = clienteServico();
@@ -57,13 +57,20 @@ Deno.serve(async (req) => {
         const { data: c } = await db.from('contatos_whatsapp').select('*').eq('id', corpo.contatoId ?? '').maybeSingle();
         if (!c) return json({ erro: 'Contato não encontrado.' }, 404);
         const conteudo = 'Teste da plataforma Passagens Aéreas Inteligente: as mensagens estão chegando.';
-        const { data: m } = await db.from('mensagens').insert({
-          contato_id: c.id, contato_nome: c.nome, telefone: c.telefone, tipo: 'teste', conteudo,
-          campos: ['Mensagem de teste', 'Os alertas de passagens vão chegar assim', 'Nenhuma oferta neste teste', 'https://lucaswernercabral.github.io/Werner/passagens-aereas/app/'],
-        }).select('id').single();
-        const envio = await enviarPendentes(db, new Date(), [m!.id]);
-        const { data: depois } = await db.from('mensagens').select('status, erro').eq('id', m!.id).single();
-        return json({ envio, status: depois?.status, erro: depois?.erro });
+        const campos = ['Mensagem de teste', 'Os alertas de passagens vão chegar assim', 'Nenhuma oferta neste teste', 'https://lucaswernercabral.github.io/Werner/passagens-aereas/app/'];
+        const canais = await canaisLigados(db);
+        const quer = corpo.canal as string | undefined;
+        const destinos = [
+          ...((quer ? quer === 'whatsapp' : canais.whatsapp) && c.telefone ? [{ canal: 'whatsapp', telefone: c.telefone }] : []),
+          ...((quer ? quer === 'email' : canais.email) && c.email ? [{ canal: 'email', email: c.email, telefone: '' }] : []),
+        ];
+        if (!destinos.length) return json({ erro: 'Nenhum canal ligado para este contato. Confira o e-mail do contato e os canais em Configurações.' }, 400);
+        const { data: ms } = await db.from('mensagens').insert(destinos.map((d) => ({ contato_id: c.id, contato_nome: c.nome, tipo: 'teste', conteudo, campos, ...d }))).select('id');
+        const ids = (ms ?? []).map((x: { id: string }) => x.id);
+        const envio = await enviarPendentes(db, new Date(), ids);
+        const { data: depois } = await db.from('mensagens').select('canal, status, erro').in('id', ids);
+        const falhas = (depois ?? []).filter((x) => x.status === 'falhou');
+        return json({ envio, canais: depois, status: falhas.length ? 'falhou' : 'enviada', erro: falhas.map((x) => x.erro).join(' · ') });
       }
       case 'enviar_pendentes':
         return json(await enviarPendentes(db));
@@ -73,6 +80,7 @@ Deno.serve(async (req) => {
         return json({
           travelpayouts: !!Deno.env.get('TRAVELPAYOUTS_TOKEN'), googleFlights: !!Deno.env.get('SERPAPI_KEY'),
           whatsapp: !!w, modelo: w?.modelo ?? null, saldoTempoReal: f.saldoTempoReal,
+          email: !!(await urlDoEmail(db)), canais: await canaisLigados(db),
         });
       }
       default:
