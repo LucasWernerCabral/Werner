@@ -22,8 +22,8 @@ export const signUpSchema = z
     password: passwordSchema,
     confirmPassword: z.string(),
     countryOfOrigin: z.string().length(2, 'Escolha o país de origem.'),
-    acceptTerms: z.literal(true, { errorMap: () => ({ message: 'É preciso aceitar os termos de uso.' }) }),
-    acceptPrivacy: z.literal(true, { errorMap: () => ({ message: 'É preciso aceitar a política de privacidade.' }) }),
+    acceptTerms: z.literal(true, { error: 'É preciso aceitar os termos de uso.' }),
+    acceptPrivacy: z.literal(true, { error: 'É preciso aceitar a política de privacidade.' }),
     marketing: z.boolean().default(false),
   })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'As senhas não conferem.' });
@@ -98,7 +98,7 @@ export const financingSubmitSchema = financingSimulationSchema.extend({
   proposalId: z.string().min(1, 'Escolha uma proposta.'),
   declaredIncomeBRL: z.number().int().positive('Informe sua renda mensal.'),
   cpf: z.string().refine(isValidCPF, 'CPF inválido.'),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Autorize o envio dos dados à instituição.' }) }),
+  consent: z.literal(true, { error: 'Autorize o envio dos dados à instituição.' }),
 });
 export type FinancingSubmitInput = z.infer<typeof financingSubmitSchema>;
 
@@ -114,10 +114,10 @@ export const checkoutSchema = z.object({
   method: z.enum(['pix', 'card', 'financing']),
   loyalty: loyaltyAccountSchema
     .extend({
-      consent: z.literal(true, { errorMap: () => ({ message: 'Autorize o débito das milhas na sua conta.' }) }),
+      consent: z.literal(true, { error: 'Autorize o débito das milhas na sua conta.' }),
     })
     .optional(),
-  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'É preciso aceitar os termos para contratar.' }) }),
+  acceptTerms: z.literal(true, { error: 'É preciso aceitar os termos para contratar.' }),
   financingRequestId: z.string().optional(),
   expectedTotalBRL: z.number().int().optional(),
   /** Gerada pelo app a cada tentativa; repetir a mesma chave devolve o mesmo pedido em vez de criar outro. */
@@ -128,7 +128,7 @@ export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export const refundRequestSchema = z.object({
   itemIds: z.array(z.string().min(1).max(64)).min(1, 'Escolha ao menos um item.').max(20),
   reason: z.enum(['arrependimento', 'desistencia', 'mudanca_datas', 'visto_negado', 'problema_fornecedor', 'outro'], {
-    errorMap: () => ({ message: 'Escolha o motivo.' }),
+    error: 'Escolha o motivo.',
   }),
   note: z.string().trim().max(1000).optional(),
   requestReview: z.boolean().optional(),
@@ -137,7 +137,7 @@ export type RefundRequestBody = z.infer<typeof refundRequestSchema>;
 
 export const ticketCreateSchema = z.object({
   category: z.enum(['pedido', 'estorno', 'pagamento', 'financiamento', 'milhas', 'conta', 'duvida', 'outro'], {
-    errorMap: () => ({ message: 'Escolha o assunto.' }),
+    error: 'Escolha o assunto.',
   }),
   subject: z.string().trim().min(4, 'Escreva um título curto.').max(120),
   body: z.string().trim().min(10, 'Conte um pouco mais (mínimo de 10 caracteres).').max(4000),

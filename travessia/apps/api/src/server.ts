@@ -66,6 +66,7 @@ export function buildServer(env: Env, db: Database = Database.fromUrl(env.DATABA
     authenticate,
     corsOrigins: env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
     rateLimitPerMin: env.RATE_LIMIT_PER_MIN,
+    trustProxy: env.TRUST_PROXY,
   });
 
   return { server: createServer((req, res) => void handler(req, res)), db };

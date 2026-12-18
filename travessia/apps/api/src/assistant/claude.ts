@@ -34,7 +34,7 @@ export interface AssistantDeps {
 
 export const assistantInputSchema = z.object({
   message: z.string().trim().min(1, 'Escreva uma mensagem.').max(1000),
-  request: z.record(z.unknown()).optional(),
+  request: z.record(z.string(), z.unknown()).optional(),
   history: z
     .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().max(4000) }))
     .max(20)

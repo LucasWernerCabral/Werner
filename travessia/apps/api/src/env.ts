@@ -16,6 +16,12 @@ const schema = z.object({
     .default('false')
     .transform((v) => v === 'true'),
   RATE_LIMIT_PER_MIN: z.coerce.number().int().default(120),
+  /** true só quando a API roda atrás de um proxy confiável (Render, Fly, Nginx...) que preenche X-Forwarded-For. */
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
+  NODE_ENV: z.string().optional(),
   /** Provedor de pagamento: "sandbox" libera a confirmação de teste pelo app; qualquer outro valor a bloqueia. */
   PAYMENT_PROVIDER: z.string().optional(),
   /** Segredo compartilhado com o provedor para assinar webhooks (HMAC-SHA256). Sem ele, o webhook fica desligado. */
@@ -33,6 +39,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   if (!parsed.success) {
     const msg = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
     throw new Error(`Configuração inválida — ${msg}`);
+  }
+  if (parsed.data.NODE_ENV === 'production' && parsed.data.ALLOW_DEMO_AUTH) {
+    throw new Error('ALLOW_DEMO_AUTH=true é só para desenvolvimento: em produção qualquer um entraria sem senha.');
   }
   if (!parsed.data.SUPABASE_JWT_SECRET && !parsed.data.SUPABASE_URL && !parsed.data.ALLOW_DEMO_AUTH) {
     throw new Error('Defina SUPABASE_JWT_SECRET ou SUPABASE_URL para validar tokens.');

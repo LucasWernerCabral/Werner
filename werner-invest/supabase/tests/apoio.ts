@@ -14,6 +14,9 @@ export async function criarBanco(usuarios: string[]) {
     create schema extensions;
     create schema cron;
     create function cron.schedule(nome text, quando text, comando text) returns bigint language sql as $$ select 1::bigint $$;
+    create table cron.job (jobid bigint primary key, jobname text, command text);
+    create function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null, username text default null, active boolean default null)
+      returns void language sql as $$ select $$;
     create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{}');
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;

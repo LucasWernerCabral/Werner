@@ -3,7 +3,7 @@
 //   cujo horário chegou, monta o relatório diário e envia as mensagens pendentes.
 // - App: exige login e e-mail autorizado. Ações: pesquisar, executar_tarefa, enviar_teste, enviar_pendentes, status.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { CORS, clienteServico, configWhatsApp, enviarPendentes, fontesDoServidor, json, pesquisar, relatorioDiario, rodarTarefa } from '../_shared/servidor.ts';
+import { clienteServico, configWhatsApp, enviarPendentes, fontesDoServidor, json, pesquisar, relatorioDiario, rodarTarefa } from '../_shared/servidor.ts';
 
 async function agendador(): Promise<Response> {
   const db = clienteServico();
@@ -18,16 +18,26 @@ async function agendador(): Promise<Response> {
   const envio = await enviarPendentes(db, agora);
   return json({ execucoes, relatorios, envio, em: agora.toISOString() });
 }
-import type { ParametrosPesquisa } from '../_shared/tipos.ts';
+import { cabecalhosCors, dentroDoLimite, iguaisTempoConstante, origensPermitidas, uuid, validarParametros } from '../_shared/seguranca.ts';
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const origem = req.headers.get('Origin');
+  const resp = await tratar(req, origem);
+  for (const [k, v] of Object.entries(cabecalhosCors(origem))) resp.headers.set(k, v);
+  return resp;
+});
+
+async function tratar(req: Request, origem: string | null): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok');
   if (req.method !== 'POST') return json({ erro: 'Use POST.' }, 405);
+  // pedidos vindos de um site que não é o do app são recusados (o navegador sempre manda Origin em chamadas de outro site)
+  if (origem && !origensPermitidas().includes(origem)) return json({ erro: 'Origem não permitida.' }, 403);
+  if (Number(req.headers.get('content-length') ?? 0) > 64_000) return json({ erro: 'Pedido grande demais.' }, 413);
   const chaveAgendador = req.headers.get('x-chave-agendador');
   if (chaveAgendador !== null) {
     // a chave é gerada dentro do banco (tabela segredos) e só o banco e o servidor a leem
     const { data } = await clienteServico().from('segredos').select('valor').eq('chave', 'agendador').maybeSingle();
-    return data?.valor && chaveAgendador === data.valor ? await agendador() : json({ erro: 'Não autorizado.' }, 401);
+    return data?.valor && iguaisTempoConstante(chaveAgendador, data.valor) ? await agendador() : json({ erro: 'Não autorizado.' }, 401);
   }
   const auth = req.headers.get('Authorization') ?? '';
   const usuario = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } }, auth: { persistSession: false } });
@@ -37,25 +47,31 @@ Deno.serve(async (req) => {
   if (!ok) return json({ erro: 'Este e-mail não está autorizado a usar a plataforma.' }, 403);
 
   const db = clienteServico();
-  let corpo: { acao?: string; parametros?: ParametrosPesquisa; tarefaId?: string; contatoId?: string };
+  let corpo: { acao?: string; parametros?: unknown; tarefaId?: string; contatoId?: string };
   try { corpo = await req.json(); } catch { return json({ erro: 'Pedido inválido.' }, 400); }
   try {
     switch (corpo.acao) {
       case 'pesquisar': {
-        const p = corpo.parametros;
-        if (!p || !Array.isArray(p.origens) || !p.origens.length || !p.adultos) return json({ erro: 'Parâmetros incompletos.' }, 400);
+        let p;
+        try { p = validarParametros(corpo.parametros); } catch (e) { return json({ erro: (e as Error).message }, 400); }
+        if (!(await dentroDoLimite(db, 'pesquisa', u.user.id))) return json({ erro: 'Muitas pesquisas em pouco tempo. Aguarde alguns minutos.' }, 429);
         return json(await pesquisar(db, p, u.user.id));
       }
       case 'executar_tarefa': {
-        const { data: t } = await db.from('tarefas').select('*').eq('id', corpo.tarefaId ?? '').maybeSingle();
+        const id = uuid(corpo.tarefaId);
+        if (!id) return json({ erro: 'Tarefa inválida.' }, 400);
+        const { data: t } = await db.from('tarefas').select('*').eq('id', id).maybeSingle();
         if (!t) return json({ erro: 'Tarefa não encontrada.' }, 404);
         const r = await rodarTarefa(db, t);
         const envio = await enviarPendentes(db);
         return json({ ...r, envio });
       }
       case 'enviar_teste': {
-        const { data: c } = await db.from('contatos_whatsapp').select('*').eq('id', corpo.contatoId ?? '').maybeSingle();
+        const id = uuid(corpo.contatoId);
+        if (!id) return json({ erro: 'Contato inválido.' }, 400);
+        const { data: c } = await db.from('contatos_whatsapp').select('*').eq('id', id).maybeSingle();
         if (!c) return json({ erro: 'Contato não encontrado.' }, 404);
+        if (!(await dentroDoLimite(db, 'teste', c.id))) return json({ erro: 'Muitos testes para este contato na última hora. Aguarde um pouco.' }, 429);
         const conteudo = 'Teste da plataforma Passagens Aéreas Inteligente: as mensagens estão chegando.';
         const { data: m } = await db.from('mensagens').insert({
           contato_id: c.id, contato_nome: c.nome, telefone: c.telefone, tipo: 'teste', conteudo,
@@ -79,6 +95,10 @@ Deno.serve(async (req) => {
         return json({ erro: 'Ação desconhecida.' }, 400);
     }
   } catch (e) {
-    return json({ erro: (e as Error).message }, 500);
+    // o detalhe fica só no log do servidor; o app recebe uma mensagem genérica
+    const msg = (e as Error).message;
+    console.error('api', corpo.acao, msg);
+    if (/^Nenhuma fonte de preços/.test(msg)) return json({ erro: msg }, 503);
+    return json({ erro: 'Erro interno ao processar o pedido. Tente de novo em instantes.' }, 500);
   }
-});
+}

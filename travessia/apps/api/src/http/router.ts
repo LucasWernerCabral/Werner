@@ -49,6 +49,8 @@ export interface HandlerOptions {
   rateLimitPerMin: number;
   log?: (entry: Record<string, unknown>) => void;
   maxBodyBytes?: number;
+  /** Só true atrás de um proxy confiável (que reescreve X-Forwarded-For). Sem isso, o IP vem da conexão. */
+  trustProxy?: boolean;
 }
 
 class HttpError extends Error {
@@ -128,7 +130,9 @@ export function createHandler(opts: HandlerOptions) {
     const requestId = randomUUID();
     const url = new URL(req.url ?? '/', 'http://localhost');
     const origin = req.headers.origin;
-    const ip = (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'desconhecido';
+    // X-Forwarded-For pode ser forjado por quem chama: só vale atrás de proxy confiável (senão burlaria o limite por IP)
+    const encaminhado = opts.trustProxy ? (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() : undefined;
+    const ip = encaminhado || req.socket.remoteAddress || 'desconhecido';
 
     res.setHeader('X-Request-Id', requestId);
     res.setHeader('X-Content-Type-Options', 'nosniff');
