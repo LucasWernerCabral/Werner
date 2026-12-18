@@ -645,3 +645,20 @@ a.indice-cartao:hover { transform: translateY(-2px); }
   .selo-atualizacao .sa-curto { display: inline; }
   .selo-atualizacao .parcial { display: none; }
 }
+
+/* Day Trade (v0.20.0) */
+.dt-agora { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dt-sinal { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; border: 1px solid var(--borda); }
+.dt-sinal > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dt-sinal.comprar { background: var(--positivo-bg); border-color: var(--positivo); }
+.dt-sinal.vender { background: var(--negativo-bg); border-color: var(--negativo); }
+.dt-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.dt-linha { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; min-width: 0; }
+.dt-linha-topo { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dt-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-numeros { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; }
+.selo-dt { font-size: .7rem; padding: 3px 8px; border-radius: 99px; white-space: nowrap; flex-shrink: 0; font-weight: 600; background: var(--fundo); color: var(--texto-suave); border: 1px solid var(--borda); }
+.selo-dt.comprar { background: var(--positivo-bg); color: var(--positivo); border-color: transparent; }
+.selo-dt.vender { background: var(--negativo-bg); color: var(--negativo); border-color: transparent; }
+.selo-dt.em_operacao { background: var(--info-bg); color: var(--info); border-color: transparent; }
+@media (max-width: 600px) { .dt-lista { grid-template-columns: 1fr; } }
