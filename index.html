@@ -333,6 +333,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
 <div class="toast" id="toast" role="status"></div>
 <script src="nuvem.js"></script>
 <script src="projetos.js"></script>
+<script src="excluir.js"></script>
 <script>
 (function () {
   'use strict';
@@ -406,7 +407,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   const P = window.PAINEL || { assuntos: [] };
   const CATS = ['Pessoais', 'Profissionais', 'Investimentos', 'Esportivos', 'Viagens'];
   const seen = new Set();
-  const PROJ = (Array.isArray(P.assuntos) ? P.assuntos : []).map(a => {
+  const EXCLUIDOS_LISTA = Array.isArray(P.excluidos) ? P.excluidos : [];
+  const PROJ = (Array.isArray(P.assuntos) ? P.assuntos : []).filter(a => !EXCLUIDOS_LISTA.includes(a.id)).map(a => {
     let id = /^[a-z0-9-]{1,60}$/.test(String(a.id || '')) ? a.id : slug(a.nome);
     while (seen.has(id)) id += '-2';
     seen.add(id);
@@ -425,7 +427,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   const isHora = v => /^\d{2}:\d{2}$/.test(String(v || ''));
   /* estado */
   const CFG = window.HUB_FIREBASE && window.HUB_FIREBASE.apiKey && window.HUB_FIREBASE.projectId ? window.HUB_FIREBASE : null;
-  const ST = { mode: CFG ? 'login' : 'aberto', user: null, owner: false, docs: {}, agenda: [], eventos: [], fontes: {}, robo: null, donos: [], metas: [], pessoas: {}, filtro: 'Todos', semana: 0, route: 'inicio', arg: '', unsub: [], offline: false };
+  const ST = { mode: CFG ? 'login' : 'aberto', user: null, owner: false, docs: {}, agenda: [], eventos: [], fontes: {}, robo: null, donos: [], metas: [], pessoas: {}, filtro: 'Todos', semana: 0, route: 'inicio', arg: '', unsub: [], offline: false, excluidos: [] };
   let FB = null;
   const canEdit = () => ST.mode === 'login' && ST.owner;
   /* compromissos: os digitados no painel + os que o robô traz das agendas conectadas */
@@ -450,7 +452,8 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   }
   const agoraHa = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'agora há pouco' : m < 60 ? 'há ' + m + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : 'há ' + Math.round(m / 1440) + ' dias'; };
   const hostDe = u => { try { return new URL(String(u || '').replace(/^webcal:/i, 'https:')).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
-  const visible = () => (ST.mode === 'aberto' || ST.owner) ? PROJ : PROJ.filter(p => ST.docs[p.id]);
+  const ativos = () => PROJ.filter(p => !ST.excluidos.includes(p.id));
+  const visible = () => (ST.mode === 'aberto' || ST.owner) ? ativos() : ativos().filter(p => ST.docs[p.id]);
   const prog = p => { const d = ST.docs[p.id]; return d && typeof d.progresso === 'number' ? clamp(Math.round(d.progresso), 0, 100) : null; };
   const favKey = () => 'hub.fav.' + (ST.user ? ST.user.uid : 'local');
   const favs = () => { try { return new Set(JSON.parse(localStorage.getItem(favKey()) || '[]')); } catch (_) { return new Set(); } };
@@ -542,6 +545,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       '<div class="pprog">' + (canEdit() ? '<input type="range" min="0" max="100" step="5" value="' + (v == null ? 0 : v) + '" data-prog="' + esc(p.id) + '" aria-label="Progresso do projeto"><span class="pct" id="pv">' + (v == null ? '—' : v + '%') + '</span>' : '<div class="bar' + (v == null ? ' none' : '') + '">' + (v == null ? '' : '<i style="width:' + v + '%"></i>') + '</div><span class="pct">' + (v == null ? '—' : v + '%') + '</span>') + '</div></div></div>';
     s += '<div class="cardbox" style="--c:' + p.cor + '"><h3>' + svg('grid') + 'Apps e páginas</h3><div class="items">' + p.itens.map(it => '<a class="item" style="--c:' + p.cor + '" href="' + esc(it.link) + '"' + (it.ext ? ' target="_blank" rel="noopener"' : '') + '><div class="ii">' + svg(it.icone) + '</div><div class="it"><b>' + esc(it.titulo) + '</b><small>' + esc(it.descricao) + '</small></div><span class="tg">' + (it.claude ? 'No Claude' : it.gh ? 'GitHub' : it.ext ? 'Site externo' : 'Neste site') + '</span><span class="go">' + svg('arrow') + '</span></a>').join('') + '</div></div>';
     if (canEdit()) s += permBox(p);
+    if (canEdit() && window.HubExcluir) s += '<div class="cardbox"><h3>' + svg('trash') + 'Excluir projeto</h3><p class="note" style="margin:0 0 12px">Apaga o projeto do painel e do GitHub (lista, páginas do site e código). Depois, o painel abre o projeto no Claude ou no ChatGPT para você excluir lá também.</p><button class="btn dan" type="button" data-delp="' + esc(p.id) + '">' + svg('trash') + 'Excluir projeto</button></div>';
     else if (ST.mode === 'aberto') s += '<div class="cardbox"><h3>' + svg('lock') + 'Quem pode ver</h3><p class="note" style="margin:0">Para escolher quem vê este projeto, ligue o login em <a href="#/configuracoes" style="color:var(--blue);font-weight:600">Configurações</a>.</p></div>';
     return s;
   }
@@ -571,7 +575,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     if (!ST.owner) return s;
     const ppl = people();
     s += '<div class="cardbox"><h3>' + svg('users') + 'Pessoas e permissões</h3><p class="note" style="margin:0 0 12px">Toque nos projetos para liberar ou tirar o acesso de cada pessoa.</p>';
-    s += ppl.length ? ppl.map(pp => '<div class="pbox"><div class="person" style="border:0;padding:0">' + avatar(pp) + '<div class="pt"><b>' + esc(pp.nome || pp.email) + '</b><small>' + esc(pp.email) + '</small></div><button class="ib" type="button" data-rmp="' + esc(pp.email) + '" aria-label="Remover ' + esc(pp.nome || pp.email) + '" title="Remover pessoa">' + svg('trash') + '</button></div><div class="pchips">' + (() => { const dn = ST.donos.includes(pp.email); return '<button type="button" class="pc dono' + (dn ? ' on' : '') + '" style="--c:#0f172a" data-dono="' + esc(pp.email) + '" aria-pressed="' + dn + '"><i></i>Acesso total</button>' + (dn ? '<span class="note" style="margin:0;align-self:center">Vê e edita tudo no painel.</span>' : PROJ.map(p => { const on = ((ST.docs[p.id] && ST.docs[p.id].emails) || []).includes(pp.email); return '<button type="button" class="pc' + (on ? ' on' : '') + '" style="--c:' + p.cor + '" data-tog="' + esc(p.id) + '" data-email="' + esc(pp.email) + '" aria-pressed="' + on + '"><i></i>' + esc(p.titulo) + '</button>'; }).join('')); })() + '</div></div>').join('') : '<p class="note" style="margin:0">Nenhuma pessoa ainda.</p>';
+    s += ppl.length ? ppl.map(pp => '<div class="pbox"><div class="person" style="border:0;padding:0">' + avatar(pp) + '<div class="pt"><b>' + esc(pp.nome || pp.email) + '</b><small>' + esc(pp.email) + '</small></div><button class="ib" type="button" data-rmp="' + esc(pp.email) + '" aria-label="Remover ' + esc(pp.nome || pp.email) + '" title="Remover pessoa">' + svg('trash') + '</button></div><div class="pchips">' + (() => { const dn = ST.donos.includes(pp.email); return '<button type="button" class="pc dono' + (dn ? ' on' : '') + '" style="--c:#0f172a" data-dono="' + esc(pp.email) + '" aria-pressed="' + dn + '"><i></i>Acesso total</button>' + (dn ? '<span class="note" style="margin:0;align-self:center">Vê e edita tudo no painel.</span>' : ativos().map(p => { const on = ((ST.docs[p.id] && ST.docs[p.id].emails) || []).includes(pp.email); return '<button type="button" class="pc' + (on ? ' on' : '') + '" style="--c:' + p.cor + '" data-tog="' + esc(p.id) + '" data-email="' + esc(pp.email) + '" aria-pressed="' + on + '"><i></i>' + esc(p.titulo) + '</button>'; }).join('')); })() + '</div></div>').join('') : '<p class="note" style="margin:0">Nenhuma pessoa ainda.</p>';
     s += '<form class="addp" data-addp=""><input name="nome" placeholder="Nome (ex.: Amanda)" autocomplete="off" aria-label="Nome"><input name="email" type="email" placeholder="E-mail" autocomplete="off" inputmode="email" aria-label="E-mail"><button class="btn" type="submit">' + svg('plus') + 'Adicionar pessoa</button></form>';
     s += '<p class="note">Depois de adicionar, marque os projetos que a pessoa pode ver e mande para ela o endereço do painel. Ela toca em <b>Criar conta</b> com esse e-mail e confirma pelo link que chega no e-mail.<br><b>Acesso total:</b> a pessoa vê e edita tudo, como o dono: todos os projetos, a agenda, as metas e estas configurações.</p></div>';
     return s + fontesBox();
@@ -748,6 +752,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     stopListen();
     if (owner) {
       hubDoc().set({ ultimoAcesso: Date.now() }, { merge: true }).catch(() => { });
+      listenDoc(hubDoc(), d => { const v = d.exists ? d.data() : null; ST.excluidos = v && Array.isArray(v.excluidos) ? v.excluidos.filter(x => typeof x === 'string') : []; limparExcluidos(); }, true);
       listen(col('projetos'), s => { ST.docs = docsMap(s); });
       listen(col('agenda'), s => { ST.agenda = docsList(s).filter(e => /^\d{4}-\d{2}-\d{2}$/.test(String(e.data || ''))); });
       listen(col('eventos'), s => { ST.eventos = docsList(s); });
@@ -822,6 +827,72 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       });
     } catch (e) { console.error(e); gate('entrar', 'Não consegui carregar o login. Confira a internet e recarregue a página.'); }
   }
+  /* ---------- excluir projeto ---------- */
+  let limpezaFeita = false;
+  function limparExcluidos() {
+    // apaga do banco as permissões de projetos tirados da lista (projetos.js → excluidos) e
+    // esquece os ids já excluídos que não estão mais na lista publicada
+    if (limpezaFeita || !ST.owner || !FB) return;
+    limpezaFeita = true;
+    for (const id of EXCLUIDOS_LISTA) if (/^[a-z0-9-]{1,60}$/.test(id)) col('projetos').doc(id).delete().catch(() => { });
+    const sobra = ST.excluidos.filter(id => !PROJ.some(p => p.id === id));
+    if (sobra.length) hubDoc().set({ excluidos: window.firebase.firestore.FieldValue.arrayRemove(...sobra) }, { merge: true }).catch(() => { });
+  }
+  function dlgExcluir(id) {
+    const p = byId(id); if (!p || !canEdit() || !window.HubExcluir) return;
+    let plano;
+    try { plano = HubExcluir.planejar(P, id); } catch (e) { toast(e.message); return; }
+    const lista = [];
+    lista.push('O cartão e as permissões do projeto no painel');
+    if (plano.site.length) lista.push('Páginas do site: ' + plano.site.map(x => x + '/').join(', '));
+    if (plano.codigo.length) lista.push('Código no GitHub: ' + plano.codigo.map(x => x + '/').join(', '));
+    if (plano.externos.length) lista.push('Depois, você exclui no ' + [...new Set(plano.externos.map(e => e.onde))].join(' e no ') + ' (o painel abre a página)');
+    openDlg('<h3>Excluir ' + esc(p.titulo) + '</h3><p><b>Deseja realmente excluir esse projeto? Será em definitivo!</b></p><ul style="margin:0 0 14px;padding-left:20px;color:var(--mut)">' + lista.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul><p class="note" style="margin:0 0 14px">Ao tocar em Sim, abre a janela do GitHub para confirmar que é você.</p><div class="row"><button class="btn sec" type="button" data-x="close">Não</button><span class="sp"></span><button class="btn dan" type="button" data-x="delp-sim" data-id="' + esc(id) + '">' + svg('trash') + 'Sim</button></div>');
+  }
+  const GHMSG = { 'auth/operation-not-allowed': 'O login do GitHub ainda não foi ligado no Firebase do painel (Authentication → Sign-in method → GitHub).', 'auth/popup-blocked': 'O navegador bloqueou a janela do GitHub. Libere as janelas deste site e toque em Sim de novo.', 'auth/popup-closed-by-user': 'Exclusão cancelada: a janela do GitHub foi fechada.', 'auth/cancelled-popup-request': 'Exclusão cancelada.', 'auth/user-mismatch': 'Essa conta do GitHub não é a que está ligada ao seu login do painel.', 'auth/requires-recent-login': 'Saia e entre de novo no painel, depois tente excluir.' };
+  function excluirProjeto(id) {
+    const p = byId(id); if (!p || !canEdit() || !window.HubExcluir || !FB) return;
+    let plano;
+    try { plano = HubExcluir.planejar(P, id); } catch (e) { toast(e.message); return; }
+    const passo = t => { const el = $('#delpasso'); if (el) el.textContent = t; };
+    openDlg('<h3>Excluindo ' + esc(p.titulo) + '</h3><div class="spin" aria-label="Excluindo"></div><p id="delpasso" style="text-align:center">Confirmando no GitHub…</p>');
+    const prov = new window.firebase.auth.GithubAuthProvider();
+    prov.addScope('public_repo');
+    prov.setCustomParameters({ allow_signup: 'false' });
+    const u = FB.auth.currentUser;
+    const ligado = u && u.providerData.some(x => x && x.providerId === 'github.com');
+    // a janela do GitHub precisa abrir ainda dentro do toque no "Sim"
+    const login = ligado ? u.reauthenticateWithPopup(prov) : u.linkWithPopup(prov);
+    (async () => {
+      let token = '';
+      try { const r = await login; token = r && r.credential ? r.credential.accessToken : ''; }
+      catch (e) {
+        if (e && e.code === 'auth/credential-already-in-use' && e.credential && e.credential.accessToken) token = e.credential.accessToken;
+        else { openDlg('<h3>Não excluí</h3><p>' + esc(GHMSG[e && e.code] || 'O login do GitHub não deu certo. Tente de novo.') + '</p><div class="row"><button class="btn" type="button" data-x="close">Fechar</button></div>'); return; }
+      }
+      if (!token) { openDlg('<h3>Não excluí</h3><p>O GitHub não devolveu a permissão. Tente de novo.</p><div class="row"><button class="btn" type="button" data-x="close">Fechar</button></div>'); return; }
+      try {
+        await HubExcluir.excluirNoGitHub(token, P, plano, passo);
+      } catch (e) {
+        token = '';
+        openDlg('<h3>Não excluí</h3><p>' + esc(e && e.message || 'Falha no GitHub.') + '</p><p class="note">Nada foi apagado no painel. Se uma parte já tinha saído do GitHub, tocar em Excluir de novo termina o resto.</p><div class="row"><button class="btn" type="button" data-x="close">Fechar</button></div>');
+        return;
+      }
+      token = '';
+      passo('Tirando do painel…');
+      ST.excluidos = ST.excluidos.concat(id);
+      try {
+        await col('projetos').doc(id).delete();
+        await hubDoc().set({ excluidos: window.firebase.firestore.FieldValue.arrayUnion(id) }, { merge: true });
+      } catch (e) { failMsg(e); }
+      location.hash = '#/projetos';
+      const ext = plano.externos;
+      openDlg('<h3>Projeto excluído</h3><p>' + esc(p.titulo) + ' saiu do painel e do GitHub. O site publicado atualiza em até 10 minutos.</p>' +
+        (ext.length ? '<p><b>Falta um passo:</b> o Claude e o ChatGPT não deixam outro site apagar os projetos deles. Abra abaixo e, no projeto, toque em <b>⋯ → Excluir projeto</b>.</p><div class="row" style="flex-wrap:wrap">' + ext.map(e => '<a class="btn sec" href="' + esc(e.link) + '" target="_blank" rel="noopener noreferrer">Abrir no ' + esc(e.onde) + '</a>').join('') + '</div>' : '') +
+        '<div class="row"><span class="sp"></span><button class="btn" type="button" data-x="close">Pronto</button></div>');
+      render();
+    })();
+  }
   /* ---------- cliques e formulários ---------- */
   document.addEventListener('click', e => {
     const t = e.target;
@@ -838,6 +909,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     const mt = t.closest('[data-meta]'); if (mt && canEdit()) { const x = ST.metas.find(a => a.id === mt.dataset.meta); if (x) dlgMeta(x); return; }
     const tg = t.closest('[data-tog]'); if (tg && canEdit()) { const on = !tg.classList.contains('on'); setAccess(tg.dataset.tog, tg.dataset.email, on); render(); return; }
     const rp = t.closest('[data-rmp]'); if (rp && canEdit()) { const em = rp.dataset.rmp; dlgConfirm('Remover pessoa', (ST.pessoas[em] && ST.pessoas[em].nome || em) + ' deixa de ver todos os projetos do painel.', 'rmp', em); return; }
+    const dp = t.closest('[data-delp]'); if (dp && canEdit()) { dlgExcluir(dp.dataset.delp); return; }
     if (t.closest('#burger')) { document.body.classList.add('menu'); return; }
     if (t.closest('#scrim')) { document.body.classList.remove('menu'); return; }
     const a = t.closest('[data-act]');
@@ -859,6 +931,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       if (k === 'ev-del') { col('agenda').doc(x.dataset.id).delete().catch(failMsg); closeDlg(); toast('Compromisso excluído.'); }
       if (k === 'rmp') { closeDlg(); removePerson(x.dataset.id); }
       if (k === 'rmf') { closeDlg(); removeFonte(x.dataset.id); }
+      if (k === 'delp-sim') excluirProjeto(x.dataset.id);
     }
   });
   document.addEventListener('keydown', e => {
