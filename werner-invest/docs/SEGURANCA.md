@@ -74,3 +74,9 @@
 
 ## Integração com bancos
 Somente leitura. É proibido implementar qualquer função que envie ordens, transfira ou movimente recursos (PDF §4 e §22).
+
+## Revisão de segurança (dez/2026, checklist de 27 itens)
+- Redefinição de senha: o link de "Esqueci a senha" abre a tela **Nova senha** e o app só libera depois que a senha nova é gravada (mínimo 10 caracteres, letras e números). As outras sessões abertas são encerradas. O prazo do link é o do Supabase (Authentication → Emails → validade do link).
+- Política de conteúdo (CSP) no `index.html`: só scripts do próprio site e o script do tema (liberado pelo hash, conferido em `src/lib/csp.test.ts`), conexões só com o Supabase, sem `object`/`base`. O GitHub Pages não deixa definir cabeçalhos HTTP, por isso a política vai em `<meta>`.
+- 0029: RLS também nas tabelas dos esquemas internos (`daytrade`, `coleta_yahoo`) e limite de um e-mail de teste do Day Trade a cada 2 minutos.
+- Testes do banco (`supabase/tests/seguranca0029.test.ts`): toda tabela com RLS, visitante sem acesso a tabelas e funções, toda função `security definer` com `search_path` fixo.

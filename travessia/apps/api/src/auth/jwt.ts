@@ -85,7 +85,12 @@ export function createJwtVerifier(opts: JwtVerifierOptions) {
 
     if (!claims.sub || typeof claims.exp !== 'number') throw new AuthError('Token sem usuário');
     if (claims.exp * 1000 < now()) throw new AuthError('Sessão expirada');
-    if (claims.role && claims.role !== 'authenticated') throw new AuthError('Papel do token não aceito');
+    // só tokens de usuário logado: sem papel, anon ou service_role são recusados
+    if (claims.role !== 'authenticated') throw new AuthError('Papel do token não aceito');
+    if (claims.aud !== undefined) {
+      const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+      if (!aud.includes('authenticated')) throw new AuthError('Token emitido para outro público');
+    }
     return claims;
   };
 }

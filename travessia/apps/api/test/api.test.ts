@@ -62,6 +62,7 @@ describe('API + PostgreSQL', { skip: !ADMIN_URL && 'defina TEST_DATABASE_URL par
         SUPABASE_JWT_SECRET: SECRET,
         CORS_ORIGINS: 'http://localhost:8081',
         ALLOW_DEMO_AUTH: false,
+        TRUST_PROXY: false,
         RATE_LIMIT_PER_MIN: 10_000,
         PAYMENT_WEBHOOK_SECRET: WEBHOOK_SECRET,
       },

@@ -51,15 +51,15 @@ const registerSchema = z.object({
   name: z.string().trim().min(3).max(120),
   countryOfOrigin: z.string().length(2),
   marketing: z.boolean().default(false),
-  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'É preciso aceitar os termos de uso.' }) }),
-  acceptPrivacy: z.literal(true, { errorMap: () => ({ message: 'É preciso aceitar a política de privacidade.' }) }),
+  acceptTerms: z.literal(true, { error: 'É preciso aceitar os termos de uso.' }),
+  acceptPrivacy: z.literal(true, { error: 'É preciso aceitar a política de privacidade.' }),
 });
 const consentSchema = z.object({ kind: z.literal('marketing'), granted: z.boolean() });
 const favoriteSchema = z.object({ kind: z.enum(['school', 'course', 'city']), refId: z.string().min(1).max(80) });
-const searchSchema = z.object({ label: z.string().trim().min(1).max(120), filters: z.record(z.unknown()) });
+const searchSchema = z.object({ label: z.string().trim().min(1).max(120), filters: z.record(z.string(), z.unknown()) });
 const fxQuerySchema = z.object({ country: z.string().length(2), amount: z.coerce.number().int().positive() });
 const offerCategory = z.enum(['telecom', 'insurance', 'transfer', 'visa']);
-const calendarSchema = z.object({ params: z.record(z.unknown()), dates: z.array(z.string()).max(62), vary: z.enum(['depart', 'return']).default('depart') });
+const calendarSchema = z.object({ params: z.record(z.string(), z.unknown()), dates: z.array(z.string()).max(62), vary: z.enum(['depart', 'return']).default('depart') });
 const loyaltyBalanceSchema = z.object({ programId: z.string().min(1), accountNumber: z.string().min(1).max(32) });
 
 export function buildRoutes(deps: RouteDeps): Route[] {

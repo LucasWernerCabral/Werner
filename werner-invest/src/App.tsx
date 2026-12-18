@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { Layout } from './components/Layout'
 import { Login } from './pages/Login'
+import { NovaSenha } from './pages/NovaSenha'
 import { Painel } from './pages/Painel'
 import { Score } from './pages/Score'
 import { Compatibilidade } from './pages/Compatibilidade'
@@ -25,8 +26,9 @@ import { MODULOS } from './lib/modulos'
 const PRONTAS: Record<string, ReactNode> = { '/': <Painel />, '/score': <Score />, '/custos': <Custos />, '/carteira': <Carteira />, '/dividendos': <Carteira abaInicial="proventos" />, '/relatorios': <Relatorios />, '/simulador': <Simulador />, '/aportes': <Aportes />, '/configuracoes': <Configuracoes />, '/alertas': <Alertas />, '/radar': <Radar />, '/mercado': <Mercado />, '/compatibilidade': <Compatibilidade />, '/aporte-inteligente': <AporteInteligente />, '/assistente': <Assistente />, '/aposentadoria': <Aposentadoria />, '/day-trade': <DayTrade /> }
 
 function Protegida({ children }: { children: ReactNode }) {
-  const { session, carregando } = useAuth()
+  const { session, carregando, recuperandoSenha } = useAuth()
   if (carregando) return <div className="carregando">Carregando…</div>
+  if (session && recuperandoSenha) return <NovaSenha />
   return session ? children : <Navigate to="/entrar" replace />
 }
 

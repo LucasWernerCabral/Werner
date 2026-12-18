@@ -13,6 +13,13 @@ describe('JWT do Supabase', () => {
     await assert.rejects(verify(signHs256(claims, 'outro')), /Assinatura inválida/);
     await assert.rejects(verify(signHs256({ ...claims, exp: now / 1000 - 1 }, 'segredo')), /expirada/);
     await assert.rejects(verify(signHs256({ ...claims, role: 'service_role' }, 'segredo')), /Papel/);
+    // sem papel (ex.: token forjado só com sub/exp) ou papel anon: recusado
+    const { role: _semPapel, ...semPapel } = claims;
+    await assert.rejects(verify(signHs256(semPapel as typeof claims, 'segredo')), /Papel/);
+    await assert.rejects(verify(signHs256({ ...claims, role: 'anon' }, 'segredo')), /Papel/);
+    // público diferente de "authenticated": recusado; o público certo passa
+    await assert.rejects(verify(signHs256({ ...claims, aud: 'outro-app' }, 'segredo')), /público/);
+    assert.equal((await verify(signHs256({ ...claims, aud: 'authenticated' }, 'segredo'))).sub, claims.sub);
     await assert.rejects(verify('a.b'), /malformado/);
   });
 
@@ -35,5 +42,23 @@ describe('JWT do Supabase', () => {
     assert.equal((await verify(`${body}.${sig}`)).sub, claims.sub);
     assert.equal(fetches, 1, 'JWKS fica em cache');
     await assert.rejects(verify(`${body}.${sig.slice(0, -4)}AAAA`), /Assinatura inválida/);
+  });
+});
+
+describe('limite por IP', () => {
+  it('ignora X-Forwarded-For sem proxy confiável (não dá para burlar o limite trocando o cabeçalho)', async () => {
+    const { createHandler } = await import('../src/http/router');
+    const { createServer } = await import('node:http');
+    const handler = createHandler({
+      routes: [{ method: 'GET', path: '/ping', auth: false, handler: async () => ({ ok: true }) }],
+      authenticate: async () => null, corsOrigins: [], rateLimitPerMin: 3, log: () => {},
+    });
+    const server = createServer((req, res) => void handler(req, res));
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
+    const { port } = server.address() as import('node:net').AddressInfo;
+    const codes: number[] = [];
+    for (let i = 0; i < 5; i++) codes.push((await fetch(`http://127.0.0.1:${port}/ping`, { headers: { 'x-forwarded-for': `10.0.0.${i}` } })).status);
+    server.close();
+    assert.deepEqual(codes, [200, 200, 200, 429, 429]);
   });
 });
