@@ -71,7 +71,7 @@ async function tratar(req: Request, origem: string | null): Promise<Response> {
         if (!id) return json({ erro: 'Contato inválido.' }, 400);
         const { data: c } = await db.from('contatos_whatsapp').select('*').eq('id', id).maybeSingle();
         if (!c) return json({ erro: 'Contato não encontrado.' }, 404);
-        if (!(await dentroDoLimite(db, 'teste', c.id))) return json({ erro: 'Limite de 3 mensagens de teste por hora para este contato.' }, 429);
+        if (!(await dentroDoLimite(db, 'teste', c.id))) return json({ erro: 'Muitos testes para este contato na última hora. Aguarde um pouco.' }, 429);
         const conteudo = 'Teste da plataforma Passagens Aéreas Inteligente: as mensagens estão chegando.';
         const { data: m } = await db.from('mensagens').insert({
           contato_id: c.id, contato_nome: c.nome, telefone: c.telefone, tipo: 'teste', conteudo,

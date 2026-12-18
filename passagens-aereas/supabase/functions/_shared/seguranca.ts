@@ -1,14 +1,20 @@
 // Proteções do servidor (checklist de segurança): CORS restrito, comparação de segredos em tempo constante,
 // validação dos parâmetros de pesquisa e limite de requisições por usuário.
-import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+// tipo mínimo do cliente do Supabase usado aqui (sem importar o pacote, para os testes do app rodarem em Node)
+// deno-lint-ignore no-explicit-any
+type Banco = { from: (tabela: string) => any };
 import { CONTINENTES } from './destinos.ts';
 import type { ParametrosPesquisa } from './tipos.ts';
+
+/** Lê variável de ambiente do servidor (Deno). Nos testes do app (Node) volta vazio. */
+const ambiente = (k: string): string =>
+  (globalThis as unknown as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env.get(k) ?? '';
 
 /** Origens que podem chamar a API pelo navegador. Ajuste com o segredo ALLOWED_ORIGINS (separadas por vírgula). */
 const ORIGENS_PADRAO = ['https://lucaswernercabral.github.io', 'http://localhost:5173', 'http://127.0.0.1:5173'];
 
 export function origensPermitidas(): string[] {
-  const env = (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  const env = ambiente('ALLOWED_ORIGINS').split(',').map((s: string) => s.trim()).filter(Boolean);
   return env.length ? env : ORIGENS_PADRAO;
 }
 
@@ -117,9 +123,9 @@ export function uuid(v: unknown): string | null {
 
 /**
  * Limite de requisições por usuário, contado no próprio banco (sem serviço extra):
- * pesquisas: até 20 a cada 10 minutos; mensagens de teste: até 3 por contato a cada hora.
+ * pesquisas: até 20 a cada 10 minutos; mensagens de teste: até 6 por contato a cada hora (WhatsApp e e-mail).
  */
-export async function dentroDoLimite(db: SupabaseClient, tipo: 'pesquisa' | 'teste', ref: string): Promise<boolean> {
+export async function dentroDoLimite(db: Banco, tipo: 'pesquisa' | 'teste', ref: string): Promise<boolean> {
   if (tipo === 'pesquisa') {
     const desde = new Date(Date.now() - 10 * 60_000).toISOString();
     const { count } = await db.from('pesquisas').select('id', { count: 'exact', head: true }).eq('criado_por', ref).gte('criado_em', desde);
@@ -127,5 +133,5 @@ export async function dentroDoLimite(db: SupabaseClient, tipo: 'pesquisa' | 'tes
   }
   const desde = new Date(Date.now() - 60 * 60_000).toISOString();
   const { count } = await db.from('mensagens').select('id', { count: 'exact', head: true }).eq('contato_id', ref).eq('tipo', 'teste').gte('criado_em', desde);
-  return (count ?? 0) < 3;
+  return (count ?? 0) < 6;
 }
