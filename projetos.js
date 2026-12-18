@@ -28,6 +28,8 @@ window.PAINEL = {
   subtitulo: 'Hub Pessoal',
   repositorio: 'LucasWernerCabral/Werner',
   ramo: 'gh-pages',
+  /* Projetos excluídos: o painel some com eles e apaga, no banco, as permissões que sobraram. */
+  excluidos: ['dark-canal-ia'],
   /* Agendas da Minha Agenda: cada compromisso aparece com a cor de quem é (os links das agendas ficam no banco, em Configurações). */
   agendas: [
     { id: 'lucas', nome: 'Lucas', cor: '#1d6bff' },
@@ -109,18 +111,6 @@ window.PAINEL = {
         { titulo: 'Projeto Passagens Aéreas', descricao: 'Resumo, contatos, etapas e o texto completo do projeto.', link: 'passagens-aereas/', icone: 'documento' },
         { titulo: 'Projeto no Claude', descricao: 'Abre o projeto no Claude, com as conversas e os arquivos dele.', link: 'https://claude.ai/project/01a27092-7bd3-72b0-afea-c45a793257ae', icone: 'notebook' },
         { titulo: 'Passagens Aéreas – código', descricao: 'Código do app, do banco de dados e o texto do projeto no GitHub.', link: 'https://github.com/LucasWernerCabral/Werner/tree/main/passagens-aereas', icone: 'pasta' }
-      ]
-    },
-    {
-      id: 'dark-canal-ia',
-      nome: 'Dark Canal IA',
-      resumo: 'Conteúdo, automação e IA',
-      descricao: 'Projeto no Claude para o canal de conteúdo com IA.',
-      categoria: 'Profissionais',
-      icone: 'notebook',
-      cor: '#8b5cf6',
-      itens: [
-        { titulo: 'Projeto Dark Canal IA no Claude', descricao: 'Abre o projeto no Claude, com as conversas e os arquivos dele.', link: 'https://claude.ai/project/01a16fb0-69f0-70ab-9f0d-ff6ba8322e74', icone: 'notebook', destaque: true }
       ]
     },
     {
