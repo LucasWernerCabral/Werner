@@ -1035,6 +1035,7 @@ function rulerSpan() {
   const sl = S.sel; if (sl && sl.kind === 'room') { const r = RM(sl.id); if (r) return r; }
   if (sl && sl.kind === 'wall') { const w = W(sl.id); if (w) return normRect(w.a, w.b); }
   if (sl && sl.kind === 'lot' && S.P.lot) return S.P.lot;
+  if (sl && sl.kind === 'house') return houseBounds();
   return null;
 }
 function drawRulers() {
@@ -1340,13 +1341,20 @@ function drawSelection() {
     const r = RM(s.id); if (!r) return;
     const a = w2s(r); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.setLineDash([7, 5]); ctx.strokeRect(a.x, a.y, r.w * V.s, r.h * V.s); ctx.setLineDash([]);
     drawGaps(r);
-    pill(a.x + r.w * V.s / 2, r.h * V.s > 70 ? a.y + 16 : a.y - 14, fmt(r.w) + ' × ' + fmt(r.h), C.accent, '#fff');
+    pill(a.x + r.w * V.s / 2, r.h * V.s > 70 ? a.y + 22 : a.y - 16, fmt(r.w) + ' × ' + fmt(r.h), C.accent, '#fff');
+    if (S.tool === 'select') { const hp = roomHandlePts(r); for (const k of RH) { if (k.length === 1 && (k === 'n' || k === 's' ? r.w : r.h) * V.s < 46) continue; sqHandle(hp[k]); } }
   } else if (s.kind === 'opening') {
     const o = OP(s.id), w = o && W(o.wallId); if (!w) return;
     const A = w2s(pointOnWall(w, o.t - o.w / 2)), B = w2s(pointOnWall(w, o.t + o.w / 2));
     ctx.strokeStyle = C.accent; ctx.lineWidth = w.esp * V.s + 10; ctx.globalAlpha = 0.35; ctx.lineCap = 'butt';
     ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke(); ctx.globalAlpha = 1;
     pill((A.x + B.x) / 2, (A.y + B.y) / 2 - w.esp * V.s / 2 - 16, (o.type === 'janela' ? 'Janela ' : (w.type === 'muro' ? 'Portão ' : 'Porta ')) + fmt(o.w), C.accent, '#fff');
+  } else if (s.kind === 'house') {
+    const b = houseBounds(); if (!b) return;
+    const a = w2s(b); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.setLineDash([9, 6]); ctx.strokeRect(a.x - 6, a.y - 6, b.w * V.s + 12, b.h * V.s + 12); ctx.setLineDash([]);
+    ctx.fillStyle = C.accent; ctx.globalAlpha = 0.06; ctx.fillRect(a.x - 6, a.y - 6, b.w * V.s + 12, b.h * V.s + 12); ctx.globalAlpha = 1;
+    drawGaps(b);
+    pill(a.x + b.w * V.s / 2, a.y - 20, 'Casa inteira ' + fmt(b.w) + ' × ' + fmt(b.h), C.accent, '#fff');
   } else if (s.kind === 'lot' && S.P.lot) {
     const l = S.P.lot, a = w2s(l);
     ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5; ctx.setLineDash([9, 6]); ctx.strokeRect(a.x, a.y, l.w * V.s, l.h * V.s); ctx.setLineDash([]);
@@ -1704,12 +1712,141 @@ function updateTyped() {
   el.style.left = (sp.x + 16) + 'px'; el.style.top = (sp.y + 14) + 'px';
 }
 
+/* ---------- alças do cômodo, casa inteira e giro de 90° ---------- */
+const RH = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+function roomHandlePts(r) {
+  const x0 = r.x, x1 = r.x + r.w, y0 = r.y, y1 = r.y + r.h, cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  return { nw: { x: x0, y: y0 }, n: { x: cx, y: y0 }, ne: { x: x1, y: y0 }, e: { x: x1, y: cy }, se: { x: x1, y: y1 }, s: { x: cx, y: y1 }, sw: { x: x0, y: y1 }, w: { x: x0, y: cy } };
+}
+function sqHandle(p) {
+  const sp = w2s(p), r = isTab() ? 9 : 6;
+  ctx.fillStyle = C.panel; ctx.strokeStyle = C.accent; ctx.lineWidth = 2.5;
+  ctx.fillRect(sp.x - r, sp.y - r, 2 * r, 2 * r); ctx.strokeRect(sp.x - r, sp.y - r, 2 * r, 2 * r);
+}
+const houseWalls = () => S.P.walls.filter(w => !w.lot);
+function houseBounds() {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const r of S.P.rooms) { x0 = Math.min(x0, r.x); y0 = Math.min(y0, r.y); x1 = Math.max(x1, r.x + r.w); y1 = Math.max(y1, r.y + r.h); }
+  for (const w of houseWalls()) for (const q of [w.a, w.b]) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+  return x0 < Infinity ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null;
+}
+function houseSnapshot() {
+  return { b: houseBounds(), walls: houseWalls().map(w => ({ w, a: { ...w.a }, b: { ...w.b } })), rooms: S.P.rooms.map(r => ({ r, x: r.x, y: r.y })) };
+}
+function sideOfRect(c, r) {
+  const ds = [['n', Math.abs(c.y - r.y)], ['s', Math.abs(c.y - (r.y + r.h))], ['w', Math.abs(c.x - r.x)], ['e', Math.abs(c.x - (r.x + r.w))]];
+  return ds.sort((a, b) => a[1] - b[1])[0][0];
+}
+/* encaixe de uma borda: paredes, cômodos e muro próximos; senão, a grade */
+function snapEdge(v, axis, exceptRoom) {
+  const tol = Math.min((isTab() ? 22 : 12) / V.s, 0.3), own = new Set(exceptRoom ? exceptRoom.wallIds || [] : []);
+  let best = null, bd = tol;
+  const cand = c => { const d = Math.abs(c - v); if (d < bd) { bd = d; best = c; } };
+  for (const w of S.P.walls) { if (own.has(w.id)) continue; if (axis === 'x' && Math.abs(w.a.x - w.b.x) < 1e-6) cand(w.a.x); if (axis === 'y' && Math.abs(w.a.y - w.b.y) < 1e-6) cand(w.a.y); }
+  for (const q of S.P.rooms.concat(S.P.lot ? [S.P.lot] : [])) { if (q === exceptRoom) continue; if (axis === 'x') { cand(q.x); cand(q.x + q.w); } else { cand(q.y); cand(q.y + q.h); } }
+  const o = gOrg();
+  return best != null ? best : snapG(v, axis === 'x' ? o.x : o.y);
+}
+/* refaz as paredes do cômodo e devolve cada porta/janela ao lado em que estava */
+function rebuildRoomKeepOps(r, ops) {
+  const mine = new Set(ops.map(x => x.o));
+  S.P.openings = S.P.openings.filter(o => !mine.has(o));
+  rebuildRoomWalls(r);
+  for (const it of ops) {
+    const c = typeof it.place === 'function' ? it.place(r) : { ...it.c };
+    const w = wallAt(c, 0.35); if (!w || wallLen(w) < it.o.w + 0.04) continue;
+    it.o.wallId = w.id; it.o.t = clampT(w, projT(c, w.a, w.b) * wallLen(w), it.o.w);
+    S.P.openings.push(it.o);
+  }
+}
+function opsOnSides(r) {
+  return openingsOfRoom(r).map(o => { const w = W(o.wallId); const c = pointOnWall(w, o.t); return { o, c, side: sideOfRect(c, r) }; });
+}
+function placeOnSide(it) {
+  return r => {
+    const c = { ...it.c }, m = it.o.w / 2 + 0.05;
+    if (it.side === 'n' || it.side === 's') { c.y = it.side === 'n' ? r.y : r.y + r.h; c.x = clamp(c.x, r.x + m, Math.max(r.x + m, r.x + r.w - m)); }
+    else { c.x = it.side === 'w' ? r.x : r.x + r.w; c.y = clamp(c.y, r.y + m, Math.max(r.y + m, r.y + r.h - m)); }
+    return c;
+  };
+}
+const rot90 = (p, c) => ({ x: R(c.x - (p.y - c.y)), y: R(c.y + (p.x - c.x)) });
+function rotateRoom(r) {
+  const c = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, o = gOrg();
+  const ops = opsOnSides(r).map(it => ({ o: it.o, c: rot90(it.c, c) }));
+  const nw = r.h, nh = r.w;
+  r.x = snapG(c.x - nw / 2, o.x); r.y = snapG(c.y - nh / 2, o.y); r.w = R(nw); r.h = R(nh);
+  const dx = r.x - (c.x - nw / 2), dy = r.y - (c.y - nh / 2);
+  ops.forEach(it => { it.c = { x: it.c.x + dx, y: it.c.y + dy }; });
+  rebuildRoomKeepOps(r, ops);
+  return ops.filter(it => !S.P.openings.includes(it.o)).length;
+}
+function rotateWall(w) {
+  const c = { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 };
+  w.a = rot90(w.a, c); w.b = rot90(w.b, c);
+}
+function rotateHouse() {
+  const b = houseBounds(); if (!b) return;
+  const c = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  for (const w of houseWalls()) { w.a = rot90(w.a, c); w.b = rot90(w.b, c); }
+  for (const r of S.P.rooms) { const p = rot90({ x: r.x, y: r.y + r.h }, c); const nw = r.h, nh = r.w; r.x = p.x; r.y = p.y; r.w = R(nw); r.h = R(nh); }
+  const nb = houseBounds(), o = gOrg();
+  const dx = R(snapG(nb.x, o.x) - nb.x), dy = R(snapG(nb.y, o.y) - nb.y);
+  if (dx || dy) moveHouseBy(dx, dy);
+}
+function moveHouseBy(dx, dy) {
+  for (const w of houseWalls()) { w.a = { x: R(w.a.x + dx), y: R(w.a.y + dy) }; w.b = { x: R(w.b.x + dx), y: R(w.b.y + dy) }; }
+  for (const r of S.P.rooms) { r.x = R(r.x + dx); r.y = R(r.y + dy); }
+}
+function houseFits() {
+  const b = houseBounds(), L = S.P.lot; if (!b || !L) return true;
+  return b.x >= L.x - 0.01 && b.y >= L.y - 0.01 && b.x + b.w <= L.x + L.w + 0.01 && b.y + b.h <= L.y + L.h + 0.01;
+}
+/* girar 90° o que estiver selecionado (cômodo, parede ou a casa inteira) */
+function rotateSelection() {
+  const s = S.sel; if (!s) return;
+  if (s.kind === 'room') {
+    const r = RM(s.id); if (!r) return;
+    pushUndo(); const lost = rotateRoom(r); changed();
+    toast(r.name + ' girado: agora ' + fmt(r.w) + ' × ' + fmt(r.h) + ' m.' + (lost ? ' ' + lost + ' abertura(s) não couberam.' : ''), 'Desfazer', undo);
+  } else if (s.kind === 'wall') {
+    const w = W(s.id); if (!w || w.lot) { toast('O muro do terreno não gira; mude as medidas do terreno.'); return; }
+    pushUndo(); rotateWall(w); changed(); toast('Parede girada.', 'Desfazer', undo);
+  } else if (s.kind === 'house') {
+    if (!houseBounds()) return;
+    pushUndo(); rotateHouse(); changed();
+    toast(houseFits() ? 'Casa girada 90°.' : 'Casa girada, mas passou do terreno: arraste para dentro ou desfaça.', 'Desfazer', undo);
+  }
+}
+/* mover com as setas do teclado (computador) */
+function nudgeSelection(dx, dy) {
+  const s = S.sel; if (!s) return false;
+  if (s.kind === 'house') { pushUndo(); moveHouseBy(dx, dy); changed(); return true; }
+  if (s.kind === 'room') {
+    const r = RM(s.id); if (!r) return false;
+    pushUndo();
+    const ws = (r.wallIds || []).map(W).filter(Boolean), orig = ws.map(w => ({ a: { ...w.a }, b: { ...w.b } }));
+    r.x = R(r.x + dx); r.y = R(r.y + dy);
+    for (const w of ws) { w.a = { x: R(w.a.x + dx), y: R(w.a.y + dy) }; w.b = { x: R(w.b.x + dx), y: R(w.b.y + dy) }; }
+    rebuildRoomWalls(r); repairCoverage(orig, r.id); changed(); return true;
+  }
+  return false;
+}
+
 /* ---------- seleção, arraste, borracha, aberturas ---------- */
 function hitTest(p) {
   const tol = (isTab() ? 16 : 9) / V.s;
   if (S.sel && S.sel.kind === 'wall') {
     const w = W(S.sel.id);
     if (w) { const ht = (isTab() ? 24 : 12) / V.s; if (dist(p, w.a) < ht) return { kind: 'handle', id: w.id, end: 'a' }; if (dist(p, w.b) < ht) return { kind: 'handle', id: w.id, end: 'b' }; }
+  }
+  if (S.sel && S.sel.kind === 'room') {
+    const r = RM(S.sel.id);
+    if (r) { const ht = (isTab() ? 22 : 11) / V.s, hp = roomHandlePts(r); for (const k of RH) if (dist(p, hp[k]) < ht) return { kind: 'rhandle', id: r.id, h: k }; }
+  }
+  if (S.sel && S.sel.kind === 'house') {
+    const b = houseBounds();
+    if (b && p.x >= b.x - 0.3 && p.x <= b.x + b.w + 0.3 && p.y >= b.y - 0.3 && p.y <= b.y + b.h + 0.3) return { kind: 'house' };
   }
   for (const o of S.P.openings) {
     const w = W(o.wallId); if (!w) continue;
@@ -1739,8 +1876,10 @@ function startSelectDrag(p, sp, input) {
     S.drag = input === 'mouse' ? { kind: 'pan', last: sp } : null;
     return;
   }
-  if (h.kind !== 'handle') select(h);
-  const d = { kind: h.kind, id: h.id, end: h.end, start: p, sp, moved: false };
+  if (h.kind !== 'handle' && h.kind !== 'rhandle' && h.kind !== 'house') select(h);
+  const d = { kind: h.kind, id: h.id, end: h.end, h: h.h, start: p, sp, moved: false };
+  if (h.kind === 'rhandle') { const r = RM(h.id); d.orig = { x: r.x, y: r.y, w: r.w, h: r.h }; d.ops = opsOnSides(r).map(it => Object.assign(it, { place: placeOnSide(it) })); }
+  if (h.kind === 'house') d.snap = houseSnapshot();
   if (h.kind === 'handle') {
     const w = W(h.id); d.orig = { ...w[h.end] }; d.links = linkedEnds(w[h.end], w.id);
   } else if (h.kind === 'wall') {
@@ -1757,6 +1896,25 @@ function dragMove(p, sp) {
   const d = S.drag; if (!d) return;
   if (d.kind === 'pan') { V.ox += sp.x - d.last.x; V.oy += sp.y - d.last.y; d.last = sp; draw(); return; }
   if (!d.moved) { if (dist(sp, d.sp) < (S.ptrDown && S.ptrDown.input === 'mouse' ? 4 : 8)) return; d.moved = true; pushUndo(); }
+  if (d.kind === 'rhandle') {
+    const r = RM(d.id); if (!r) return;
+    const g = d.orig, k = d.h, MIN = 0.5;
+    let x0 = g.x, y0 = g.y, x1 = g.x + g.w, y1 = g.y + g.h;
+    if (k.includes('w')) x0 = Math.min(snapEdge(p.x, 'x', r), x1 - MIN);
+    if (k.includes('e')) x1 = Math.max(snapEdge(p.x, 'x', r), x0 + MIN);
+    if (k.includes('n')) y0 = Math.min(snapEdge(p.y, 'y', r), y1 - MIN);
+    if (k.includes('s')) y1 = Math.max(snapEdge(p.y, 'y', r), y0 + MIN);
+    const nr = { x: R(x0), y: R(y0), w: R(x1 - x0), h: R(y1 - y0) };
+    if (nr.x !== r.x || nr.y !== r.y || nr.w !== r.w || nr.h !== r.h) { Object.assign(r, nr); rebuildRoomKeepOps(r, d.ops); }
+    draw(); schedule3D(); return;
+  }
+  if (d.kind === 'house') {
+    const o = gOrg(), b0 = d.snap.b; if (!b0) return;
+    const ddx = R(snapG(b0.x + p.x - d.start.x, o.x) - b0.x), ddy = R(snapG(b0.y + p.y - d.start.y, o.y) - b0.y);
+    for (const it of d.snap.walls) { it.w.a = { x: R(it.a.x + ddx), y: R(it.a.y + ddy) }; it.w.b = { x: R(it.b.x + ddx), y: R(it.b.y + ddy) }; }
+    for (const it of d.snap.rooms) { it.r.x = R(it.x + ddx); it.r.y = R(it.y + ddy); }
+    draw(); schedule3D(); return;
+  }
   let dx = R(snapTo(p.x - d.start.x, gStep())), dy = R(snapTo(p.y - d.start.y, gStep()));
   if (d.kind === 'room') { const o = gOrg(); dx = R(snapG(d.orig.x + p.x - d.start.x, o.x) - d.orig.x); dy = R(snapG(d.orig.y + p.y - d.start.y, o.y) - d.orig.y); }
   if (d.kind === 'handle') {
@@ -1799,6 +1957,12 @@ function dragEnd() {
     const r = RM(d.id);
     if (r) { const origSegs = d.walls.map(it => ({ a: it.a, b: it.b })); rebuildRoomWalls(r); repairCoverage(origSegs, r.id); }
   }
+  if (d.kind === 'rhandle') {
+    const lost = d.ops.filter(it => !S.P.openings.includes(it.o)).length;
+    const r = RM(d.id);
+    if (r) toast(r.name + ': ' + fmt(r.w) + ' × ' + fmt(r.h) + ' m.' + (lost ? ' ' + lost + ' abertura(s) não couberam.' : ''), lost ? 'Desfazer' : null, lost ? undo : null);
+  }
+  if (d.kind === 'house' && !houseFits()) toast('A casa passou do terreno.', 'Desfazer', undo);
   changed();
 }
 function eraseCollect(p, prev) {
@@ -1842,7 +2006,7 @@ function placeOpening(p) {
   changed();
 }
 function deleteSelection() {
-  const s = S.sel; if (!s) return;
+  const s = S.sel; if (!s || s.kind === 'house') return;
   pushUndo();
   if (s.kind === 'wall') removeWall(s.id);
   else if (s.kind === 'opening') S.P.openings = S.P.openings.filter(o => o.id !== s.id);
@@ -1871,7 +2035,7 @@ function updatePinch() {
 }
 function tapAt(sp) {
   const p = s2w(sp.x, sp.y);
-  if (S.tool === 'select') { const h = hitTest(p); select(h && h.kind === 'handle' ? { kind: 'wall', id: h.id } : h); }
+  if (S.tool === 'select') { const h = hitTest(p); if (h && h.kind === 'house') return; select(h && h.kind === 'handle' ? { kind: 'wall', id: h.id } : h && h.kind === 'rhandle' ? { kind: 'room', id: h.id } : h); }
   else if (S.tool === 'porta' || S.tool === 'janela') placeOpening(p);
   else if (S.tool === 'borracha') { S.erase = { pts: [p], sps: [sp], hits: new Set() }; eraseCollect(p); eraseEnd(p, true); }
 }
@@ -1934,7 +2098,7 @@ function toolMove(sp, input, e) {
   }
   if (S.tool === 'select' && input === 'mouse' && !(e && e.buttons)) {
     const h = hitTest(p); const key = h ? h.kind + (h.id || '') : '';
-    cv.style.cursor = h ? (h.kind === 'handle' ? 'crosshair' : h.kind === 'lot' ? 'default' : 'move') : 'grab';
+    cv.style.cursor = h ? (h.kind === 'handle' ? 'crosshair' : h.kind === 'rhandle' ? ({ n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize' })[h.h] : h.kind === 'lot' ? 'default' : 'move') : 'grab';
     if (key !== S.hoverKey) { S.hoverKey = key; S.hover = h; draw(); }
   }
   if ((S.tool === 'porta' || S.tool === 'janela') && input === 'mouse') {
@@ -4734,7 +4898,7 @@ function savePrefs() { LS.set('risco.v1.prefs', { mode: S.mode, lefty: S.lefty, 
 
 /* ---------- ferramentas, modo, dicas ---------- */
 const HINTS = {
-  select: ['Clique para selecionar e arraste para mover. Arraste as pontas para esticar a parede. Roda do mouse: zoom. Arrastar no vazio move a folha.', 'Toque com a caneta para selecionar e arraste para mover; as medidas até o muro aparecem. Um dedo move a folha; dois dedos dão zoom.'],
+  select: ['Clique para selecionar e arraste para mover. Cômodo: arraste os quadradinhos para esticar; R gira 90°; setas movem 10 cm (Shift: 1 m). Parede: arraste as pontas. Roda do mouse: zoom.', 'Toque com a caneta para selecionar e arraste para mover. Cômodo: arraste os quadradinhos dos cantos para esticar; no painel, Girar 90° e Casa inteira. Um dedo move a folha; dois dedos dão zoom.'],
   muro: ['<b>Muro:</b> arraste de um canto do terreno até o canto oposto. Cada quadradinho da grade é 1 m e as medidas aparecem enquanto você arrasta. Clicando ponto a ponto você faz muros soltos.', '<b>Muro:</b> risque de um canto do terreno até o canto oposto. Cada quadradinho é 1 m e a medida aparece enquanto você risca. Um traço reto faz só um trecho de muro.'],
   parede: ['<b>Parede:</b> clique em cada canto; a medida aparece enquanto você move. Pode digitar o comprimento e teclar Enter. Duplo clique ou Esc termina.', '<b>Parede:</b> risque reto de uma ponta à outra; a medida aparece enquanto você risca. Para continuar, comece o próximo traço onde o anterior terminou.'],
   banheiro: ['<b>Banheiro:</b> arraste de um canto ao outro. Aparecem as medidas, a área e quanto sobra até o muro. Paredes e louças entram sozinhas.', '<b>Banheiro:</b> risque de um canto ao outro. Aparecem as medidas, a área e quanto sobra até o muro. Paredes e louças entram sozinhas.'],
@@ -4882,6 +5046,7 @@ function refreshProps() {
     h += valPills(v);
     h += '<div class="row"><button type="button" class="btn" data-act="validate">Ver validação</button><button type="button" class="btn" data-act="adeq">Realizar adequações</button><button type="button" class="btn pri" data-act="planta">Planta baixa</button></div>';
     h += '<div class="kv">Selecione um muro, parede, cômodo, porta ou janela para editar as medidas aqui. Medidas em metros, com vírgula.</div>';
+    if (houseBounds()) h += '<div class="row"><button type="button" class="btn" data-act="house">Mover ou girar a casa inteira</button></div>';
     el.innerHTML = h; return;
   }
   if (s.kind === 'wall') {
@@ -4891,7 +5056,7 @@ function refreshProps() {
     h += '<div class="pgrid">' + (w.lot ? '' : fNum('len', 'Comprimento', wallLen(w), 'm')) + fNum('esp', 'Espessura', w.esp * 100, 'cm', 0) + fNum('alt', 'Altura', w.alt, 'm') +
       (w.lot ? '' : '<div class="f"><label for="pf_type">Tipo</label><select id="pf_type" data-k="type"><option value="parede"' + (w.type === 'parede' ? ' selected' : '') + '>Parede</option><option value="muro"' + (w.type === 'muro' ? ' selected' : '') + '>Muro</option></select></div>') + '</div>';
     if (w.lot && S.P.lot) h += '<div class="pgrid">' + fNum('lotw', 'Largura do lote', S.P.lot.w, 'm') + fNum('loth', 'Profundidade do lote', S.P.lot.h, 'm') + '</div>';
-    h += '<div class="row"><button type="button" class="btn" data-act="addPorta">+ ' + (w.type === 'muro' ? 'Portão' : 'Porta') + '</button><button type="button" class="btn" data-act="addJanela">+ Janela</button></div>';
+    h += '<div class="row"><button type="button" class="btn" data-act="addPorta">+ ' + (w.type === 'muro' ? 'Portão' : 'Porta') + '</button><button type="button" class="btn" data-act="addJanela">+ Janela</button>' + (w.lot ? '' : '<button type="button" class="btn" data-act="rot" title="Girar 90° (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Girar 90°</button>') + '</div>';
     if (ops.length) h += '<div class="kv">Aberturas nesta parede</div><div class="ops">' + ops.map(o => '<button type="button" data-act="selop" data-id="' + o.id + '">' + (o.type === 'janela' ? 'Janela' : w.type === 'muro' ? 'Portão' : 'Porta') + ' ' + fmt(o.w) + ' × ' + fmt(o.h) + '<span>a ' + fmtM(o.t - o.w / 2) + ' do início</span></button>').join('') + '</div>';
     h += '<div class="row"><button type="button" class="btn danger" data-act="del">' + ICON.trash + 'Excluir</button></div>';
   } else if (s.kind === 'opening') {
@@ -4916,10 +5081,17 @@ function refreshProps() {
       h += '<label class="dchk"><input type="checkbox" data-k="fixtures"' + (r.fixtures ? ' checked' : '') + '> Mostrar louças (pia, vaso, box)</label>';
       if (r.fixtures) h += '<div class="row"><button type="button" class="btn" data-act="fixFlip">Inverter louças</button><button type="button" class="btn" data-act="fixSide">Louças na outra parede</button></div>';
     }
+    h += '<div class="row"><button type="button" class="btn" data-act="rot" title="Girar 90°: troca largura e profundidade (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Girar 90°</button><button type="button" class="btn" data-act="house">Casa inteira</button></div>';
+    h += '<div class="kv">Para esticar, arraste os quadradinhos dos cantos e dos lados. Para mudar de lugar, arraste o meio do cômodo.</div>';
     h += '<label class="dchk"><input type="checkbox" data-k="autoWalls"' + (r.autoWalls ? ' checked' : '') + '> Paredes em volta</label>';
     const ops = openingsOfRoom(r);
     h += '<div class="kv">' + ops.filter(o => o.type === 'porta').length + ' porta(s) · ' + ops.filter(o => o.type === 'janela').length + ' janela(s) · vão de janela ' + fmtA(ops.filter(o => o.type === 'janela').reduce((a, o) => a + o.w * o.h, 0)) + '</div>';
     h += '<div class="row"><button type="button" class="btn danger" data-act="del">' + ICON.trash + 'Excluir com paredes</button><button type="button" class="btn" data-act="delRoomOnly">Só o cômodo</button></div>';
+  } else if (s.kind === 'house') {
+    const b = houseBounds(); if (!b) { S.sel = null; return refreshProps(); }
+    h += '<h3>Casa inteira</h3><div class="sub">' + fmt(b.w) + ' × ' + fmt(b.h) + ' m · ' + S.P.rooms.length + ' cômodo(s)</div>';
+    h += '<div class="kv">Arraste dentro do contorno tracejado para mover tudo junto: cômodos, paredes, portas e janelas. As distâncias até o muro aparecem enquanto você arrasta.</div>';
+    h += '<div class="row"><button type="button" class="btn" data-act="rot" title="Girar 90° (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Girar 90°</button><button type="button" class="btn pri" data-act="pclose">Pronto</button></div>';
   } else if (s.kind === 'lot') {
     const l = S.P.lot; if (!l) { S.sel = null; return refreshProps(); }
     const mw = l.wallIds.map(W).filter(Boolean)[0];
@@ -4978,6 +5150,8 @@ $('#props').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, s = S.sel;
   if (a === 'pclose') { select(null); return; }
+  if (a === 'rot') { rotateSelection(); return; }
+  if (a === 'house') { if (S.tool !== 'select') setTool('select'); select({ kind: 'house' }); return; }
   if (a === 'validate') return showValidator();
   if (a === 'planta') return showPlanta();
   if (a === 'adeq') return realizarAdequacoes();
@@ -5527,6 +5701,12 @@ document.addEventListener('keydown', e => {
   if (k === 'Delete' || k === 'Backspace') { if (S.sel) { e.preventDefault(); deleteSelection(); } return; }
   const map = { v: 'select', m: 'muro', p: 'parede', b: 'banheiro', c: 'comodo', d: 'porta', j: 'janela', e: 'borracha' };
   if (map[kl]) { setTool(map[kl]); return; }
+  if (kl === 'r' && S.sel) { rotateSelection(); return; }
+  if (S.tool === 'select' && S.sel && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) {
+    const st = e.shiftKey ? 1 : 0.1, mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[k];
+    if (nudgeSelection(mv[0], mv[1])) e.preventDefault();
+    return;
+  }
   if (kl === 'f') fitView();
   if (kl === 'i') { IMP.err = ''; showImport('choose'); }
   if (k === '3') toggle3D();
