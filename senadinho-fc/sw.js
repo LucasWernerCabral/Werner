@@ -1,5 +1,5 @@
 /* Senadinho FC: guarda o portal no aparelho para abrir sem sinal */
-const VERSAO = 'sfc-4d461f1be8';
+const VERSAO = 'sfc-ee33df6304';
 const BASE = ['./', './index.html', './app.js', './app.css', './dados.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 const EXTRA = ["https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js", "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@500&display=swap"];
 self.addEventListener('install', (ev) => {
