@@ -100,7 +100,7 @@ function normSnap(s) {
   s = s || {};
   return {
     v: 1, geradoEm: s.geradoEm || null,
-    jogadores: arr(s.jogadores), partidas: arr(s.partidas), sumulas: arr(s.sumulas), sorteios: arr(s.sorteios), saldos: arr(s.saldos), albuns: arr(s.albuns), comunicados: arr(s.comunicados),
+    jogadores: arr(s.jogadores), filhos: arr(s.filhos), partidas: arr(s.partidas), sumulas: arr(s.sumulas), sorteios: arr(s.sorteios), saldos: arr(s.saldos), albuns: arr(s.albuns), comunicados: arr(s.comunicados),
     config: Object.assign({ minJogosGoleiro: 3, golPesoDefesa: 50, localPadrao: '', horaPadrao: '06:30', proxima: null, recesso: null }, s.config || {}),
     estatuto: s.estatuto || null,
     clube: Object.assign({ sobre: '', diretoria: [] }, s.clube || {}),
@@ -118,7 +118,11 @@ const S = {
 const IDX = new WeakMap();
 function pIndex(snap) { let m = IDX.get(snap); if (!m) { m = new Map(snap.jogadores.map((p) => [p.id, p])); IDX.set(snap, m); } return m; }
 function V() { return (S.admin && S.view === 'live' && S.live) ? S.live : S.snap; }
-function player(snap, pid) { return pIndex(snap).get(pid) || { id: pid, apelido: 'Jogador removido', nome: '', ativo: false }; }
+/* filhos dos jogadores: participam só do racha comemorativo (dia dos pais, último do ano) e nunca entram nos rankings */
+const isFilho = (pid) => /^f_/.test(String(pid || ''));
+function filhoDe(snap, pid) { const f = arr(snap.filhos).find((x) => x.id === pid); return f ? { id: pid, apelido: f.nome, nome: '', ativo: true, filho: true, pai: f.pai || '', posicao: '' } : null; }
+function player(snap, pid) { return pIndex(snap).get(pid) || (isFilho(pid) && filhoDe(snap, pid)) || { id: pid, apelido: isFilho(pid) ? 'Filho removido' : 'Jogador removido', nome: '', ativo: false, filho: isFilho(pid) }; }
+function filhoTxt(snap, pid) { const f = player(snap, pid); return f.pai ? `${f.apelido} (filho do ${pname(snap, f.pai)})` : f.apelido; }
 function pname(snap, pid) { return player(snap, pid).apelido; }
 function seasonsOf(snap) {
   const set = new Set([...snap.partidas, ...snap.sumulas].map((m) => String(m.data || '').slice(0, 4)).filter(Boolean));
@@ -153,9 +157,15 @@ const REF_GRUPOS = [['v', 'Vitórias, empates e derrotas'], ['a', 'Assistências
 function refFor(snap, season, k) { const b = snap.saldos.find((x) => String(x.temporada) === season); return b?.refs?.[k] || ''; }
 /* opt.semSaldo: só o que está nas súmulas (ignora o saldo importado) */
 /* opt.det: guarda também, por jogador, o extrato por data (s.det), o saldo do quadro (s.saldoDet) e as faltas (s.faltas) */
+function diasSoComemorativo(snap) {
+  const tipos = new Map(); for (const m of arr(snap.partidas)) if (m.dia) { const t = tipos.get(m.dia) || new Set(); t.add(m.tipo || 'racha'); tipos.set(m.dia, t); }
+  return new Set([...tipos].filter(([, t]) => t.size === 1 && t.has('comemorativo')).map(([d]) => d));
+}
 function computeStats(snap, f, opt = {}) {
-  const ms = filterMatches(snap, f);
-  const ds = filterDays(snap, f);
+  /* racha comemorativo (com os filhos) não entra em nenhum número; o dia que só teve comemorativo também não conta presença */
+  const ms = filterMatches(snap, f).filter((m) => m.tipo !== 'comemorativo');
+  const soCom = diasSoComemorativo(snap);
+  const ds = filterDays(snap, f).filter((d) => !soCom.has(d.id));
   const det = !!opt.det;
   const P = new Map();
   const get = (pid) => {
@@ -329,7 +339,8 @@ function rkBadge(r) { if (r === null || r === undefined) return '<span class="rk
 function nameCell(snap, pid, sub, resumo) { const p = player(snap, pid); return `<span class="pname">${avatar(p, 'sm')}<span><b>${esc(p.apelido)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}${resumo ? `<span class="rk-m">${resumo}</span>` : ''}</span></span>`; }
 function resumoCel(pares) { return pares.map(([l, v]) => `${esc(l)} <b>${esc(String(v))}</b>`).join(' · '); }
 function scoreHTML(m, size = '') { const pa = num(m.placarA), pb = num(m.placarB); return `<div class="score ${size}"><span class="sc-team ${pa > pb ? 'win' : ''}">${esc(m.timeA || 'Time A')}</span><span class="sc-num">${pa}</span><span class="sc-x">×</span><span class="sc-num">${pb}</span><span class="sc-team ${pb > pa ? 'win' : ''}">${esc(m.timeB || 'Time B')}</span></div>`; }
-const TIPO_TXT = { racha: 'Racha', amistoso: 'Amistoso', torneio: 'Torneio' };
+const TIPO_TXT = { racha: 'Racha', amistoso: 'Amistoso', torneio: 'Torneio', comemorativo: 'Racha comemorativo' };
+const externo = (tipo) => tipo === 'amistoso' || tipo === 'torneio';
 
 function headerHTML() {
   const chip = S.admin ? `<button class="viewchip ${S.view === 'pub' ? 'pub' : ''}" data-act="toggle-view" title="Alternar entre a versão ao vivo da diretoria e a versão que os integrantes veem"><span class="dot"></span><span>${S.view === 'pub' ? '<span class="vc-l">Vendo o </span>publicado' : '<span class="vc-l">Diretoria · </span>ao vivo'}</span></button>` : '';
@@ -625,10 +636,10 @@ function allDays(snap, f) {
 }
 function dayTotals(snap, d) {
   const g = new Map(), a = new Map();
-  for (const m of d.rachas) for (const r of arr(m.jogadores)) { if (num(r.g)) g.set(r.pid, (g.get(r.pid) || 0) + num(r.g)); if (num(r.a)) a.set(r.pid, (a.get(r.pid) || 0) + num(r.a)); }
+  for (const m of d.rachas) if (m.tipo !== 'comemorativo') for (const r of arr(m.jogadores)) { if (num(r.g)) g.set(r.pid, (g.get(r.pid) || 0) + num(r.g)); if (num(r.a)) a.set(r.pid, (a.get(r.pid) || 0) + num(r.a)); }
   for (const x of arr(d.assist)) if (x.pid && num(x.n)) a.set(x.pid, (a.get(x.pid) || 0) + num(x.n));
   const fmt = (mp) => [...mp.entries()].sort((x, y) => y[1] - x[1] || pname(snap, x[0]).localeCompare(pname(snap, y[0]), 'pt')).map(([pid, n]) => esc(pname(snap, pid)) + (n > 1 ? ` (${n})` : ''));
-  const pres = new Set(arr(d.presentes)); for (const m of d.rachas) for (const r of arr(m.jogadores)) if (r.pid) pres.add(r.pid);
+  const pres = new Set(arr(d.presentes).filter((p) => !isFilho(p))); for (const m of d.rachas) for (const r of arr(m.jogadores)) if (r.pid && !isFilho(r.pid)) pres.add(r.pid);
   return { gols: fmt(g), assist: fmt(a), presentes: pres.size, contra: d.rachas.reduce((t, m) => t + num(m.contraA) + num(m.contraB), 0) };
 }
 function dayLine(snap, d) {
@@ -661,14 +672,14 @@ function viewSumulas() {
   ${days.length ? `<div class="list">${days.map((d) => { const t = dayTotals(snap, d); return `
     <button class="match-row" data-act="dia" data-id="${esc(d.id)}">
       <span class="mr-date"><span class="mr-day">${fmtDM(d.data)}</span><span class="mr-wd">${esc(weekday(d.data))} · ${d.data.slice(0, 4)}</span><span class="chip" style="align-self:flex-start">${t.presentes} presentes</span></span>
-      <span class="stack" style="min-width:0;gap:8px">${d.rachas.map((m, i) => `<span><span class="eyebrow">${m.tipo && m.tipo !== 'racha' ? esc(TIPO_TXT[m.tipo]) : 'Racha ' + (m.ordem || i + 1)}</span>${scoreHTML(m, 'sm')}</span>`).join('') || '<span class="note">Sem rachas registrados</span>'}<span class="mr-scorers">${dayLine(snap, d)}</span></span>
+      <span class="stack" style="min-width:0;gap:8px">${d.rachas.map((m, i) => `<span><span class="eyebrow">${m.tipo && m.tipo !== 'racha' ? esc(TIPO_TXT[m.tipo]) + (m.tipo === 'comemorativo' ? ' · não conta' : '') : 'Racha ' + (m.ordem || i + 1)}</span>${scoreHTML(m, 'sm')}</span>`).join('') || '<span class="note">Sem rachas registrados</span>'}<span class="mr-scorers">${dayLine(snap, d)}</span></span>
     </button>`; }).join('')}</div>` : '<div class="empty"><strong>Nenhuma súmula no período</strong>As súmulas aparecem aqui depois que a diretoria confere e valida.</div>'}
   </section>`;
 }
 function lineupHTML(snap, m, t) {
   const rows = arr(m.jogadores).filter((r) => r.time === t).sort((a, b) => (b.gk ? 1 : 0) - (a.gk ? 1 : 0) || num(b.g) - num(a.g) || pname(snap, a.pid).localeCompare(pname(snap, b.pid), 'pt'));
   const nomeT = t === 'A' ? m.timeA : m.timeB; const contra = num(t === 'A' ? m.contraA : m.contraB);
-  if (!rows.length) return `<div class="lineup"><h4>${esc(nomeT)}</h4><p class="note">${m.tipo !== 'racha' && t === 'B' ? 'Adversário' : 'Sem jogadores registrados'}</p></div>`;
+  if (!rows.length) return `<div class="lineup"><h4>${esc(nomeT)}</h4><p class="note">${externo(m.tipo) && t === 'B' ? 'Adversário' : 'Sem jogadores registrados'}</p></div>`;
   const res = resultFor(m, t); const opp = t === 'A' ? num(m.placarB) : num(m.placarA);
   return `<div class="lineup"><h4>${esc(nomeT)} <span class="chip ${res}">${RES_TXT[res]}</span></h4><ul>${rows.map((r) => {
     const tags = [];
@@ -677,6 +688,7 @@ function lineupHTML(snap, m, t) {
     if (num(r.a)) tags.push(`<span class="tag">${num(r.a)} assist.</span>`);
     for (const c of ['ca', 'cz', 'cv']) for (let i = 0; i < num(r[c]); i++) tags.push(`<span class="cardmark ${c}" title="${CARD_NOMES[c]}"></span>`);
     const p = player(snap, r.pid);
+    if (p.filho) return `<li>${avatar(p, 'sm')}<span class="grow"><b>${esc(p.apelido)}</b>${p.pai ? `<span class="sub"> filho do ${esc(pname(snap, p.pai))}</span>` : ''}</span><span class="tags">${tags.join('')}</span></li>`;
     return `<li>${avatar(p, 'sm')}<span class="grow"><button class="link" style="text-decoration:none;color:inherit" data-act="profile" data-id="${esc(r.pid)}"><b>${esc(p.apelido)}</b></button></span><span class="tags">${tags.join('')}</span></li>`;
   }).join('')}${contra ? `<li><span class="grow note">Gol contra a favor</span><span class="tags"><span class="tag g">${contra}</span></span></li>` : ''}</ul></div>`;
 }
@@ -688,12 +700,13 @@ function dayModal(id, back) {
   openModal(`<div class="modal-head"><div class="grow"><span class="eyebrow" style="color:var(--band-muted)">Súmula · ${esc(weekday(d.data))}</span><h3 class="sec-title" style="font-size:34px">${fmtDate(d.data)}</h3>${d.local ? `<span style="color:var(--band-muted)">${esc(d.local)}</span>` : ''}</div>${back ? `<button class="btn btn-sm back-btn" data-act="profile" data-id="${esc(back)}" title="Voltar ao extrato">← Extrato de ${esc(pname(snap, back))}</button>` : ''}<button class="icon-btn" data-act="close-modal" aria-label="Fechar">×</button></div>
   <div class="modal-body">
     ${arr(d.imgs).length ? `<div><h4 class="eyebrow" style="margin-bottom:6px">Súmula digitalizada</h4><div class="sumula-imgs">${arr(d.imgs).map((a, i) => blobURL(a) ? `<button class="thumb" style="aspect-ratio:auto;width:auto" data-act="zoom-src" data-src="${esc(blobURL(a))}"><img src="${esc(blobURL(a))}" alt="Súmula, página ${i + 1}" data-fallback loading="lazy"></button>` : `<span class="note">A foto desta súmula está no portal ao vivo.</span>`).join('')}</div></div>` : ''}
-    ${d.rachas.map((m, i) => `<section class="stack"><span class="eyebrow">${m.tipo && m.tipo !== 'racha' ? esc(TIPO_TXT[m.tipo]) : 'Racha ' + (m.ordem || i + 1)}${m.hora ? ' · ' + esc(m.hora) : ''}</span>${scoreHTML(m)}<div class="lineups">${lineupHTML(snap, m, 'A')}${lineupHTML(snap, m, 'B')}</div></section>`).join('')}
+    ${d.rachas.map((m, i) => `<section class="stack"><span class="eyebrow">${m.tipo && m.tipo !== 'racha' ? esc(TIPO_TXT[m.tipo]) : 'Racha ' + (m.ordem || i + 1)}${m.hora ? ' · ' + esc(m.hora) : ''}${m.tipo === 'comemorativo' ? ' · com os filhos, não conta nos rankings' : ''}</span>${scoreHTML(m)}<div class="lineups">${lineupHTML(snap, m, 'A')}${lineupHTML(snap, m, 'B')}</div></section>`).join('')}
     <div class="grid2">
       <div class="card"><h4 class="eyebrow" style="margin-bottom:8px">Assistências do dia</h4>${asis.size ? `<div class="chips">${[...asis.entries()].sort((a, b) => b[1] - a[1]).map(([pid, n]) => `<span class="chip brand">${esc(pname(snap, pid))} · ${n}</span>`).join('')}</div>` : '<p class="note">Nenhuma assistência anotada.</p>'}</div>
       <div class="card"><h4 class="eyebrow" style="margin-bottom:8px">Cartões</h4>${arr(d.cartoes).length ? `<div class="chips">${d.cartoes.map((c) => `<span class="chip"><span class="cardmark ${esc(c.c)}"></span> ${esc(pname(snap, c.pid))}</span>`).join('')}</div>` : '<p class="note">Nenhum cartão.</p>'}</div>
     </div>
     ${pres.length ? `<div><h4 class="eyebrow" style="margin-bottom:8px">Presença por ordem de chegada · ${pres.length} atletas (${t.presentes} contando os goleiros e quem entrou depois)</h4><div class="chips">${pres.map((pid, i) => `<span class="chip"><b class="num">${String(i + 1).padStart(2, '0')}</b> ${esc(pname(snap, pid))}</span>`).join('')}</div></div>` : ''}
+    ${arr(d.filhos).length ? `<div><h4 class="eyebrow" style="margin-bottom:8px">Filhos dos jogadores presentes · ${d.filhos.length}</h4><div class="chips">${d.filhos.map((fid) => `<span class="chip">${esc(filhoTxt(snap, fid))}</span>`).join('')}</div></div>` : ''}
     ${d.obs ? `<div class="callout"><b>Observações:</b> ${esc(d.obs)}</div>` : ''}
   </div>`, { wide: true });
 }
@@ -933,8 +946,9 @@ function barChart({ cats, series, tips = [], fmt = (v) => String(Math.round(v)),
   return `<figure class="chart">${legend}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}"><g>${g}</g><line class="gl" x1="${pl}" x2="${W - pr}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" style="stroke:var(--line-2)"/>${bars}${labels}${hits}</svg></figure>`;
 }
 /* ====================== DIRETORIA: dados, publicação e auditoria ====================== */
-const COLS = ['players', 'matches', 'dias', 'baselines', 'sumulas', 'albums', 'photos', 'news', 'fin_lanc', 'fin_sem', 'config', 'sorteio', 'sorteios'];
-function lp(pid) { return S.L.players?.[pid]?.apelido || 'jogador removido'; }
+const COLS = ['players', 'filhos', 'matches', 'dias', 'baselines', 'sumulas', 'albums', 'photos', 'news', 'fin_lanc', 'fin_sem', 'config', 'sorteio', 'sorteios'];
+function lp(pid) { const f = S.L.filhos?.[pid]; return S.L.players?.[pid]?.apelido || (f ? `${f.nome} (filho${f.pai && S.L.players?.[f.pai] ? ' do ' + S.L.players[f.pai].apelido : ''})` : isFilho(pid) ? 'filho removido' : 'jogador removido'); }
+function filhosList() { return Object.entries(S.L.filhos || {}).filter(([, f]) => f && f.ativo !== false).map(([id, f]) => ({ id, nome: str(f.nome), pai: f.pai || '' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')); }
 function livePlayersList() { return Object.entries(S.L.players || {}).map(([id, p]) => ({ id, apelido: p.apelido || '', nome: p.nome || '', aliases: arr(p.aliases), ativo: p.ativo !== false, posicao: p.posicao || '' })); }
 function localPadrao() { return S.L.config?.geral?.localPadrao || 'Barra Nova'; }
 function dbErr(e) {
@@ -1003,7 +1017,8 @@ function buildSnapshotFromLive() {
   const L = S.L; const cfg = L.config || {};
   const jogadores = Object.entries(L.players || {}).map(([id, p]) => ({ id, apelido: str(p.apelido) || 'Sem nome', nome: str(p.nome), foto: p.foto || '', camisa: str(p.camisa), posicao: str(p.posicao), ingresso: validDate(p.ingresso), ativo: p.ativo !== false })).sort((a, b) => a.apelido.localeCompare(b.apelido, 'pt'));
   const partidas = Object.entries(L.matches || {}).filter(([, m]) => validDate(m.data)).map(([id, m]) => ({ id, dia: m.dia || '', data: m.data, hora: m.hora || '', ordem: num(m.ordem) || 1, local: m.local || '', tipo: m.tipo || 'racha', timeA: m.timeA || 'Azul', timeB: m.timeB || 'Vermelho', placarA: num(m.placarA), placarB: num(m.placarB), contraA: num(m.contraA), contraB: num(m.contraB), jogadores: arr(m.jogadores).filter((r) => r.pid).map((r) => ({ pid: r.pid, time: r.time === 'B' ? 'B' : 'A', g: num(r.g), a: num(r.a), gk: !!r.gk, gs: (r.gs === null || r.gs === undefined) ? null : num(r.gs) })) }));
-  const sumulas = Object.entries(L.dias || {}).filter(([, d]) => validDate(d.data)).map(([id, d]) => ({ id, data: d.data, local: d.local || '', presentes: arr(d.presentes).filter(Boolean), assist: arr(d.assist).filter((x) => x.pid && num(x.n)).map((x) => ({ pid: x.pid, n: num(x.n) })), cartoes: arr(d.cartoes).filter((c) => c.pid).map((c) => ({ pid: c.pid, c: c.c })), obs: d.obs || '', imgs: d.sumula?.publica ? arr(d.sumula.assetIds) : [] }));
+  const filhos = Object.entries(L.filhos || {}).filter(([, f]) => f).map(([id, f]) => ({ id, nome: str(f.nome) || 'Filho', pai: f.pai || '' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt'));
+  const sumulas = Object.entries(L.dias || {}).filter(([, d]) => validDate(d.data)).map(([id, d]) => ({ id, data: d.data, local: d.local || '', presentes: arr(d.presentes).filter((p) => p && !isFilho(p)), filhos: arr(d.filhos).filter(isFilho), assist: arr(d.assist).filter((x) => x.pid && num(x.n)).map((x) => ({ pid: x.pid, n: num(x.n) })), cartoes: arr(d.cartoes).filter((c) => c.pid).map((c) => ({ pid: c.pid, c: c.c })), obs: d.obs || '', imgs: d.sumula?.publica ? arr(d.sumula.assetIds) : [] }));
   const saldos = Object.entries(L.baselines || {}).map(([id, b]) => ({ temporada: String(b.temporada || id), descricao: b.descricao || '', refs: b.refs || {}, linhas: b.linhas || {} }));
   const fotosBy = {};
   for (const ph of Object.values(L.photos || {})) (fotosBy[ph.album] ||= []).push(ph);
@@ -1014,7 +1029,7 @@ function buildSnapshotFromLive() {
   const pix = cfg.pix && str(cfg.pix.chave) ? { chave: cfg.pix.chave, tipo: cfg.pix.tipo || 'aleatoria', favorecido: cfg.pix.favorecido || '', banco: cfg.pix.banco || '', cidade: cfg.pix.cidade || '', valor: num(cfg.pix.valor), vencimento: cfg.pix.vencimento || '', instrucoes: cfg.pix.instrucoes || '' } : null;
   const sems = computeSemestres(Object.values(L.fin_lanc || {}), L.fin_sem || {}).filter((s) => s.publicado).map((s) => ({ ...s, lancamentos: s.lancamentos.map((l) => ({ data: l.data, tipo: l.tipo, categoria: l.categoria || '', descricao: l.descricao || '', valor: num(l.valor), comprovante: l.comprovantePublico ? (l.comprovante || '') : '' })) }));
   return normSnap({
-    geradoEm: null, jogadores, partidas, sumulas, saldos, albuns, comunicados,
+    geradoEm: null, jogadores, filhos, partidas, sumulas, saldos, albuns, comunicados,
     config: { minJogosGoleiro: num(g.minJogosGoleiro) || 3, golPesoDefesa: golPeso(g), localPadrao: g.localPadrao || '', horaPadrao: g.horaPadrao || '06:30', proxima: g.proxima || null, recesso: recessoValido(g.recesso) },
     sorteios: Object.entries(L.sorteios || {}).filter(([, s]) => s && s.publicado && validDate(s.data)).sort((a, b) => (b[1].data + num(b[1].racha)).localeCompare(a[1].data + num(a[1].racha)) || String(b[1].criadoEm).localeCompare(String(a[1].criadoEm))).filter(([, s], i, all) => all.findIndex(([, x]) => x.data === s.data && num(x.racha) === num(s.racha)) === i).slice(0, 12).map(([id, s]) => ({ id, data: s.data, racha: num(s.racha) || 1, times: arr(s.times).slice(0, 2).map((t) => ({ nome: t.nome || '', gk: t.gk || null, jogadores: arr(t.jogadores).map((j) => ({ pid: j.pid, pos: j.pos || '' })) })), espera: arr(s.espera), equilibrio: num(s.equilibrio), diffPct: num(s.diffPct), tol: num(s.tolerancia) || 5 })),
     clube: cfg.clube ? { sobre: cfg.clube.sobre || '', diretoria: arr(cfg.clube.diretoria).map((d) => ({ cargo: d.cargo || '', membros: arr(d.membros).map((m) => ({ pid: m.pid || '', nome: m.nome || '' })) })) } : null,
@@ -1262,7 +1277,7 @@ async function buildTiles(pages, max) {
   return { blobs, desc };
 }
 function rosterText() {
-  return livePlayersList().sort((a, b) => a.apelido.localeCompare(b.apelido, 'pt')).map((p) => `${p.id} | ${p.apelido}${p.posicao === 'Goleiro' ? ' (goleiro)' : ''} | ${[p.nome, ...p.aliases].filter(Boolean).join(', ') || '—'}`).join('\n');
+  return filhosList().map((f) => `${f.id} | ${f.nome} (filho de ${lp(f.pai)}; só em racha comemorativo) |`).concat(livePlayersList().sort((a, b) => a.apelido.localeCompare(b.apelido, 'pt')).map((p) => `${p.id} | ${p.apelido}${p.posicao === 'Goleiro' ? ' (goleiro)' : ''} | ${[p.nome, ...p.aliases].filter(Boolean).join(', ') || '—'}`)).join('\n');
 }
 function buildPrompt(desc) {
   return `Você é o leitor oficial de súmulas do SENADINHO FUTEBOL CLUBE, racha de futebol society de associados em Barra Nova, Marechal Deodoro – AL.
@@ -1285,6 +1300,7 @@ ${rosterText()}
 Regras:
 - Para cada nome escrito, devolva "nomeLido" exatamente como está na folha e o "id" do elenco quando tiver segurança; se não reconhecer, id null. Não invente jogadores nem números.
 - A mesma pessoa pode jogar os dois rachas.
+- Nomes com "filho" ou "filha" (ex.: "Sid - Filho Fernando") são filhos dos jogadores, que só jogam no racha comemorativo: use o id "f_…" do filho no elenco, nunca o id do pai; se o filho não estiver no elenco, id null.
 - Placar ilegível: use null. Trechos que não deu para ler vão em "ilegiveis".
 - Confira se a soma dos gols de cada time (mais golsContra) bate com o placar; se não bater, explique em "avisos".
 
@@ -1305,11 +1321,21 @@ function sampleErrMsg(e) {
   }[c] || 'A leitura falhou. Tente de novo ou preencha manualmente.';
 }
 function emptyRacha(n) { return { key: newId('j'), mid: null, ordem: n, hora: '', tipo: 'racha', timeA: 'Azul', timeB: 'Vermelho', placarA: null, placarB: null, contraA: 0, contraB: 0, linhas: [], placarCalc: [] }; }
-function emptyDraft() { return { data: '', local: localPadrao(), presentes: [], assist: [], cartoes: [], obs: '', jogos: [emptyRacha(1), emptyRacha(2)], ilegiveis: [], avisosIA: [], publica: true }; }
+function emptyDraft() { return { data: '', local: localPadrao(), presentes: [], filhos: [], filhosLidos: [], assist: [], cartoes: [], obs: '', jogos: [emptyRacha(1), emptyRacha(2)], ilegiveis: [], avisosIA: [], publica: true }; }
 function resolver() {
   const players = livePlayersList(); const ids = new Set(players.map((p) => p.id));
+  const filhos = filhosList().map((f) => ({ id: f.id, apelido: f.nome, nome: '', aliases: [f.nome + ' filho ' + lp(f.pai).replace(/ \(.*$/, '')] })); const fids = new Set(filhos.map((f) => f.id));
   return (nome, aiId) => {
-    nome = str(nome); let pid = ids.has(aiId) ? aiId : null; let match = 'desconhecido';
+    nome = str(nome);
+    if (!fids.has(aiId) && /\bfilh[oa]\b/i.test(nome)) { const fp = fuzzyMatch(nome, players); if (fp.pid && fp.score >= 0.97 && !fp.ambiguo) return { pid: fp.pid, match: 'ok', nomeLido: nome }; }
+    if (fids.has(aiId) || /\bfilh[oa]\b/i.test(nome)) {
+      if (fids.has(aiId)) return { pid: aiId, match: 'ok', nomeLido: nome };
+      const fz = fuzzyMatch(nome, filhos), so = fuzzyMatch(nome.replace(/\s*[-–(]?\s*filh[oa]\b.*$/i, '').trim(), filhos);
+      const best = fz.score >= so.score ? fz : so;
+      if (best.pid && best.score >= 0.85) return { pid: best.pid, match: best.score >= 0.92 ? 'ok' : 'sugerido', nomeLido: nome };
+      return { pid: null, match: 'desconhecido', nomeLido: nome, filho: true };
+    }
+    let pid = ids.has(aiId) ? aiId : null; let match = 'desconhecido';
     const fz = fuzzyMatch(nome, players);
     if (pid) match = (fz.pid === pid && fz.score >= 0.9) ? 'ok' : 'sugerido';
     else if (fz.pid && fz.score >= 0.9 && !fz.ambiguo) { pid = fz.pid; match = 'ok'; }
@@ -1321,6 +1347,8 @@ function draftFromAI(r) {
   const resolve = resolver(); const d = emptyDraft(); d.jogos = [];
   d.data = validDate(r?.data); d.local = str(r?.local) || d.local;
   d.presentes = arr(r?.presentes).slice(0, 60).sort((a, b) => num(a.ordem) - num(b.ordem)).map((x) => ({ key: newId('r'), ...resolve(x.nomeLido || x.nome, x.id) })).filter((x) => x.nomeLido || x.pid);
+  d.filhos = [...new Set(d.presentes.filter((x) => isFilho(x.pid)).map((x) => x.pid))]; d.filhosLidos = d.presentes.filter((x) => x.filho && !x.pid).map((x) => x.nomeLido);
+  d.presentes = d.presentes.filter((x) => !isFilho(x.pid) && !x.filho);
   arr(r?.rachas).slice(0, 8).forEach((rc, i) => {
     const j = emptyRacha(i + 1);
     j.timeA = str(rc?.timeA?.nome) || 'Azul'; j.timeB = str(rc?.timeB?.nome) || 'Vermelho';
@@ -1331,12 +1359,17 @@ function draftFromAI(r) {
       j.linhas.push({ key: newId('r'), ...res, time: t, g: nonneg(x.gols), gk: !!x.goleiro, gs: null, duvida: !!x.duvida, nota: str(x.nota) });
     }
     for (const t of ['A', 'B']) if (j['placar' + t] === null) { j['placar' + t] = j.linhas.filter((l) => l.time === t).reduce((s, l) => s + l.g, 0) + j['contra' + t]; j.placarCalc.push(t); }
+    if (j.linhas.some((l) => isFilho(l.pid) || l.filho)) { j.tipo = 'comemorativo'; d.avisosIA.push(`Racha ${i + 1} tem filhos de jogadores escalados: foi marcado como comemorativo e não conta nos rankings. Confira.`); }
     d.jogos.push(j);
   });
   if (!d.jogos.length) d.jogos = [emptyRacha(1)];
   d.assist = arr(r?.assistencias).slice(0, 40).map((x) => ({ key: newId('r'), ...resolve(x.nomeLido || x.nome, x.id), n: Math.max(1, nonneg(x.quantidade)), duvida: !!x.duvida, nota: str(x.nota) }));
   d.cartoes = arr(r?.cartoes).slice(0, 20).map((x) => ({ key: newId('r'), ...resolve(x.nomeLido || x.nome, x.id), c: ({ amarelo: 'ca', azul: 'cz', vermelho: 'cv' })[norm(x.tipo)] || 'ca' }));
-  d.obs = str(r?.observacoes); d.ilegiveis = arr(r?.ilegiveis).map(str).filter(Boolean).slice(0, 20); d.avisosIA = arr(r?.avisos).map(str).filter(Boolean).slice(0, 20);
+  d.obs = str(r?.observacoes); d.ilegiveis = arr(r?.ilegiveis).map(str).filter(Boolean).slice(0, 20); d.avisosIA = [...d.avisosIA, ...arr(r?.avisos).map(str).filter(Boolean)].slice(0, 20);
+  const chaveNome = (x) => norm(x).replace(/\bfilh[oa]\b/g, ' ').replace(/[^a-z0-9]/g, '');
+  for (const j of d.jogos) if (j.tipo === 'comemorativo') for (const l of j.linhas) if (l.filho && !l.pid && l.nomeLido) d.filhosLidos.push(l.nomeLido);
+  d.filhosLidos = d.filhosLidos.filter((x, i, a) => a.findIndex((y) => chaveNome(y) === chaveNome(x)) === i);
+  d.assist = d.assist.filter((x) => !isFilho(x.pid) && !x.filho); d.cartoes = d.cartoes.filter((x) => !isFilho(x.pid) && !x.filho);
   return d;
 }
 /* fotos tiradas pela câmera: ficam numa bandeja para conferir antes da leitura */
@@ -1407,6 +1440,7 @@ function openEditor({ kind, sid = null, diaId = null, draft, arquivos = [], imgs
   d.jogos = arr(d.jogos).map((j, i) => ({ ...emptyRacha(i + 1), ...j, placarA: intOrNull(j.placarA), placarB: intOrNull(j.placarB), contraA: nonneg(j.contraA), contraB: nonneg(j.contraB), placarCalc: arr(j.placarCalc), linhas: arr(j.linhas).map((r) => normRow(r, { time: r.time === 'B' ? 'B' : 'A', g: nonneg(r.g), gk: !!r.gk, gs: intOrNull(r.gs) })) }));
   if (!d.jogos.length) d.jogos = [emptyRacha(1)];
   d.presentes = arr(d.presentes).map((r) => normRow(r));
+  d.filhos = [...new Set(arr(d.filhos).filter(isFilho))]; d.filhosLidos = arr(d.filhosLidos).map(String).slice(0, 20);
   d.assist = arr(d.assist).map((r) => normRow(r, { n: Math.max(1, nonneg(r.n)) }));
   d.cartoes = arr(d.cartoes).map((r) => normRow(r, { c: ['ca', 'cz', 'cv'].includes(r.c) ? r.c : 'ca' }));
   S.ed = { ...d, kind, sid, diaId, arquivos: arr(arquivos), imgs: imgs.length ? imgs : arr(arquivos).map((a) => '/_blob/' + a.id), sbase, tab: 0, avisosOk: false, saving: false, dirty: false, confirmRm: false, confirmClose: false };
@@ -1420,7 +1454,7 @@ function openEditorDia(id) {
   const ms = arr(d.matchIds).map((m) => [m, S.L.matches[m]]).filter((x) => x[1]).sort((a, b) => num(a[1].ordem) - num(b[1].ordem));
   const draft = {
     data: d.data, local: d.local || '', obs: d.obs || '', publica: !!d.sumula?.publica,
-    presentes: arr(d.presentes).map((pid) => ({ pid, match: 'ok' })),
+    presentes: arr(d.presentes).filter((pid) => !isFilho(pid)).map((pid) => ({ pid, match: 'ok' })), filhos: arr(d.filhos),
     assist: arr(d.assist).map((x) => ({ pid: x.pid, n: num(x.n), match: 'ok' })),
     cartoes: arr(d.cartoes).map((c) => ({ pid: c.pid, c: c.c, match: 'ok' })),
     jogos: ms.map(([mid, m], i) => ({ ...emptyRacha(i + 1), mid, hora: m.hora || '', tipo: m.tipo || 'racha', timeA: m.timeA, timeB: m.timeB, placarA: num(m.placarA), placarB: num(m.placarB), contraA: num(m.contraA), contraB: num(m.contraB), linhas: arr(m.jogadores).map((r) => ({ pid: r.pid, time: r.time, g: num(r.g), gk: !!r.gk, gs: r.gs ?? null, match: 'ok' })) })),
@@ -1428,7 +1462,7 @@ function openEditorDia(id) {
   };
   openEditor({ kind: 'edicao', diaId: id, draft, arquivos: arr(d.sumula?.assetIds).map((a) => ({ id: a })) });
 }
-function draftOf(ed) { const pick = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k]])); return clone(pick(ed, ['data', 'local', 'presentes', 'assist', 'cartoes', 'obs', 'jogos', 'ilegiveis', 'avisosIA', 'publica'])); }
+function draftOf(ed) { const pick = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k]])); return clone(pick(ed, ['data', 'local', 'presentes', 'filhos', 'filhosLidos', 'assist', 'cartoes', 'obs', 'jogos', 'ilegiveis', 'avisosIA', 'publica'])); }
 const tn = (j, t) => (t === 'A' ? j.timeA : j.timeB) || (t === 'A' ? 'Time A' : 'Time B');
 function edIssues(ed) {
   const out = []; const err = (msg, ref) => out.push({ lvl: 'err', msg, ref }); const warn = (msg, ref) => out.push({ lvl: 'warn', msg, ref });
@@ -1436,7 +1470,8 @@ function edIssues(ed) {
   const jogaram = new Set(ed.jogos.flatMap((j) => j.linhas.map((r) => r.pid)).filter(Boolean));
   const seenP = new Set();
   for (const r of ed.presentes) {
-    if (!r.pid) { err(`Lista de chegada: “${r.nomeLido || '(em branco)'}” não foi reconhecido. Escolha o jogador ou cadastre.`, { tab: 'dia', row: r.key }); continue; }
+    if (!r.pid) { err(`Lista de chegada: “${r.nomeLido || '(em branco)'}” não foi reconhecido. Escolha o jogador ou cadastre.${/\bfilh[oa]\b/i.test(r.nomeLido || '') ? ' Se for filho de jogador, tire da lista e cadastre em “Filhos dos jogadores presentes”.' : ''}`, { tab: 'dia', row: r.key }); continue; }
+    if (isFilho(r.pid)) { err(`Lista de chegada: ${lp(r.pid)} é filho de jogador; tire da lista (ele fica em “Filhos dos jogadores presentes”).`, { tab: 'dia', row: r.key }); continue; }
     if (seenP.has(r.pid)) warn(`Lista de chegada: ${lp(r.pid)} aparece duas vezes.`, { tab: 'dia', row: r.key }); seenP.add(r.pid);
     if (r.match === 'sugerido') warn(`Lista de chegada: confira se “${r.nomeLido}” é ${lp(r.pid)}.`, { tab: 'dia', row: r.key });
   }
@@ -1444,7 +1479,7 @@ function edIssues(ed) {
   ed.jogos.forEach((j, ji) => {
     const pre = `Racha ${ji + 1}: `; const tab = ji;
     if (j.placarA === null || j.placarB === null) err(pre + 'informe o placar dos dois times.', { tab });
-    const ext = j.tipo !== 'racha'; const seen = new Map();
+    const ext = externo(j.tipo); const seen = new Map();
     for (const r of j.linhas) {
       if (!r.pid) { err(pre + `“${r.nomeLido || '(em branco)'}” não foi reconhecido. Escolha o jogador ou cadastre.`, { tab, row: r.key }); continue; }
       const nm = lp(r.pid);
@@ -1452,7 +1487,9 @@ function edIssues(ed) {
       if (r.match === 'sugerido') warn(pre + `confira se “${r.nomeLido}” é ${nm}.`, { tab, row: r.key });
       if (r.duvida) warn(pre + `leitura duvidosa em ${nm}${r.nota ? ': ' + r.nota.replace(/[.\s]+$/, '') : ''}.`, { tab, row: r.key });
       if (S.L.players[r.pid] && S.L.players[r.pid].ativo === false) warn(pre + `${nm} está como inativo no cadastro.`, { tab, row: r.key });
+      if (isFilho(r.pid) && j.tipo !== 'comemorativo') err(pre + `${nm} é filho de jogador: só pode ser escalado com o tipo “Comemorativo”.`, { tab, row: r.key });
     }
+    if (j.tipo === 'comemorativo') { if (!j.linhas.length) warn(pre + 'racha comemorativo sem ninguém escalado.', { tab }); return; }
     for (const t of ['A', 'B']) {
       if (ext && t === 'B') { if (j.linhas.some((r) => r.time === 'B')) warn(pre + 'em amistoso ou torneio o lado B é o adversário; jogadores listados nele contam nas estatísticas.', { tab }); continue; }
       const rows = j.linhas.filter((r) => r.time === t); const pl = j['placar' + t]; const opp = t === 'A' ? j.placarB : j.placarA;
@@ -1473,6 +1510,7 @@ function edIssues(ed) {
   const seenA = new Set();
   for (const x of ed.assist) {
     if (!x.pid) { err(`Assistências: “${x.nomeLido || '(em branco)'}” não foi reconhecido.`, { tab: 'dia', row: x.key }); continue; }
+    if (isFilho(x.pid)) { err(`Assistências: ${lp(x.pid)} é filho de jogador; assistências do comemorativo não contam.`, { tab: 'dia', row: x.key }); continue; }
     if (seenA.has(x.pid)) warn(`Assistências: ${lp(x.pid)} aparece duas vezes; as quantidades serão somadas.`, { tab: 'dia', row: x.key }); seenA.add(x.pid);
     if (x.match === 'sugerido') warn(`Assistências: confira se “${x.nomeLido}” é ${lp(x.pid)}.`, { tab: 'dia', row: x.key });
     if (x.duvida) warn(`Assistências: leitura duvidosa em ${lp(x.pid)}${x.nota ? ': ' + x.nota.replace(/[.\s]+$/, '') : ''}.`, { tab: 'dia', row: x.key });
@@ -1501,12 +1539,23 @@ function edActionsHTML() {
     <button class="btn btn-primary" data-act="ed-save" data-pub="1" ${ok ? '' : 'disabled'}>${ed.saving ? 'Salvando…' : ed.kind === 'edicao' ? 'Salvar e publicar' : 'Validar e publicar'}</button>`;
 }
 function stepperHTML(a, v, label) { const at = Object.entries(a).map(([k, x]) => `data-${k}="${esc(x)}"`).join(' '); return `<span class="stepper"><button type="button" ${at} data-d="-1" aria-label="Diminuir ${esc(label || '')}">−</button><b>${v}</b><button type="button" ${at} data-d="1" aria-label="Aumentar ${esc(label || '')}">+</button>${label ? `<small>${esc(label)}</small>` : ''}</span>`; }
-function playerOptions(sel, exclude) {
+function playerOptions(sel, exclude, comFilhos) {
   const ps = livePlayersList().sort((a, b) => a.apelido.localeCompare(b.apelido, 'pt'));
   const keep = (p) => !exclude || !exclude.has(p.id) || p.id === sel;
   const o = (p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.apelido)}${p.posicao === 'Goleiro' ? ' (goleiro)' : ''}</option>`;
   const at = ps.filter((p) => p.ativo && keep(p)), ina = ps.filter((p) => !p.ativo && keep(p));
-  return `${sel === undefined ? '' : `<option value="" ${!sel ? 'selected' : ''}>— escolher jogador —</option>`}${at.map(o).join('')}${ina.length ? `<optgroup label="Inativos">${ina.map(o).join('')}</optgroup>` : ''}`;
+  const fs = comFilhos || isFilho(sel) ? filhosList().filter((f) => keep(f) && (comFilhos || f.id === sel)) : [];
+  return `${sel === undefined ? '' : `<option value="" ${!sel ? 'selected' : ''}>— escolher jogador —</option>`}${fs.length ? `<optgroup label="Filhos dos jogadores">${fs.map((f) => `<option value="${esc(f.id)}" ${f.id === sel ? 'selected' : ''}>${esc(lp(f.id))}</option>`).join('')}</optgroup>` : ''}${at.map(o).join('')}${ina.length ? `<optgroup label="Inativos">${ina.map(o).join('')}</optgroup>` : ''}`;
+}
+function paiOptions(sel) { return `<option value="">— filho de quem? —</option>${livePlayersList().filter((p) => p.ativo).sort((a, b) => a.apelido.localeCompare(b.apelido, 'pt')).map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? 'selected' : ''}>${esc(p.apelido)}</option>`).join('')}`; }
+async function criarFilho(nome, pai) {
+  nome = titleCase(str(nome)).slice(0, 40); if (!nome) throw { msg: 'Digite o nome do filho.' }; if (!pai || !S.L.players?.[pai]) throw { msg: 'Escolha de quem é filho.' };
+  const ex = filhosList().find((f) => norm(f.nome) === norm(nome) && f.pai === pai); if (ex) return ex.id;
+  const id = 'f_' + (norm(nome).replace(/[^a-z0-9]/g, '') || 'filho').slice(0, 30) + '_' + Math.random().toString(36).slice(2, 5);
+  const doc = { nome, pai, ativo: true, criadoEm: nowISO() };
+  await dbSet('filhos/' + id, doc); S.L.filhos = { ...(S.L.filhos || {}), [id]: doc };
+  await audit('Filho de jogador cadastrado', 'filho', id, [`${nome}, filho do ${lp(pai)}`], null, doc); await markChanged();
+  return id;
 }
 function rowExtras(r, list) {
   const show = r.nomeLido && (r.match !== 'ok' || norm(r.nomeLido) !== norm(lp(r.pid)));
@@ -1519,29 +1568,39 @@ function teamEd(j, t) {
     <div class="team-head"><input class="team-name" id="ed-nome-${t}" data-jf="time${t}" value="${esc(j['time' + t])}" aria-label="Nome do time"><label class="placar"><span>Placar</span><input type="number" min="0" max="99" inputmode="numeric" id="ed-placar-${t}" data-jf="placar${t}" value="${j['placar' + t] ?? ''}"></label></div>
     <p class="team-sum" id="ed-sum-${t}">${rows.length} jogador${rows.length === 1 ? '' : 'es'} · gols anotados: <b>${g}</b>${contra ? ` (${contra} contra)` : ''}</p>
     <div class="prows">${rows.map((r) => `<div class="prow m-${r.match} ${r.duvida ? 'duv' : ''}" id="row-${r.key}">
-      <div class="prow-name"><select id="ed-p-${r.key}" data-rf="pid" data-list="linhas" data-row="${r.key}" aria-label="Jogador">${playerOptions(r.pid)}</select>${rowExtras(r, 'linhas')}</div>
+      <div class="prow-name"><select id="ed-p-${r.key}" data-rf="pid" data-list="linhas" data-row="${r.key}" aria-label="Jogador">${playerOptions(r.pid, undefined, j.tipo === 'comemorativo')}</select>${rowExtras(r, 'linhas')}</div>
       <div class="prow-stats">${stepperHTML({ act: 'ed-step', list: 'linhas', row: r.key, f: 'g' }, r.g, 'gols')}
         <button type="button" class="gkbtn ${r.gk ? 'on' : ''}" data-act="ed-gk" data-row="${r.key}" aria-pressed="${r.gk}">Goleiro</button>
         ${r.gk && gkN > 1 ? `<label class="gs"><span>Sofreu</span><input type="number" min="0" id="ed-gs-${r.key}" data-rf="gs" data-list="linhas" data-row="${r.key}" value="${r.gs ?? ''}"></label>` : ''}
         <button type="button" class="icon-btn" data-act="ed-rm" data-list="linhas" data-row="${r.key}" aria-label="Remover do time">×</button></div></div>`).join('') || '<p class="note">Nenhum jogador neste time.</p>'}</div>
-    <select class="inp" id="ed-add-${t}" data-chg="ed-add" data-team="${t}" aria-label="Adicionar jogador"><option value="">+ Adicionar jogador…</option>${playerOptions(undefined, new Set(j.linhas.map((r) => r.pid)))}</select>
+    <select class="inp" id="ed-add-${t}" data-chg="ed-add" data-team="${t}" aria-label="Adicionar jogador"><option value="">+ Adicionar ${j.tipo === 'comemorativo' ? 'jogador ou filho' : 'jogador'}…</option>${playerOptions(undefined, new Set(j.linhas.map((r) => r.pid)), j.tipo === 'comemorativo')}</select>
+    ${j.tipo === 'comemorativo' ? `<div class="row filho-add"><input class="inp grow" id="ed-fnome-${t}" placeholder="Filho novo: nome" maxlength="40" style="width:auto"><select class="inp" id="ed-fpai-${t}" aria-label="Filho de quem">${paiOptions()}</select><button type="button" class="btn btn-sm" data-act="ed-filho-novo" data-team="${t}">Cadastrar filho e incluir</button></div>` : ''}
     <div class="row"><input class="inp grow" id="ed-new-${t}" placeholder="Não está no cadastro? Digite o apelido" style="width:auto"><button type="button" class="btn btn-sm" data-act="ed-new" data-team="${t}">Cadastrar e incluir</button></div>
     <div class="row small" style="justify-content:space-between"><span class="muted">Gol contra a favor do ${esc(tn(j, t))}</span>${stepperHTML({ act: 'ed-contra', team: t }, contra, '')}</div>
   </section>`;
 }
 function edRachaHTML(j) {
-  return `<div class="row" style="align-items:flex-end"><label class="field" style="width:210px"><span>Tipo</span><select id="ed-tipo" data-jf="tipo">${[['racha', 'Racha (interno)'], ['amistoso', 'Amistoso'], ['torneio', 'Torneio / campeonato']].map(([v, l]) => `<option value="${v}" ${j.tipo === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  return `<div class="row" style="align-items:flex-end"><label class="field" style="width:210px"><span>Tipo</span><select id="ed-tipo" data-jf="tipo">${[['racha', 'Racha (interno)'], ['comemorativo', 'Comemorativo, com os filhos (não conta)'], ['amistoso', 'Amistoso'], ['torneio', 'Torneio / campeonato']].map(([v, l]) => `<option value="${v}" ${j.tipo === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <label class="field" style="width:120px"><span>Hora (opcional)</span><input type="time" id="ed-hora" data-jf="hora" value="${esc(j.hora || '')}"></label>
     ${S.ed.jogos.length > 1 ? (S.ed.confirmRm ? `<span class="confirm" style="flex-basis:auto;margin-left:auto">Remover este racha?<button class="btn btn-sm btn-danger" data-act="ed-rm-racha-yes">Remover</button><button class="btn btn-sm" data-act="ed-rm-racha-no">Cancelar</button></span>` : '<button class="btn btn-sm btn-ghost" style="margin-left:auto" data-act="ed-rm-racha">Remover este racha</button>') : ''}</div>
     <div class="ed-teams">${teamEd(j, 'A')}${teamEd(j, 'B')}</div>`;
 }
 function edDiaHTML() {
   const ed = S.ed; const jogaram = new Set(ed.jogos.flatMap((j) => j.linhas.map((r) => r.pid)).filter(Boolean)); const naLista = new Set(ed.presentes.map((r) => r.pid));
-  const faltam = [...jogaram].filter((p) => !naLista.has(p));
+  const faltam = [...jogaram].filter((p) => !naLista.has(p) && !isFilho(p));
+  const filhosJogaram = [...new Set(ed.jogos.filter((j) => j.tipo === 'comemorativo').flatMap((j) => j.linhas.map((r) => r.pid)).filter(isFilho))];
+  const filhosDia = [...new Set([...ed.filhos, ...filhosJogaram])];
   return `<section class="card stack"><div class="card-head" style="margin:0"><h3 class="h3">Presença por ordem de chegada</h3><span class="note">${ed.presentes.length} na lista</span></div>
     <div class="prows">${ed.presentes.map((r, i) => `<div class="prow m-${r.match}" id="row-${r.key}"><div class="prow-name"><b class="num" style="min-width:24px">${String(i + 1).padStart(2, '0')}</b><select id="ed-p-${r.key}" data-rf="pid" data-list="presentes" data-row="${r.key}" aria-label="Atleta ${i + 1}">${playerOptions(r.pid)}</select>${rowExtras(r, 'presentes')}<span class="row" style="gap:0;margin-left:auto"><button type="button" class="icon-btn" data-act="ed-move" data-row="${r.key}" data-d="-1" aria-label="Subir">↑</button><button type="button" class="icon-btn" data-act="ed-move" data-row="${r.key}" data-d="1" aria-label="Descer">↓</button><button type="button" class="icon-btn" data-act="ed-rm" data-list="presentes" data-row="${r.key}" aria-label="Remover da lista">×</button></span></div></div>`).join('') || '<p class="note">Lista de chegada vazia.</p>'}</div>
     <select class="inp" id="ed-add-pres" data-chg="ed-add-list" data-list="presentes" aria-label="Adicionar à lista de chegada"><option value="">+ Adicionar à lista de chegada…</option>${playerOptions(undefined, naLista)}</select>
     ${faltam.length ? `<div class="callout">${faltam.length} jogador${faltam.length > 1 ? 'es jogaram e não estão' : ' jogou e não está'} na lista (em geral goleiros e quem chegou depois): ${esc(faltam.map(lp).join(', '))}. A presença conta do mesmo jeito.</div>` : ''}
+  </section>
+  <section class="card stack filhos-ed"><div class="card-head" style="margin:0"><h3 class="h3">Filhos dos jogadores presentes</h3><span class="note">${filhosDia.length} · não contam nos rankings</span></div>
+    <p class="note">Para o racha comemorativo (dia dos pais, último do ano). Os filhos ficam fora da lista de chegada e do cadastro de jogadores.</p>
+    ${filhosDia.length ? `<div class="chips">${filhosDia.map((fid) => `<span class="chip">${esc(lp(fid))}${filhosJogaram.includes(fid) ? ' · jogou' : `<button type="button" class="chip-x" data-act="ed-filho-rm" data-id="${esc(fid)}" aria-label="Tirar ${esc(lp(fid))}">×</button>`}</span>`).join('')}</div>` : ''}
+    ${ed.filhosLidos.length ? `<div class="callout warn">Lidos na súmula e ainda sem cadastro: ${ed.filhosLidos.map((n) => `<b>${esc(n)}</b> <button type="button" class="link" data-act="ed-filho-lido-ok" data-lido="${esc(n)}">ignorar</button>`).join(' · ')}. Cadastre abaixo com o nome e o pai.</div>` : ''}
+    <select class="inp" id="ed-add-filho" data-chg="ed-add-filho" aria-label="Adicionar filho presente"><option value="">+ Adicionar filho presente…</option>${filhosList().filter((f) => !filhosDia.includes(f.id)).map((f) => `<option value="${esc(f.id)}">${esc(lp(f.id))}</option>`).join('')}</select>
+    <div class="row filho-add"><input class="inp grow" id="ed-fdnome" placeholder="Filho novo: nome" maxlength="40" style="width:auto"><select class="inp" id="ed-fdpai" aria-label="Filho de quem">${paiOptions()}</select><button type="button" class="btn btn-sm" data-act="ed-filho-dia" data-lido="${esc(ed.filhosLidos[0] || '')}">Cadastrar filho</button></div>
   </section>
   <section class="card stack"><h3 class="h3">Assistências do dia</h3>
     <div class="prows">${ed.assist.map((x) => `<div class="prow m-${x.match} ${x.duvida ? 'duv' : ''}" id="row-${x.key}"><div class="prow-name"><select id="ed-p-${x.key}" data-rf="pid" data-list="assist" data-row="${x.key}" aria-label="Jogador">${playerOptions(x.pid)}</select>${rowExtras(x, 'assist')}</div><div class="prow-stats">${stepperHTML({ act: 'ed-step', list: 'assist', row: x.key, f: 'n' }, x.n, 'assist.')}<button type="button" class="icon-btn" data-act="ed-rm" data-list="assist" data-row="${x.key}" aria-label="Remover assistência">×</button></div></div>`).join('') || '<p class="note">Nenhuma assistência anotada.</p>'}</div>
@@ -1662,7 +1721,7 @@ async function edSave(publicar) {
     }
     for (const id of beforeIds) if (!matchIds.includes(id) && S.L.matches[id]) { const m = clone(S.L.matches[id]); await dbDel('matches/' + id); await audit('Racha removido', 'racha', id, [`${fmtDate(m.data)} · ${m.timeA} ${num(m.placarA)} × ${num(m.placarB)} ${m.timeB}`], m, null); }
     const dia = {
-      data: ed.data, local: ed.local || '', presentes: [...new Set(ed.presentes.map((r) => r.pid).filter(Boolean))], assist: mergeAssist(ed.assist),
+      data: ed.data, local: ed.local || '', presentes: [...new Set(ed.presentes.map((r) => r.pid).filter((p) => p && !isFilho(p)))], filhos: [...new Set([...arr(ed.filhos), ...ed.jogos.filter((j) => j.tipo === 'comemorativo').flatMap((j) => j.linhas.map((r) => r.pid))].filter(isFilho))], assist: mergeAssist(ed.assist),
       cartoes: ed.cartoes.filter((c) => c.pid).map((c) => ({ pid: c.pid, c: c.c })), obs: ed.obs || '',
       sumula: { assetIds: ed.arquivos.map((a) => a.id), publica: !!ed.publica }, matchIds,
       origem: beforeDia?.origem || (ed.sid ? { sumula: ed.sid } : { manual: true }),
@@ -1709,6 +1768,10 @@ function edOnClick(act, el) {
     case 'ed-move': { const L = ed.presentes; const i = L.findIndex((x) => x.key === row); const k = i + num(el.dataset.d); if (i >= 0 && k >= 0 && k < L.length) { [L[i], L[k]] = [L[k], L[i]]; ed.dirty = true; } refreshEd(true); return true; }
     case 'ed-goto': { const t = el.dataset.tab; ed.tab = t === 'dia' ? 'dia' : +t; refreshEd(true); const r = el.dataset.row && $('#row-' + el.dataset.row); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1600); } return true; }
     case 'ed-cad': act0(async () => { const r = edFind(list, row); if (!r) return; r.pid = await edCreatePlayer(r.nomeLido); r.match = 'ok'; ed.dirty = true; refreshEd(true); toast(`${lp(r.pid)} cadastrado.`); }); return true;
+    case 'ed-filho-novo': act0(async () => { const t = el.dataset.team; const fid = await criarFilho($('#ed-fnome-' + t)?.value, $('#ed-fpai-' + t)?.value); const j = ed.jogos[ed.tab]; if (!j.linhas.some((r) => r.pid === fid)) j.linhas.push(normRow({ pid: fid, match: 'ok' }, { time: t, g: 0, gk: false, gs: null })); if (!ed.filhos.includes(fid)) ed.filhos.push(fid); ed.dirty = true; refreshEd(true); }); return true;
+    case 'ed-filho-dia': act0(async () => { const fid = await criarFilho($('#ed-fdnome')?.value, $('#ed-fdpai')?.value); if (!ed.filhos.includes(fid)) ed.filhos.push(fid); const lido = el.dataset.lido; if (lido) ed.filhosLidos = ed.filhosLidos.filter((x) => x !== lido); ed.dirty = true; refreshEd(true); }); return true;
+    case 'ed-filho-rm': ed.filhos = ed.filhos.filter((x) => x !== el.dataset.id); ed.dirty = true; refreshEd(true); return true;
+    case 'ed-filho-lido-ok': ed.filhosLidos = ed.filhosLidos.filter((x) => x !== el.dataset.lido); ed.dirty = true; refreshEd(true); return true;
     case 'ed-new': act0(async () => { const t = el.dataset.team; const inp = $('#ed-new-' + t); const pid = await edCreatePlayer(inp?.value); const j = ed.jogos[ed.tab]; if (!j.linhas.some((r) => r.pid === pid)) j.linhas.push(normRow({ pid, match: 'ok' }, { time: t, g: 0, gk: false, gs: null })); ed.dirty = true; refreshEd(true); }); return true;
     case 'ed-draft': act0(() => edSaveDraft(false)); return true;
     case 'ed-save': edSave(el.dataset.pub === '1'); return true;
@@ -1734,7 +1797,7 @@ function edOnInput(el) {
     const j = ed.jogos[ed.tab]; if (!j) return true; const f = el.dataset.jf;
     if (f === 'placarA' || f === 'placarB') { j[f] = intOrNull(el.value); j.placarCalc = j.placarCalc.filter((t) => t !== f.slice(-1)); }
     else j[f] = el.value;
-    if (f === 'tipo' && el.value !== 'racha' && j.timeA === 'Azul') j.timeA = 'Senadinho FC';
+    if (f === 'tipo' && externo(el.value) && j.timeA === 'Azul') j.timeA = 'Senadinho FC';
     ed.dirty = true; refreshEd(f === 'tipo'); return true;
   }
   return false;
@@ -1749,6 +1812,7 @@ function edOnChange(el) {
     ed.dirty = true; refreshEd(f !== 'gs'); return true;
   }
   if (el.dataset.chg === 'ed-add') { if (!el.value) return true; const j = ed.jogos[ed.tab]; j.linhas.push(normRow({ pid: el.value, match: 'ok' }, { time: el.dataset.team, g: 0, gk: false, gs: null })); ed.dirty = true; refreshEd(true); return true; }
+  if (el.dataset.chg === 'ed-add-filho') { if (el.value && !ed.filhos.includes(el.value)) ed.filhos.push(el.value); ed.dirty = true; refreshEd(true); return true; }
   if (el.dataset.chg === 'ed-add-list') {
     if (!el.value) return true; const list = el.dataset.list;
     const extra = list === 'assist' ? { n: 1, incluido: ed.kind === 'edicao' } : list === 'cartoes' ? { c: 'ca' } : {};
@@ -1769,7 +1833,17 @@ function admJogadores() {
   const ps = Object.entries(S.L.players || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.apelido || '').localeCompare(b.apelido || '', 'pt'));
   return `<div class="adm-head"><h2>Jogadores</h2><p>${ps.filter((p) => p.ativo !== false).length} ativos de ${ps.length} cadastrados. As outras grafias ajudam a leitura automática a reconhecer o nome escrito na súmula. Para tirar alguém das listas, marque como inativo: o histórico dele continua nos rankings.</p></div>
   ${S.pf ? playerForm() : `<div class="row" style="align-items:flex-end"><button class="btn btn-primary" data-act="pf-new">Novo jogador</button><label class="field grow" style="max-width:320px"><span>Buscar</span><input type="search" id="adm-q" data-q="adm" value="${esc(S.admQ || '')}" placeholder="Apelido, nome ou grafia"></label></div>`}
-  <div class="tablewrap"><table class="t adm-pl"><thead><tr><th>Jogador</th><th>Nome completo</th><th>Posição</th><th>Outras grafias</th><th>Situação</th><th></th></tr></thead><tbody id="adm-pl">${admPlayerRows(ps)}</tbody></table></div>`;
+  <div class="tablewrap"><table class="t adm-pl"><thead><tr><th>Jogador</th><th>Nome completo</th><th>Posição</th><th>Outras grafias</th><th>Situação</th><th></th></tr></thead><tbody id="adm-pl">${admPlayerRows(ps)}</tbody></table></div>
+  ${admFilhosHTML()}`;
+}
+/* filhos dos jogadores: cadastro separado, usado só no racha comemorativo */
+function admFilhosHTML() {
+  const fs = Object.entries(S.L.filhos || {}).filter(([, f]) => f && f.ativo !== false).map(([id, f]) => ({ id, ...f })).sort((a, b) => str(a.nome).localeCompare(str(b.nome), 'pt'));
+  return `<section class="card stack filhos-adm" id="filhos"><div class="card-head" style="margin:0"><h3 class="h3">Filhos dos jogadores</h3><span class="note">${fs.length} cadastrado${fs.length === 1 ? '' : 's'}</span></div>
+    <p class="note">Os filhos jogam só o racha comemorativo (dia dos pais, último racha do ano). Ficam fora da lista de jogadores, da lista de chegada e dos rankings. Na súmula, escolha o tipo “Comemorativo” para escalar os filhos.</p>
+    ${fs.length ? `<div class="list">${fs.map((f) => `<div class="li"><span class="grow"><b>${esc(f.nome)}</b> <span class="note">filho do ${esc(S.L.players?.[f.pai]?.apelido || 'jogador removido')}</span></span>${S.confirm === 'fi-' + f.id ? `<span class="confirm" style="flex-basis:auto">Remover ${esc(f.nome)}?<button class="btn btn-sm btn-danger" data-act="fi-rm-sim" data-id="${esc(f.id)}">Remover</button><button class="btn btn-sm" data-act="confirm-cancel">Cancelar</button></span>` : `<button class="btn btn-sm btn-ghost" data-act="fi-rm" data-id="${esc(f.id)}">Remover</button>`}</div>`).join('')}</div>` : '<p class="note">Nenhum filho cadastrado ainda.</p>'}
+    <div class="row filho-add"><input class="inp grow" id="fi-nome" placeholder="Nome do filho" maxlength="40" style="width:auto"><select class="inp" id="fi-pai" aria-label="Filho de quem">${paiOptions()}</select><button type="button" class="btn btn-primary btn-sm" data-act="fi-add">Cadastrar filho</button></div>
+  </section>`;
 }
 function admPlayerRows(ps) {
   ps = ps || Object.entries(S.L.players || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.apelido || '').localeCompare(b.apelido || '', 'pt'));
@@ -3068,6 +3142,9 @@ document.addEventListener('click', (ev) => {
     case 'match': matchModal(id); break;
     case 'dia': dayModal(id, a.dataset.back); break;
     case 'det-toggle': S.det = !S.det; renderMain(); break;
+    case 'fi-add': act0(async () => { const nome = $('#fi-nome')?.value; await criarFilho(nome, $('#fi-pai')?.value); toast(`${titleCase(str(nome))} cadastrado nos filhos dos jogadores.`); renderAdm(); }); break;
+    case 'fi-rm': S.confirm = 'fi-' + id; renderAdm(); break;
+    case 'fi-rm-sim': act0(async () => { const f = S.L.filhos?.[id]; if (!f) return; const doc = { ...f, ativo: false, removidoEm: nowISO() }; await dbSet('filhos/' + id, doc); await audit('Filho de jogador removido', 'filho', id, [`${f.nome}`], f, doc); await markChanged(); S.confirm = null; renderAdm(); }); break;
     case 'baixar-dados-site': act0(async () => { try { await S.cap.downloads.save({ filename: 'dados.json', data: JSON.stringify(S.snap) }); } catch (e) { if (!e || e.code !== 'declined') throw { msg: 'Não foi possível gerar o arquivo.' }; } }); break;
     case 'campo-carregar': $('#campo-file')?.click(); break;
     case 'campo-abrir': campoEntrar(); renderMain(); break;

@@ -690,3 +690,9 @@ main.page{animation:pgIn .2s ease-out}
 .cam-acts{gap:10px}
 .cam-acts .btn-primary{min-height:48px;padding-inline:22px;font-size:16px}
 @media (max-width:600px){.cam-acts .btn{width:100%;justify-content:center}.cam-pages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* filhos dos jogadores */
+.filho-add{gap:8px;align-items:center}
+.filho-add select{max-width:220px}
+.chip-x{appearance:none;border:0;background:none;color:inherit;font-weight:800;cursor:pointer;padding:0 0 0 6px;font-size:15px;line-height:1}
+.lineup .sub{font-size:12px;color:var(--muted);font-weight:500}
+@media (max-width:600px){.filho-add .inp,.filho-add select,.filho-add .btn{width:100%;max-width:none}}
