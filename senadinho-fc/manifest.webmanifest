@@ -1,0 +1,31 @@
+{
+ "name": "Senadinho FC",
+ "short_name": "Senadinho",
+ "description": "Portal do Senadinho FC: rankings de artilharia, assistências, vitórias, goleiros e participações, súmulas, sorteio dos times, estatuto e prestação de contas. Funciona também sem internet.",
+ "lang": "pt-BR",
+ "id": "./",
+ "start_url": "./#inicio",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0b2263",
+ "theme_color": "#0b2263",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
