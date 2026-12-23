@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { GraficoEvolucao, Minilinha } from '../components/Grafico'
 import { Icon } from '../components/Icon'
+import { BuscaPerfil, ParecerPerfil, useIndicadoresBusca } from '../components/BuscaPerfil'
+import { lerPerfil, type PerfilBusca } from '../lib/buscaPerfil'
+import { usePerfil } from '../lib/usePerfil'
 import { useUltimaAtualizacao } from '../components/SeloAtualizacao'
 import {
   FAIXAS, INDICADORES_FUNDAMENTOS, fmtDataHora, alinhar, base100, buscarAtivos, carregarFundamentos, carregarMaioresVariacoes, carregarPanorama,
@@ -38,6 +41,11 @@ export function Mercado() {
   const [resultados, setResultados] = useState<ResultadoBusca[] | null>(null)
   const [ranking, setRanking] = useState<{ aba: Aba; itens: VariacaoDia[] } | null>(null)
   const [avulso, setAvulso] = useState<AtivoResumo | null>(null)
+  const { perfil: cadastro } = usePerfil()
+  const cadastrado = lerPerfil(cadastro?.perfil_risco)
+  const [perfilEscolhido, setPerfilEscolhido] = useState<PerfilBusca | null>(null)
+  const perfilBusca = perfilEscolhido ?? cadastrado
+  const { indicadores, erro: erroIndicadores } = useIndicadoresBusca()
 
   useEffect(() => {
     let vivo = true
@@ -122,6 +130,8 @@ export function Mercado() {
         {!panorama && !erro && [0, 1, 2].map((k) => <div key={k} className="indice-cartao esqueleto" />)}
       </section>
 
+      <BuscaPerfil perfil={perfilBusca} onMudar={setPerfilEscolhido} cadastrado={cadastrado} indicadores={indicadores} erroDados={erroIndicadores} />
+
       <div className="mercado-grade">
         <section className="cartao lista-acoes" aria-label="Lista de acompanhamento">
           <form onSubmit={abrirPrimeiro} className="busca-ativo" role="search">
@@ -182,7 +192,8 @@ export function Mercado() {
           {codigo && <Link to="/mercado" className="voltar so-estreito"><span aria-hidden="true">‹</span> Mercado</Link>}
           {emDetalhe
             ? <Detalhe key={emDetalhe.codigo} ativo={emDetalhe} ibov={ibov} demo={fonte.tipo === 'demo'}
-                acompanhando={acompanhados.includes(emDetalhe.codigo)} onAcompanhar={emDetalhe.tipo === 'indice' ? undefined : () => alternarAcompanhar(emDetalhe.codigo)} />
+                acompanhando={acompanhados.includes(emDetalhe.codigo)} onAcompanhar={emDetalhe.tipo === 'indice' ? undefined : () => alternarAcompanhar(emDetalhe.codigo)}
+                parecer={emDetalhe.tipo === 'acao' ? <ParecerPerfil ticker={emDetalhe.codigo} perfil={perfilBusca} onMudar={setPerfilEscolhido} indicadores={indicadores} erroDados={erroIndicadores} /> : null} />
             : cod && panorama && avulso?.codigo === cod ? <div className="cartao suave">Sem cotações de “{cod}” na base.</div> : cod ? <div className="grafico esqueleto" style={{ height: 300 }} /> : null}
         </section>
       </div>
@@ -206,7 +217,7 @@ function LinhaAtivo({ a, ativo, modo, onRemover }: { a: AtivoResumo; ativo: bool
   )
 }
 
-function Detalhe({ ativo, ibov, demo, acompanhando, onAcompanhar }: { ativo: AtivoResumo; ibov: AtivoResumo | null; demo: boolean; acompanhando: boolean; onAcompanhar?: () => void }) {
+function Detalhe({ ativo, ibov, demo, acompanhando, onAcompanhar, parecer }: { parecer?: ReactNode; ativo: AtivoResumo; ibov: AtivoResumo | null; demo: boolean; acompanhando: boolean; onAcompanhar?: () => void }) {
   const [serie, setSerie] = useState<Ponto[] | null>(null)
   const [serieIbov, setSerieIbov] = useState<Ponto[] | null>(null)
   const [fund, setFund] = useState<Fundamentos | null>(null)
@@ -292,6 +303,8 @@ function Detalhe({ ativo, ibov, demo, acompanhando, onAcompanhar }: { ativo: Ati
           </div>
         )}
       </div>
+
+      {parecer}
 
       <div className="cartao">
         <h2>Pregão e histórico</h2>
