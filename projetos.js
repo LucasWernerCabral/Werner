@@ -30,9 +30,10 @@ window.PAINEL = {
   ramo: 'gh-pages',
   /* Projetos excluídos: o painel some com eles e apaga, no banco, as permissões que sobraram. */
   excluidos: ['dark-canal-ia'],
-  /* Agendas da Minha Agenda: cada compromisso aparece com a cor de quem é (os links das agendas ficam no banco, em Configurações). */
+  /* Agendas da Minha Agenda: cada compromisso aparece com a cor de quem é (Lucas vermelho, Amanda rosa, Beach House azul).
+     Os links e endereços das agendas ficam no banco, em Configurações → Agendas conectadas. */
   agendas: [
-    { id: 'lucas', nome: 'Lucas', cor: '#1d6bff' },
+    { id: 'lucas', nome: 'Lucas', cor: '#ef4444' },
     { id: 'amanda', nome: 'Amanda', cor: '#ec4899' },
     { id: 'beach', nome: 'Beach House', cor: '#0ea5e9' }
   ],

@@ -428,14 +428,16 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   const isHora = v => /^\d{2}:\d{2}$/.test(String(v || ''));
   /* estado */
   const CFG = window.HUB_FIREBASE && window.HUB_FIREBASE.apiKey && window.HUB_FIREBASE.projectId ? window.HUB_FIREBASE : null;
-  const ST = { mode: CFG ? 'login' : 'aberto', user: null, owner: false, docs: {}, agenda: [], eventos: [], fontes: {}, robo: null, donos: [], metas: [], pessoas: {}, filtro: 'Todos', semana: 0, route: 'inicio', arg: '', unsub: [], offline: false, excluidos: [] };
+  const ST = { mode: CFG ? 'login' : 'aberto', user: null, owner: false, docs: {}, agenda: [], eventos: [], fontes: {}, robo: null, donos: [], metas: [], pessoas: {}, filtro: 'Todos', semana: 0, route: 'inicio', arg: '', unsub: [], offline: false, excluidos: [], reservas: [] };
   let FB = null;
   const canEdit = () => ST.mode === 'login' && ST.owner;
   /* compromissos: os digitados no painel + os que o robô traz das agendas conectadas */
   function evAll() {
     const a = ST.agenda.filter(e => isDia(e.data)).map(e => ({ id: e.id, titulo: String(e.titulo || ''), dia: e.data, ate: e.data, hora: isHora(e.hora) ? e.hora : '', quem: e.quem || '', manual: true }));
     const b = ST.eventos.filter(e => isDia(e.dia)).map(e => ({ id: e.id, titulo: String(e.titulo || '(sem título)'), dia: e.dia, ate: isDia(e.ate) && e.ate >= e.dia ? e.ate : e.dia, hora: isHora(e.hora) ? e.hora : '', quem: e.quem || '', tipo: e.tipo || '', link: /^https:\/\/www\.airbnb\.[a-z.]+\//.test(e.link || '') ? e.link : '', fonte: e.fonte || '', manual: false }));
-    return a.concat(b).sort((x, y) => x.dia.localeCompare(y.dia) || x.hora.localeCompare(y.hora) || x.titulo.localeCompare(y.titulo));
+    // reservas diretas e bloqueios lançados na página da Beach House (gravados no banco do painel, aparecem na hora)
+    const c = ST.reservas.filter(r => isDia(r.dia) && isDia(r.ate) && r.ate > r.dia && r.status !== 'Cancelada').map(r => ({ id: 'bh-' + r.id, titulo: (r.tipo === 'bloqueio' ? 'Bloqueio: ' : 'Reserva direta: ') + String(r.nome || (r.tipo === 'bloqueio' ? 'Beach House' : 'hóspede')).slice(0, 80), dia: r.dia, ate: r.ate, hora: '', quem: 'beach', tipo: 'reserva', direta: true, status: String(r.status || ''), manual: false }));
+    return a.concat(b, c).sort((x, y) => x.dia.localeCompare(y.dia) || x.hora.localeCompare(y.hora) || x.titulo.localeCompare(y.titulo));
   }
   const noDia = (e, k) => e.dia <= k && k <= e.ate;
   const ddmm = v => v.slice(8, 10) + '/' + v.slice(5, 7);
@@ -583,15 +585,19 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   }
   function fontesBox() {
     const fs = Object.keys(ST.fontes).map(id => Object.assign({ id }, ST.fontes[id])).sort((a, b) => (a.criado || 0) - (b.criado || 0)), r = ST.robo;
-    let s = '<div class="cardbox" id="agendas"><h3>' + svg('calendar') + 'Agendas conectadas</h3><p class="note" style="margin:0 0 12px">Os compromissos destas agendas aparecem sozinhos na Minha Agenda, com a cor de quem é. Reservas do Airbnb entram com as datas de entrada e saída.</p>';
-    const vivo = r && r.ultima && Date.now() - r.ultima < 50 * 60000;
-    s += '<div class="robo' + (vivo ? ' ok' : '') + '">' + (r && r.ultima ? 'Robô de sincronização: última leitura ' + agoraHa(r.ultima) + '.' + (vivo ? ' Ele lê as agendas a cada 15 minutos.' : ' Parece parado: confira se ele continua instalado na conta Google.') : 'O robô de sincronização ainda não está instalado. Os links ficam guardados e entram na agenda assim que ele rodar pela primeira vez.') + '</div>';
-    s += fs.length ? fs.map(f => { const a = agOf(f.quem), st = f.erro ? '<span class="err">' + esc(f.erro) + '</span>' : f.sync ? ((f.total || 0) === 1 ? '1 compromisso' : (f.total || 0) + ' compromissos') + ' · lido ' + agoraHa(f.sync) : 'Aguardando a primeira leitura'; return '<div class="person fonte" style="--c:' + a.cor + '"><div class="av" style="background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)">' + svg(f.quem === 'beach' ? 'casa' : 'calendar') + '</div><div class="pt"><b>' + esc(f.nome || 'Agenda') + '</b><small>' + esc(a.nome) + (hostDe(f.url) ? ' · ' + esc(hostDe(f.url)) : '') + '</small><small>' + st + '</small></div><button class="ib" type="button" data-rmf="' + esc(f.id) + '" aria-label="Desconectar ' + esc(f.nome || 'agenda') + '" title="Desconectar">' + svg('trash') + '</button></div>'; }).join('') : '<p class="note" style="margin:6px 0 0">Nenhuma agenda conectada ainda.</p>';
-    s += '<form class="addp" data-addf=""><input name="nome" placeholder="Nome (ex.: Gmail do Lucas)" maxlength="60" required autocomplete="off" aria-label="Nome da agenda"><select name="quem" aria-label="De quem é a agenda">' + AGS.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nome) + '</option>').join('') + '</select><input name="url" placeholder="Link da agenda (https://… .ics)" required autocomplete="off" inputmode="url" aria-label="Link da agenda"><button class="btn" type="submit">' + svg('plus') + 'Conectar</button></form>';
+    let s = '<div class="cardbox" id="agendas"><h3>' + svg('calendar') + 'Agendas conectadas</h3><p class="note" style="margin:0 0 12px">Os compromissos destas agendas aparecem sozinhos na Minha Agenda, com a cor de quem é. Agenda do Google entra em poucos segundos; links ICS (Hotmail, Airbnb) a cada 5 minutos. As reservas diretas da Beach House entram na hora, direto da página dela.</p>';
+    const vivo = r && r.ultima && Date.now() - r.ultima < 30 * 60000, cada = r && r.intervalo ? r.intervalo : 15;
+    s += '<div class="robo' + (vivo ? ' ok' : '') + '">' + (r && r.ultima ? 'Robô de sincronização: última leitura ' + agoraHa(r.ultima) + '.' + (vivo ? ' Ele lê os links a cada ' + cada + ' minutos' + (cada <= 5 ? ' e recebe aviso do Google na hora em que uma agenda do Google muda.' : '. Atualize o robô para receber as mudanças do Google na hora (veja abaixo).') : ' Parece parado: confira se ele continua instalado na conta Google.') : 'O robô de sincronização ainda não está instalado. Os links ficam guardados e entram na agenda assim que ele rodar pela primeira vez.') + '</div>';
+    s += fs.length ? fs.map(f => { const a = agOf(f.quem), st = f.erro ? '<span class="err">' + esc(f.erro) + '</span>' : f.sync ? ((f.total || 0) === 1 ? '1 compromisso' : (f.total || 0) + ' compromissos') + ' · lido ' + agoraHa(f.sync) : 'Aguardando a primeira leitura'; return '<div class="person fonte" style="--c:' + a.cor + '"><div class="av" style="background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)">' + svg(f.quem === 'beach' ? 'casa' : 'calendar') + '</div><div class="pt"><b>' + esc(f.nome || 'Agenda') + '</b><small>' + esc(a.nome) + (f.tipo === 'google' ? ' · Google · ' + esc(f.calendario || '') : hostDe(f.url) ? ' · ' + esc(hostDe(f.url)) : '') + '</small><small>' + st + '</small></div><button class="ib" type="button" data-rmf="' + esc(f.id) + '" aria-label="Desconectar ' + esc(f.nome || 'agenda') + '" title="Desconectar">' + svg('trash') + '</button></div>'; }).join('') : '<p class="note" style="margin:6px 0 0">Nenhuma agenda conectada ainda.</p>';
+    s += '<form class="addp" data-addf=""><input name="nome" placeholder="Nome (ex.: Gmail do Lucas)" maxlength="60" required autocomplete="off" aria-label="Nome da agenda"><select name="quem" aria-label="De quem é a agenda">' + AGS.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nome) + '</option>').join('') + '</select><select name="tipo" aria-label="Tipo de agenda"><option value="google">Agenda do Google (Gmail)</option><option value="ics">Link ICS (Hotmail, Airbnb)</option></select><input name="url" placeholder="Gmail da agenda ou link https://… .ics" required autocomplete="off" aria-label="Gmail da agenda do Google ou link ICS"><button class="btn" type="submit">' + svg('plus') + 'Conectar</button></form>';
     s += '<details class="help"><summary>Onde pego o link de cada agenda?</summary><ol>' +
-      '<li><b>Gmail (Agenda do Google):</b> no computador, abra calendar.google.com, toque na engrenagem e em Configurações. Na coluna da esquerda, clique na agenda com o seu nome, desça até <b>Integrar agenda</b> e copie o <b>Endereço secreto no formato iCal</b>.</li>' +
+      '<li><b>Gmail (Agenda do Google), na hora:</b> escolha <b>Agenda do Google</b> e digite o Gmail da pessoa. A sua já aparece. A da Amanda: no computador dela, em calendar.google.com → engrenagem → Configurações → a agenda dela → <b>Compartilhar com pessoas específicas</b>, ela adiciona o seu Gmail com <b>Ver todos os detalhes do evento</b>.</li>' +
       '<li><b>Hotmail ou Outlook:</b> abra outlook.live.com/calendar, toque na engrenagem, entre em Calendário → <b>Calendários compartilhados</b>. Em <b>Publicar um calendário</b>, escolha o calendário e "Pode ver todos os detalhes", toque em Publicar e copie o link <b>ICS</b>.</li>' +
-      '<li><b>Airbnb:</b> no modo anfitrião, abra o calendário do anúncio, vá em <b>Disponibilidade → Conectar calendários</b> e copie o link de <b>Exportar calendário</b>.</li></ol></details>';
+      '<li><b>Airbnb:</b> no modo anfitrião, abra o calendário do anúncio, vá em <b>Disponibilidade → Conectar calendários</b> e copie o link de <b>Exportar calendário</b>.</li></ol></details>' +
+      '<details class="help"><summary>Como instalar ou atualizar o robô</summary><ol>' +
+      '<li>No computador, entre em script.google.com com o Gmail dono do painel e abra o projeto do robô (ou crie um).</li>' +
+      '<li>Troque todo o código pelo do arquivo <a href="robo/agenda.gs" target="_blank" rel="noopener">agenda.gs</a>. Em Configurações do projeto, marque "Mostrar appsscript.json" e troque pelo <a href="robo/appsscript.json" target="_blank" rel="noopener">appsscript.json</a>.</li>' +
+      '<li>Escolha a função <b>instalar</b>, toque em <b>Executar</b> e em <b>Permitir</b>. Ele passa a ler a cada 5 minutos e a receber o aviso do Google na hora.</li></ol></details>';
     s += '<p class="note">O link funciona como uma senha de leitura da agenda: fica guardado só no banco do painel, que apenas os donos leem. Para cortar o acesso, desconecte aqui e gere um link novo na agenda de origem.</p></div>';
     return s;
   }
@@ -670,7 +676,12 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   }
   function dlgEvInfo(e) {
     const a = agOf(e.quem), f = ST.fontes[e.fonte];
-    openDlg('<h3>' + esc(e.titulo) + '</h3><p><span class="tagq" style="--c:' + a.cor + '"><i></i>' + esc(a.nome) + (e.tipo === 'reserva' ? ' · reserva' : '') + '</span></p><p><b>Quando:</b> ' + esc(quandoLongo(e)) + '</p><p style="color:var(--muted);font-size:14.5px">Veio da agenda <b>' + esc(f && f.nome ? f.nome : 'conectada') + '</b>. Para mudar ou apagar, altere ' + (e.tipo === 'reserva' ? 'no Airbnb' : 'na agenda de origem') + ': o painel atualiza sozinho em até 15 minutos.</p>' +
+    if (e.direta) {
+      openDlg('<h3>' + esc(e.titulo) + '</h3><p><span class="tagq" style="--c:' + a.cor + '"><i></i>' + esc(a.nome) + ' · ' + (e.titulo.startsWith('Bloqueio') ? 'bloqueio' : 'reserva direta') + '</span></p><p><b>Quando:</b> ' + esc(quandoLongo(e)) + '</p>' + (e.status ? '<p><b>Situação:</b> ' + esc(e.status) + '</p>' : '') + '<p style="color:var(--muted);font-size:14.5px">Lançada na área do proprietário da Beach House. Para mudar ou cancelar, abra a Beach House: o painel atualiza na hora.</p>' +
+        '<div class="row"><a class="btn sec" href="beach-house/#reservas">Abrir a Beach House</a><button class="btn" type="button" data-x="close">Fechar</button></div>');
+      return;
+    }
+    openDlg('<h3>' + esc(e.titulo) + '</h3><p><span class="tagq" style="--c:' + a.cor + '"><i></i>' + esc(a.nome) + (e.tipo === 'reserva' ? ' · reserva' : '') + '</span></p><p><b>Quando:</b> ' + esc(quandoLongo(e)) + '</p><p style="color:var(--muted);font-size:14.5px">Veio da agenda <b>' + esc(f && f.nome ? f.nome : 'conectada') + '</b>. Para mudar ou apagar, altere ' + (e.tipo === 'reserva' ? 'no Airbnb' : 'na agenda de origem') + ': ' + (f && f.tipo === 'google' ? 'o painel atualiza em poucos segundos.' : 'o painel atualiza em até 5 minutos, depois que a agenda de origem publicar a mudança.') + '</p>' +
       '<div class="row">' + (e.link ? '<a class="btn sec" href="' + esc(e.link) + '" target="_blank" rel="noopener">Abrir no Airbnb</a>' : '') + '<button class="btn" type="button" data-x="close">Fechar</button></div>');
   }
   function dlgConfirm(title, text, act, data) {
@@ -704,14 +715,25 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
     catch (e) { toast(e && e.code === 'permission-denied' ? (ST.acessoOk ? 'Só o dono principal do painel pode mudar o acesso total.' : 'O acesso total ainda não foi ligado no banco do painel. Peça ao Claude para atualizar as regras do Firebase.') : 'Não consegui salvar agora. Confira a internet e tente de novo.'); }
   }
   async function addFonte(f) {
-    const nome = f.nome.value.trim().slice(0, 60), quem = AGS.some(a => a.id === f.quem.value) ? f.quem.value : '', url = f.url.value.trim().replace(/^webcal:\/\//i, 'https://');
+    const nome = f.nome.value.trim().slice(0, 60), quem = AGS.some(a => a.id === f.quem.value) ? f.quem.value : '';
+    const tipo = f.tipo && f.tipo.value === 'google' ? 'google' : 'ics', bruto = f.url.value.trim();
     if (!nome) { toast('Dê um nome para a agenda.'); return false; }
+    if (tipo === 'google') {
+      const calendario = bruto.toLowerCase();
+      if (!isEmail(calendario) || calendario.length > 200) { toast('Digite o Gmail da agenda (ex.: nome@gmail.com).'); return false; }
+      if (Object.values(ST.fontes).some(x => x.tipo === 'google' && x.calendario === calendario)) { toast('Essa agenda já está conectada.'); return false; }
+      try { await col('fontes').add({ nome, quem, tipo, calendario, ativo: true, criado: Date.now() }); } catch (e) { failMsg(e); return false; }
+      toast('Agenda do Google conectada. Entra na próxima volta do robô (até 5 minutos) e, depois, cada mudança aparece em segundos.');
+      return true;
+    }
+    const url = bruto.replace(/^webcal:\/\//i, 'https://');
     if (!/^https:\/\/[^\s"<>]+$/i.test(url) || url.length > 2000) { toast('Cole o link completo da agenda, começando com https:// ou webcal://'); return false; }
     if (Object.values(ST.fontes).some(x => x.url === url)) { toast('Essa agenda já está conectada.'); return false; }
-    try { await col('fontes').add({ nome, quem, url, ativo: true, criado: Date.now() }); } catch (e) { failMsg(e); return false; }
-    toast('Agenda conectada. Os compromissos aparecem na próxima leitura do robô (até 15 minutos).');
+    try { await col('fontes').add({ nome, quem, tipo, url, ativo: true, criado: Date.now() }); } catch (e) { failMsg(e); return false; }
+    toast('Agenda conectada. Os compromissos aparecem na próxima leitura do robô (até 5 minutos).');
     return true;
   }
+
   async function removeFonte(id) {
     try {
       await col('fontes').doc(id).delete();
@@ -741,7 +763,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
   const docsMap = s => { const m = {}; s.forEach(d => { m[d.id] = d.data(); }); return m; };
   const docsList = s => { const a = []; s.forEach(d => a.push(Object.assign({ id: d.id }, d.data()))); return a; };
   async function enter(u) {
-    ST.user = u; ST.docs = {}; ST.agenda = []; ST.eventos = []; ST.fontes = {}; ST.robo = null; ST.donos = []; ST.metas = []; ST.pessoas = {};
+    ST.user = u; ST.docs = {}; ST.agenda = []; ST.eventos = []; ST.reservas = []; ST.fontes = {}; ST.robo = null; ST.donos = []; ST.metas = []; ST.pessoas = {};
     if (!/^#\/p\//.test(location.hash || '')) history.replaceState(null, '', location.pathname + location.search);
     gate('carregando');
     let owner = false;
@@ -758,6 +780,7 @@ dialog::backdrop{background:rgba(15,23,42,.45)}
       listen(col('agenda'), s => { ST.agenda = docsList(s).filter(e => /^\d{4}-\d{2}-\d{2}$/.test(String(e.data || ''))); });
       listen(col('eventos'), s => { ST.eventos = docsList(s); });
       listen(col('fontes'), s => { ST.fontes = docsMap(s); });
+      listen(col('reservas'), s => { ST.reservas = docsList(s); });
       listenDoc(col('sistema').doc('robo'), d => { ST.robo = d.exists ? d.data() : null; }, true);
       ST.acessoOk = false;
       const ua = FB.db.collection('hub').doc('acesso').onSnapshot(d => { ST.acessoOk = true; const v = d.exists ? d.data() : null; ST.donos = v && Array.isArray(v.donos) ? v.donos : []; render(); }, () => { ST.acessoOk = false; });
