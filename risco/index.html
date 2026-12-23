@@ -159,6 +159,38 @@ body.touring #main{grid-template-columns:minmax(0,1fr)!important;grid-template-r
 body.touring #work{grid-column:1/-1!important;grid-row:1/-1!important;order:0!important}
 body.touring #work #v3d{display:block!important;flex:1 1 0!important}
 body.touring .v3tools,body.touring .v3label,body.touring #sunPanel{display:none!important}
+body.maquete #v2d,body.maquete #divider,body.maquete #tools,body.maquete #props{display:none!important}
+body.maquete #main{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+body.maquete #work{grid-column:1/-1!important;grid-row:1/-1!important;order:0!important}
+body.maquete #work #v3d{display:block!important;flex:1 1 0!important}
+body.maquete #b3Cut,body.maquete #b3Hide,body.maquete #b3Tour{display:none!important}
+.maqp{position:absolute;left:12px;bottom:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 90px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgb(0 0 0/.16);z-index:4;font-size:13px;-webkit-overflow-scrolling:touch}
+.maqp .mqh{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);z-index:1}
+.maqp .mqh b{font-size:14.5px}.maqp .mqh span{flex:1;color:var(--muted);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.maqp.min .mqh{border-bottom:0}
+.maqp .mqmin{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-size:15px;color:var(--ink)}
+.maqp .mqb{padding:10px 14px 14px}
+.maqp .mqr{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.maqp .mqr>span{width:58px;color:var(--muted);font-weight:700;font-size:12px}
+.maqp .mqseg{display:flex;flex-wrap:wrap;gap:5px;flex:1}
+.maqp .mqseg button,.maqp .mqchips button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:7px 12px;font:700 12.5px Archivo,system-ui,sans-serif;color:var(--ink);cursor:pointer;min-height:34px}
+.maqp .mqseg button.on,.maqp .mqchips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.maqp .mqchips button:disabled{opacity:.45;cursor:default}
+.maqp select{flex:1;min-height:36px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);padding:0 8px;font:600 13px Archivo,system-ui,sans-serif}
+.maqp .mqsw{display:flex;gap:7px;flex-wrap:wrap}
+.maqp .mqsw button{width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--ink) 18%,transparent);cursor:pointer}
+.maqp .mqsw button.on{outline:3px solid var(--accent);outline-offset:1px}
+.maqp .mqd{border-top:1px solid var(--line);padding:9px 0 0;margin-top:6px}
+.maqp .mqd summary{font-weight:800;cursor:pointer;padding:4px 0 8px;font-size:13.5px}
+.maqp .mqp{color:var(--muted);line-height:1.45;margin:0 0 10px;font-size:12.5px}
+.maqp .mqdl{display:flex;flex-direction:column;gap:6px}
+.maqp .mqdl .btn{justify-content:flex-start}
+.maqp .mqt{display:block;margin:4px 0 4px;font-size:12.5px}
+.maqp ul{margin:0 0 8px;padding-left:18px;line-height:1.45;color:var(--ink);font-size:12.5px}
+.maqp li{margin:0 0 4px}
+body.tablet .maqp{font-size:14px;width:min(400px,calc(100% - 24px))}
+body.tablet .maqp .mqseg button,body.tablet .maqp .mqchips button{min-height:42px;font-size:14px}
+body.tablet .maqp .mqsw button{width:38px;height:38px}
 .joy{position:absolute;left:18px;bottom:110px;width:128px;height:128px;border-radius:50%;background:color-mix(in srgb,var(--panel) 55%,transparent);border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);touch-action:none;z-index:3}
 .joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:var(--accent);opacity:.9;pointer-events:none}
 .joy small{position:absolute;left:0;right:0;top:-22px;text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
@@ -256,12 +288,14 @@ body.tablet .compass{bottom:256px}
     <div class="v3tools">
       <button id="b3Sun" title="Sol: data e hora" aria-label="Sol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
       <button id="b3Tour" class="tourbtn" title="Tour virtual pela casa" aria-label="Tour virtual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="m10 11.5 4.5 2.5-4.5 2.5z" fill="currentColor"/></svg></button>
+      <button id="b3Maq" class="maqbtn" title="Maquete em escala: telhado, móveis, pisos e impressão 3D" aria-label="Maquete em escala"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17.5 12 21l9-3.5"/><path d="M3 17.5V12l9-5 9 5v5.5"/><path d="M12 7v14"/><path d="M7.5 9.5 12 3l4.5 6.5"/></svg></button>
       <button id="b3Fit" title="Centralizar maquete" aria-label="Centralizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
       <button id="b3Top" title="Vista de cima" aria-label="Vista de cima"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="M12 13v8"/></svg></button>
       <button id="b3Cut" title="Cortar paredes a 1,20 m para ver dentro" aria-label="Corte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14h16M7 14V8M17 14V8M4 20h16" /><path d="M3 5l18 4" stroke-dasharray="2 2"/></svg></button>
       <button id="b3Hide" title="Ocultar o 3D (tecla 3)" aria-label="Ocultar o 3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div id="sunPanel" class="sunp hidden"></div>
+    <div id="maqPanel" class="maqp hidden" role="region" aria-label="Maquete 3D"></div>
     <div id="tourBar" class="tourbar hidden" role="toolbar" aria-label="Tour virtual">
       <div class="tl"><b id="tourRoom">Tour virtual</b><small id="tourSub"></small></div>
       <div class="tb2">
@@ -2358,6 +2392,7 @@ function render3Now() {
     T3.camera.lookAt(f.x + Math.sin(f.yaw) * cp, ey + Math.sin(f.pitch), f.z + Math.cos(f.yaw) * cp);
   } else {
     const c = T3.cam;
+    maqOffset();
     const x = c.tx + c.r * Math.sin(c.ph) * Math.sin(c.th), y = c.ty + c.r * Math.cos(c.ph), z = c.tz + c.r * Math.sin(c.ph) * Math.cos(c.th);
     T3.camera.position.set(x, y, z); T3.camera.lookAt(c.tx, c.ty, c.tz);
   }
@@ -2365,19 +2400,22 @@ function render3Now() {
 }
 let b3Timer = 0;
 function schedule3D() { clearTimeout(b3Timer); b3Timer = setTimeout(build3D, 70); }
+let B3T = null; /* grupo onde box() coloca as peças (maquete); sem grupo vai direto para o modelo */
 function box(w, h, d, mat, x, y, z, rotY, shadow) {
   const THREE = window.THREE;
   const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.001), Math.max(h, 0.001), Math.max(d, 0.001)), mat);
   m.position.set(x, y, z); if (rotY) m.rotation.y = rotY;
   if (shadow !== false) { m.castShadow = true; m.receiveShadow = true; }
-  T3.model.add(m); return m;
+  (B3T || T3.model).add(m); return m;
 }
+function disposeTree(o) { for (const c of o.children.slice()) { disposeTree(c); o.remove(c); if (c.geometry) c.geometry.dispose(); } }
 function build3D() {
   if (!T3.ok || !S.P) return;
   const THREE = window.THREE;
-  while (T3.model.children.length) { const c = T3.model.children.pop(); if (c.geometry) c.geometry.dispose(); }
+  disposeTree(T3.model); B3T = null;
   const mats = T3.mats;
   const lot = S.P.lot;
+  if (MAQ.on) { buildMaquete(T3.model); applySun(); if (T3.auto) frame3D(false); render3(); return; }
   if (lot) {
     const g = new THREE.Mesh(new THREE.PlaneGeometry(lot.w, lot.h), mats.lot);
     g.rotation.x = -Math.PI / 2; g.position.set(lot.x + lot.w / 2, 0.0, lot.y + lot.h / 2); g.receiveShadow = true; T3.model.add(g);
@@ -2389,9 +2427,11 @@ function build3D() {
   if (modelBounds() && T3.auto && !TOUR.on) frame3D(false);
   render3();
 }
-function build3DLevel(D, y0, idx, active) {
-  const mats = T3.mats;
+function build3DLevel(D, y0, idx, active, opt) {
+  const mats = T3.mats; opt = opt || {};
+  const wallMat = opt.wallMat || mats.parede, np = m => { m.userData.np = true; return m; };
   for (const r of D.rooms) {
+    if (opt.voids && opt.voids.has(r.id)) continue;
     if (idx > 0) box(r.w, LAJE, r.h, floorMat(r.type), r.x + r.w / 2, y0 - LAJE / 2 + 0.02, r.y + r.h / 2).receiveShadow = true;
     else box(r.w, 0.04, r.h, floorMat(r.type), r.x + r.w / 2, 0.02, r.y + r.h / 2, 0, false).receiveShadow = true;
     if (r.type === 'banheiro' && r.fixtures) {
@@ -2402,7 +2442,7 @@ function build3DLevel(D, y0, idx, active) {
           box(it.w * 0.8, 0.4, it.h * 0.8, mats.louça, cx, y0 + 0.2, cz);
           const tk = it.h >= it.w ? [it.w, 0.75, it.h * 0.25, cx, it.y + it.h * 0.125] : [it.w * 0.25, 0.75, it.h, it.x + it.w * 0.125, cz];
           box(tk[0], tk[1], tk[2], mats.louça, tk[3], y0 + 0.375, tk[4]);
-        } else if (it.k === 'box') { box(it.w, 1.9, it.h, mats.boxglass, cx, y0 + 0.95, cz, 0, false); }
+        } else if (it.k === 'box') { np(box(it.w, 1.9, it.h, mats.boxglass, cx, y0 + 0.95, cz, 0, false)); }
       }
     }
   }
@@ -2410,7 +2450,8 @@ function build3DLevel(D, y0, idx, active) {
     const L = wallLen(w); if (L < 0.01) continue;
     const d = wallDir(w), ang = Math.atan2(d.y, d.x);
     const H = w.type === 'parede' && S.cut && active ? Math.min(w.alt, 1.2) : w.alt;
-    const mat = w.type === 'muro' ? mats.muro : mats.parede;
+    const mat = w.type === 'muro' ? mats.muro : wallMat;
+    const keepT = B3T; if (w.type === 'muro' && opt.muroTo) B3T = opt.muroTo;
     const ext = w.esp / 2;
     const ops = D.openings.filter(o => o.wallId === w.id).map(o => ({ o, s: o.t - o.w / 2, e: o.t + o.w / 2, bot: o.type === 'janela' ? o.sill : 0, top: (o.type === 'janela' ? o.sill : 0) + o.h })).sort((a, b) => a.s - b.s);
     const piece = (u0, u1, ya, yb) => {
@@ -2427,20 +2468,21 @@ function build3DLevel(D, y0, idx, active) {
       const ih = Math.min(it.top, H) - it.bot;
       if (ih > 0.02) {
         if (it.o.type === 'janela') {
-          box(it.o.w, ih, 0.025, mats.glass, cx, y0 + it.bot + ih / 2, cz, -ang, false);
-          box(it.o.w, 0.05, w.esp + 0.02, mats.frame, cx, y0 + it.bot + 0.025, cz, -ang);
+          np(box(it.o.w, ih, 0.025, mats.glass, cx, y0 + it.bot + ih / 2, cz, -ang, false));
+          np(box(it.o.w, 0.05, w.esp + 0.02, mats.frame, cx, y0 + it.bot + 0.025, cz, -ang));
         } else if (w.type === 'muro') {
-          box(it.o.w - 0.04, ih - 0.02, 0.05, mats.gate, cx, y0 + it.bot + ih / 2, cz, -ang);
+          np(box(it.o.w - 0.04, ih - 0.02, 0.05, mats.gate, cx, y0 + it.bot + ih / 2, cz, -ang));
         } else if (/correr/i.test(esqDesc(it.o))) {
-          box(it.o.w - 0.04, ih - 0.02, 0.025, mats.glass, cx, y0 + it.bot + ih / 2, cz, -ang, false);
-          box(it.o.w, 0.05, w.esp + 0.02, mats.frame, cx, y0 + 0.025, cz, -ang);
+          np(box(it.o.w - 0.04, ih - 0.02, 0.025, mats.glass, cx, y0 + it.bot + ih / 2, cz, -ang, false));
+          np(box(it.o.w, 0.05, w.esp + 0.02, mats.frame, cx, y0 + 0.025, cz, -ang));
         } else {
-          box(it.o.w - 0.04, ih - 0.02, 0.04, mats.door, cx, y0 + it.bot + ih / 2, cz, -ang);
+          np(box(it.o.w - 0.04, ih - 0.02, 0.04, mats.door, cx, y0 + it.bot + ih / 2, cz, -ang));
         }
       }
       u = it.e;
     }
     piece(u, L + ext, 0, H);
+    B3T = keepT;
   }
 }
 function applySun() {
@@ -2459,14 +2501,22 @@ function applySun() {
 function frame3D(top) {
   const b = modelBounds() || { x: 0, y: 0, w: 12, h: 12 };
   const c = T3.cam;
-  c.tx = b.x + b.w / 2; c.tz = b.y + b.h / 2; c.ty = 0.8 + curElev() * 0.6;
   const asp = T3.camera ? T3.camera.aspect : 1.6;
-  const sz = Math.max(b.w / Math.min(asp, 1.8), b.h * 0.8, 6);
-  c.r = sz * 1.2 + 3;
+  if (MAQ.on) {
+    const L = S.P.lot || b, iso = MAQ.show !== 'all';
+    const hm = iso ? (S.P.settings.paredeAlt || 2.8) + 0.4 : maqHeight() + (MAQ.explode ? (levelCount() + 1) * MQ_GAP : 0);
+    c.tx = L.x + L.w / 2; c.tz = L.y + L.h / 2; c.ty = hm * 0.42;
+    c.r = (Math.max(L.w / Math.min(asp, 1.8), L.h * 0.85, hm * 1.15, 6) * 1.75 + 3 + Math.max(L.w, L.h) * 0.7) * maqPanelFactor(); c.ty = hm * 0.34;
+  } else {
+    c.tx = b.x + b.w / 2; c.tz = b.y + b.h / 2; c.ty = 0.8 + curElev() * 0.6;
+    const sz = Math.max(b.w / Math.min(asp, 1.8), b.h * 0.8, 6);
+    c.r = sz * 1.2 + 3;
+  }
   const f = S.P ? S.P.settings.frente : 'baixo';
   const base = { baixo: 0, cima: Math.PI, esquerda: -Math.PI / 2, direita: Math.PI / 2 }[f] || 0;
   c.th = base - 0.55;
-  c.ph = top ? 0.02 : 0.95;
+  c.ph = top ? 0.02 : MAQ.on && MAQ.show !== 'all' ? 0.62 : 0.95;
+  if (MAQ.on && MAQ.show !== 'all' && !top) c.r *= 0.78;
   render3();
 }
 function bind3D() {
@@ -2758,6 +2808,575 @@ window.addEventListener('blur', () => TOUR.keys.clear());
   const end = e => { if (e.pointerId !== id) return; id = null; TOUR.joy = null; knob.style.transform = ''; };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 })();
+/* ============ maquete 3D em escala: base, pisos e telhado como peças, móveis, escada, áreas externas e STL ============ */
+const MAQ = { on: false, show: 'all', roof: true, furn: true, explode: false, saved: null, min: false, notes: null };
+const MQ_BASE = 0.25;          /* espessura da base da maquete (m) */
+const MQ_GAP = 1.8;            /* afastamento entre peças na vista "peças separadas" (m) */
+const MQ_WALLS = [['#f1ece2', 'Areia'], ['#ffffff', 'Branco'], ['#e6d6bd', 'Bege'], ['#cdd5d1', 'Cinza claro'], ['#d9b99b', 'Terracota claro']];
+const MQ_ROOFS = [['#94503a', 'Cerâmica'], ['#8c9096', 'Fibrocimento'], ['#5b4636', 'Marrom'], ['#3b4046', 'Grafite']];
+const MQ_SCALES = [50, 75, 100, 125, 200];
+
+function maqCfg() {
+  const m = (S.P && S.P.settings.maquete) || {}, hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  const num = (v, a, b, d) => typeof v === 'number' && isFinite(v) && v >= a && v <= b ? v : d;
+  return { telhado: ['duas', 'quatro', 'embutido'].includes(m.telhado) ? m.telhado : 'duas', corParede: hex(m.corParede) ? m.corParede : MQ_WALLS[0][0], corTelhado: hex(m.corTelhado) ? m.corTelhado : MQ_ROOFS[0][0],
+    escala: MQ_SCALES.includes(m.escala) ? m.escala : 100, incl: num(m.incl, 0.1, 1, 0.35), beiral: num(m.beiral, 0, 1.5, 0.5) };
+}
+function setMaqCfg(k, v) { if (!S.P.settings.maquete) S.P.settings.maquete = {}; S.P.settings.maquete[k] = v; changed(); }
+function maqMats() {
+  const THREE = window.THREE, cfg = maqCfg(), M = T3.mats;
+  const mk = (k, c, o) => { if (!M[k]) M[k] = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.85, metalness: 0 }, o || {})); return M[k]; };
+  mk('mqParede', cfg.corParede).color.set(cfg.corParede);
+  mk('mqTelhado', cfg.corTelhado, { roughness: 0.75 }).color.set(cfg.corTelhado);
+  mk('mqBase', 0xf4f2ee); mk('mqGrama', 0x86a070, { roughness: 1 }); mk('mqPiso', 0xc9c3b8); mk('mqPasseio', 0xd6d3cc, { roughness: 1 }); mk('mqRua', 0x55585c, { roughness: 1 });
+  mk('mqMadeira', 0x9a6b45, { roughness: 0.7 }); mk('mqTecido', 0x7d8fa3); mk('mqBranco', 0xf7f7f5, { roughness: 0.5 }); mk('mqEscuro', 0x2f3235, { roughness: 0.6 });
+  mk('mqInox', 0xc9cdd2, { roughness: 0.35, metalness: 0.4 }); mk('mqCarro', 0x51606f, { roughness: 0.4, metalness: 0.3 }); mk('mqVidroCarro', 0x2c3a46, { roughness: 0.2 });
+  mk('mqTampo', 0x4a4a4a, { roughness: 0.4 }); mk('mqConcreto', 0xd9d6cf);
+  if (!M.mqBaseArr) M.mqBaseArr = [M.mqBase, M.mqBase, M.mqGrama, M.mqBase, M.mqBase, M.mqBase];
+  return M;
+}
+function maqHeight() {
+  const n = levelCount(), top = n - 1, cfg = maqCfg();
+  let h = levelElev(top) + (S.P.settings.paredeAlt || 2.8);
+  const b = roofBlock(); if (b && cfg.telhado !== 'embutido') h += Math.min(b.w, b.h) / 2 * cfg.incl + cfg.beiral * cfg.incl; else h += 0.9;
+  return h;
+}
+
+/* ---------- formas ---------- */
+/* sólido convexo a partir de faces (polígonos); cada face aponta para fora; grupo 0 = material A, 1 = material B */
+function solidMesh(verts, faces, matA, matB) {
+  const THREE = window.THREE;
+  const c = verts.reduce((a, v) => [a[0] + v[0] / verts.length, a[1] + v[1] / verts.length, a[2] + v[2] / verts.length], [0, 0, 0]);
+  const pos = [[], []];
+  for (const f of faces) {
+    const ix = f.i;
+    for (let k = 1; k < ix.length - 1; k++) {
+      let a = verts[ix[0]], b = verts[ix[k]], d = verts[ix[k + 1]];
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      if (Math.hypot(n[0], n[1], n[2]) < 1e-9) continue;
+      const fc = [(a[0] + b[0] + d[0]) / 3 - c[0], (a[1] + b[1] + d[1]) / 3 - c[1], (a[2] + b[2] + d[2]) / 3 - c[2]];
+      if (n[0] * fc[0] + n[1] * fc[1] + n[2] * fc[2] < 0) { const t = b; b = d; d = t; }
+      pos[f.g || 0].push(...a, ...b, ...d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos[0].concat(pos[1]), 3));
+  g.addGroup(0, pos[0].length / 3, 0); g.addGroup(pos[0].length / 3, pos[1].length / 3, 1);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, [matA, matB || matA]);
+  m.castShadow = true; m.receiveShadow = true;
+  (B3T || T3.model).add(m); return m;
+}
+/* caixa num retângulo de planta (x0..x1, z0..z1) de y0 a y1 */
+function rbox(x0, x1, z0, z1, y0, y1, mat) { return box(Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0), mat, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); }
+/* peça encostada num lado do retângulo R: u ao longo da parede, v para dentro do cômodo */
+function lbox(R, side, u0, u1, v0, v1, y0, y1, mat) {
+  let x0, x1, z0, z1;
+  if (side === 'top') { x0 = R.x0 + u0; x1 = R.x0 + u1; z0 = R.z0 + v0; z1 = R.z0 + v1; }
+  else if (side === 'bottom') { x0 = R.x1 - u1; x1 = R.x1 - u0; z0 = R.z1 - v1; z1 = R.z1 - v0; }
+  else if (side === 'left') { x0 = R.x0 + v0; x1 = R.x0 + v1; z0 = R.z1 - u1; z1 = R.z1 - u0; }
+  else { x0 = R.x1 - v1; x1 = R.x1 - v0; z0 = R.z0 + u0; z1 = R.z0 + u1; }
+  return rbox(x0, x1, z0, z1, y0, y1, mat);
+}
+
+/* ---------- telhado ---------- */
+function roofBlock() {
+  const n = levelCount(), D = levelData(n - 1), e = (S.P.settings.paredeEsp || 0.15) / 2;
+  const rs = D.rooms.filter(r => !r.uncovered && !OPEN_TYPES.includes(r.type) && r.autoWalls !== false);
+  if (!rs.length) return null;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const r of rs) { x0 = Math.min(x0, r.x - e); z0 = Math.min(z0, r.y - e); x1 = Math.max(x1, r.x + r.w + e); z1 = Math.max(z1, r.y + r.h + e); }
+  return { x0, z0, x1, z1, w: x1 - x0, h: z1 - z0, rooms: rs };
+}
+function buildRoof(group) {
+  const B = roofBlock(); if (!B) return null;
+  const M = maqMats(), cfg = maqCfg(), n = levelCount(), yb = levelElev(n - 1) + (S.P.settings.paredeAlt || 2.8);
+  const keep = B3T; B3T = group;
+  let info;
+  if (cfg.telhado === 'embutido') {
+    const esp = S.P.settings.paredeEsp || 0.15, hp = 0.9;
+    rbox(B.x0, B.x1, B.z0, B.z1, yb, yb + 0.12, M.mqConcreto);
+    rbox(B.x0, B.x1, B.z0, B.z0 + esp, yb, yb + hp, M.mqParede); rbox(B.x0, B.x1, B.z1 - esp, B.z1, yb, yb + hp, M.mqParede);
+    rbox(B.x0, B.x0 + esp, B.z0, B.z1, yb, yb + hp, M.mqParede); rbox(B.x1 - esp, B.x1, B.z0, B.z1, yb, yb + hp, M.mqParede);
+    info = { tipo: 'embutido', alt: hp, yb };
+  } else {
+    const b = cfg.beiral, x0 = B.x0 - b, x1 = B.x1 + b, z0 = B.z0 - b, z1 = B.z1 + b, along = (x1 - x0) >= (z1 - z0);
+    const span = along ? z1 - z0 : x1 - x0, H = span / 2 * cfg.incl, yr = yb + H;
+    const V = [[x0, yb, z0], [x1, yb, z0], [x1, yb, z1], [x0, yb, z1]];
+    let F;
+    if (cfg.telhado === 'quatro') {
+      const h2 = span / 2;
+      if (along) { const xc0 = Math.min(x0 + h2, (x0 + x1) / 2), xc1 = Math.max(x1 - h2, (x0 + x1) / 2), zc = (z0 + z1) / 2; V.push([xc0, yr, zc], [xc1, yr, zc]);
+        F = [{ i: [0, 1, 5, 4] }, { i: [3, 2, 5, 4] }, { i: [0, 3, 4] }, { i: [1, 2, 5] }, { i: [0, 1, 2, 3], g: 1 }]; }
+      else { const zc0 = Math.min(z0 + h2, (z0 + z1) / 2), zc1 = Math.max(z1 - h2, (z0 + z1) / 2), xc = (x0 + x1) / 2; V.push([xc, yr, zc0], [xc, yr, zc1]);
+        F = [{ i: [0, 3, 5, 4] }, { i: [1, 2, 5, 4] }, { i: [0, 1, 4] }, { i: [3, 2, 5] }, { i: [0, 1, 2, 3], g: 1 }]; }
+    } else {
+      if (along) { const zc = (z0 + z1) / 2; V.push([x0, yr, zc], [x1, yr, zc]);
+        F = [{ i: [0, 1, 5, 4] }, { i: [3, 2, 5, 4] }, { i: [0, 3, 4], g: 1 }, { i: [1, 2, 5], g: 1 }, { i: [0, 1, 2, 3], g: 1 }]; }
+      else { const xc = (x0 + x1) / 2; V.push([xc, yr, z0], [xc, yr, z1]);
+        F = [{ i: [0, 3, 5, 4] }, { i: [1, 2, 5, 4] }, { i: [0, 1, 4], g: 1 }, { i: [3, 2, 5], g: 1 }, { i: [0, 1, 2, 3], g: 1 }]; }
+    }
+    solidMesh(V, F, M.mqTelhado, M.mqParede);
+    info = { tipo: cfg.telhado, H, yb, span, along };
+  }
+  B3T = keep;
+  return info;
+}
+
+/* ---------- cômodos: lados, aberturas e zonas livres ---------- */
+function roomInner(r) { const e = r.autoWalls === false ? 0.02 : (S.P.settings.paredeEsp || 0.15) / 2; return { x0: r.x + e, x1: r.x + r.w - e, z0: r.y + e, z1: r.y + r.h - e }; }
+function roomOpenings(r, D) {
+  const out = [];
+  for (const o of D.openings) {
+    const w = D.walls.find(x => x.id === o.wallId); if (!w || w.type === 'muro') continue;
+    const d = wallDir(w), c = { x: w.a.x + d.x * o.t, y: w.a.y + d.y * o.t };
+    const hor = Math.abs(w.a.y - w.b.y) < 1e-6, ver = Math.abs(w.a.x - w.b.x) < 1e-6;
+    let side = null, s0, s1;
+    if (hor && c.x > r.x - 0.05 && c.x < r.x + r.w + 0.05) { if (Math.abs(c.y - r.y) < 0.03) side = 'top'; else if (Math.abs(c.y - r.y - r.h) < 0.03) side = 'bottom'; s0 = c.x - o.w / 2; s1 = c.x + o.w / 2; }
+    else if (ver && c.y > r.y - 0.05 && c.y < r.y + r.h + 0.05) { if (Math.abs(c.x - r.x) < 0.03) side = 'left'; else if (Math.abs(c.x - r.x - r.w) < 0.03) side = 'right'; s0 = c.y - o.w / 2; s1 = c.y + o.w / 2; }
+    if (side) out.push({ o, side, s0, s1, slide: /correr/i.test(esqDesc(o)) });
+  }
+  return out;
+}
+function zoneFor(R, side, s0, s1, depth) {
+  if (side === 'top') return { x0: s0, x1: s1, z0: R.z0, z1: R.z0 + depth };
+  if (side === 'bottom') return { x0: s0, x1: s1, z0: R.z1 - depth, z1: R.z1 };
+  if (side === 'left') return { x0: R.x0, x1: R.x0 + depth, z0: s0, z1: s1 };
+  return { x0: R.x1 - depth, x1: R.x1, z0: s0, z1: s1 };
+}
+const rOver = (a, b, m) => a.x0 < b.x1 - (m || 0) && a.x1 > b.x0 + (m || 0) && a.z0 < b.z1 - (m || 0) && a.z1 > b.z0 + (m || 0);
+function roomCtx(r, D) {
+  const R = roomInner(r), ops = roomOpenings(r, D), doors = [], wins = [];
+  for (const it of ops) {
+    if (it.o.type === 'porta') doors.push(zoneFor(R, it.side, it.s0 - 0.05, it.s1 + 0.05, it.slide ? 0.65 : it.o.w + 0.1));
+    else wins.push(Object.assign(zoneFor(R, it.side, it.s0 - 0.05, it.s1 + 0.05, 0.7), { sill: it.o.sill }));
+  }
+  return { r, R, doors, wins, used: [], ops };
+}
+/* procura lugar encostado num lado; devolve {rect, side} ou null */
+function placeOn(C, w, d, h, sides) {
+  const R = C.R;
+  for (const side of sides) {
+    const len = side === 'top' || side === 'bottom' ? R.x1 - R.x0 : R.z1 - R.z0;
+    if (w > len + 1e-6) continue;
+    const free = len - w, cands = [];
+    for (let k = 0; k <= Math.ceil(free / 0.05); k++) { const p = Math.min(free, k * 0.05); cands.push(p); }
+    cands.sort((a, b) => Math.abs(a - free / 2) - Math.abs(b - free / 2));
+    for (const p of cands) {
+      let rect;
+      if (side === 'top') rect = { x0: R.x0 + p, x1: R.x0 + p + w, z0: R.z0, z1: R.z0 + d };
+      else if (side === 'bottom') rect = { x0: R.x0 + p, x1: R.x0 + p + w, z0: R.z1 - d, z1: R.z1 };
+      else if (side === 'left') rect = { x0: R.x0, x1: R.x0 + d, z0: R.z0 + p, z1: R.z0 + p + w };
+      else rect = { x0: R.x1 - d, x1: R.x1, z0: R.z0 + p, z1: R.z0 + p + w };
+      if (rect.x1 > R.x1 + 1e-6 || rect.z1 > R.z1 + 1e-6 || rect.x0 < R.x0 - 1e-6 || rect.z0 < R.z0 - 1e-6) continue;
+      if (C.doors.some(z => rOver(rect, z))) continue;
+      if (C.used.some(z => rOver(rect, z, -0.04))) continue;
+      if (C.wins.some(z => z.sill < h && rOver(rect, z) && (side === sideOfZone(C.R, z)))) continue;
+      C.used.push(rect);
+      return { rect, side };
+    }
+  }
+  return null;
+}
+function sideOfZone(R, z) { if (Math.abs(z.z0 - R.z0) < 1e-6 && z.z1 - z.z0 < 0.75) return 'top'; if (Math.abs(z.z1 - R.z1) < 1e-6 && z.z1 - z.z0 < 0.75) return 'bottom'; if (Math.abs(z.x0 - R.x0) < 1e-6) return 'left'; return 'right'; }
+/* lugar solto no meio do cômodo, com folga em volta */
+function placeFree(C, w, d, gap) {
+  const R = C.R, g = gap || 0.55;
+  const opts = [];
+  for (let x = R.x0 + g; x + w <= R.x1 - g + 1e-6; x += 0.05) for (let z = R.z0 + g; z + d <= R.z1 - g + 1e-6; z += 0.05) opts.push({ x0: x, x1: x + w, z0: z, z1: z + d });
+  const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2;
+  opts.sort((a, b) => Math.hypot((a.x0 + a.x1) / 2 - cx, (a.z0 + a.z1) / 2 - cz) - Math.hypot((b.x0 + b.x1) / 2 - cx, (b.z0 + b.z1) / 2 - cz));
+  for (const rect of opts) {
+    const big = { x0: rect.x0 - 0.45, x1: rect.x1 + 0.45, z0: rect.z0 - 0.45, z1: rect.z1 + 0.45 };
+    if (C.doors.some(z => rOver(big, z))) continue;
+    if (C.used.some(z => rOver(big, z))) continue;
+    C.used.push(rect); return rect;
+  }
+  return null;
+}
+/* lados em ordem: sem porta primeiro, os mais compridos antes */
+function sidesBy(C, avoidWin) {
+  const R = C.R, all = ['top', 'right', 'bottom', 'left'];
+  const len = s => s === 'top' || s === 'bottom' ? R.x1 - R.x0 : R.z1 - R.z0;
+  const score = s => (C.ops.some(o => o.side === s && o.o.type === 'porta') ? 10 : 0) + (avoidWin && C.ops.some(o => o.side === s && o.o.type === 'janela') ? 5 : 0) - len(s);
+  return all.slice().sort((a, b) => score(a) - score(b));
+}
+const opposite = s => ({ top: 'bottom', bottom: 'top', left: 'right', right: 'left' })[s];
+
+/* ---------- móveis ---------- */
+function fBed(R, s, w, d, y) {
+  const M = maqMats();
+  lbox(R, s, 0, w, 0.06, d, y, y + 0.28, M.mqMadeira);
+  lbox(R, s, 0.02, w - 0.02, 0.07, d - 0.02, y + 0.28, y + 0.5, M.mqBranco);
+  lbox(R, s, 0, w, 0, 0.06, y, y + 0.95, M.mqMadeira);
+  lbox(R, s, 0.12, w - 0.12, 0.12, 0.45, y + 0.5, y + 0.6, M.mqBranco);
+  lbox(R, s, 0, w, d * 0.55, d, y + 0.5, y + 0.53, M.mqTecido);
+}
+function fCaixa(R, s, w, d, y, h, mat) { lbox(R, s, 0, w, 0, d, y, y + h, mat); }
+function fSofa(R, s, w, y) { const M = maqMats(); lbox(R, s, 0, w, 0, 0.85, y, y + 0.42, M.mqTecido); lbox(R, s, 0, w, 0, 0.22, y, y + 0.85, M.mqTecido); lbox(R, s, 0, 0.18, 0, 0.85, y, y + 0.62, M.mqTecido); lbox(R, s, w - 0.18, w, 0, 0.85, y, y + 0.62, M.mqTecido); }
+function fRack(R, s, w, y) { const M = maqMats(); lbox(R, s, 0, w, 0, 0.4, y, y + 0.5, M.mqMadeira); const c = w / 2, tw = Math.min(1.2, w - 0.2) / 2; lbox(R, s, c - tw, c + tw, 0.12, 0.17, y + 0.55, y + 1.22, M.mqEscuro); }
+function fBancada(R, s, w, y) {
+  const M = maqMats();
+  lbox(R, s, 0, w, 0, 0.6, y, y + 0.86, M.mqBranco); lbox(R, s, 0, w, 0, 0.62, y + 0.86, y + 0.9, M.mqTampo);
+  if (w >= 1.2) { lbox(R, s, w * 0.25 - 0.25, w * 0.25 + 0.25, 0.1, 0.5, y + 0.9, y + 0.91, M.mqInox); lbox(R, s, w * 0.72 - 0.3, w * 0.72 + 0.3, 0.08, 0.52, y + 0.9, y + 0.915, M.mqEscuro); }
+}
+function fMesa(rect, y, cadeiras) {
+  const M = maqMats(); rbox(rect.x0, rect.x1, rect.z0, rect.z1, y + 0.72, y + 0.76, M.mqMadeira);
+  for (const [a, b] of [[rect.x0 + 0.05, rect.z0 + 0.05], [rect.x1 - 0.1, rect.z0 + 0.05], [rect.x0 + 0.05, rect.z1 - 0.1], [rect.x1 - 0.1, rect.z1 - 0.1]]) rbox(a, a + 0.05, b, b + 0.05, y, y + 0.72, M.mqMadeira);
+  if (!cadeiras) return;
+  const along = rect.x1 - rect.x0 >= rect.z1 - rect.z0, n = Math.max(1, Math.round((along ? rect.x1 - rect.x0 : rect.z1 - rect.z0) / 0.6));
+  for (let k = 0; k < n; k++) {
+    if (along) { const cx = rect.x0 + (k + 0.5) * (rect.x1 - rect.x0) / n; for (const [z0, z1, bz0, bz1] of [[rect.z0 - 0.45, rect.z0 - 0.03, rect.z0 - 0.45, rect.z0 - 0.4], [rect.z1 + 0.03, rect.z1 + 0.45, rect.z1 + 0.4, rect.z1 + 0.45]]) { rbox(cx - 0.21, cx + 0.21, z0, z1, y, y + 0.45, M.mqMadeira); rbox(cx - 0.21, cx + 0.21, bz0, bz1, y, y + 0.9, M.mqMadeira); } }
+    else { const cz = rect.z0 + (k + 0.5) * (rect.z1 - rect.z0) / n; for (const [x0, x1, bx0, bx1] of [[rect.x0 - 0.45, rect.x0 - 0.03, rect.x0 - 0.45, rect.x0 - 0.4], [rect.x1 + 0.03, rect.x1 + 0.45, rect.x1 + 0.4, rect.x1 + 0.45]]) { rbox(x0, x1, cz - 0.21, cz + 0.21, y, y + 0.45, M.mqMadeira); rbox(bx0, bx1, cz - 0.21, cz + 0.21, y, y + 0.9, M.mqMadeira); } }
+  }
+}
+/* carro deitado no retângulo (comprido na direção mais longa) */
+function fCarro(rect, y) {
+  const M = maqMats(), lx = rect.x1 - rect.x0 >= rect.z1 - rect.z0;
+  const L = lx ? rect.x1 - rect.x0 : rect.z1 - rect.z0, W = lx ? rect.z1 - rect.z0 : rect.x1 - rect.x0;
+  const seg = (a0, a1, b0, b1, y0, y1, m) => lx ? rbox(rect.x0 + a0, rect.x0 + a1, rect.z0 + b0, rect.z0 + b1, y0, y1, m) : rbox(rect.x0 + b0, rect.x0 + b1, rect.z0 + a0, rect.z0 + a1, y0, y1, m);
+  seg(0, L, 0.05, W - 0.05, y + 0.28, y + 0.82, M.mqCarro);
+  seg(L * 0.28, L * 0.78, 0.12, W - 0.12, y + 0.82, y + 1.38, M.mqVidroCarro);
+  seg(L * 0.3, L * 0.76, 0.14, W - 0.14, y + 1.38, y + 1.44, M.mqCarro);
+  for (const a of [L * 0.15, L * 0.85]) for (const [b0, b1] of [[0, 0.24], [W - 0.24, W]]) seg(a - 0.3, a + 0.3, b0, b1, y, y + 0.6, M.mqEscuro);
+}
+function furnishRoom(r, D, y, notes) {
+  const C = roomCtx(r, D), R = C.R, M = maqMats(), nm = (r.name || '').toLowerCase();
+  const W = R.x1 - R.x0, Hh = R.z1 - R.z0, area = W * Hh, put = [];
+  const tryBed = () => { for (const [w, lab] of [[1.4, 'cama de casal'], [0.9, 'cama de solteiro']]) { const p = placeOn(C, w, 1.95, 0.6, sidesBy(C, false)); if (p) { fBed(R, p.side, w, 1.95, y); put.push(lab); const c2 = placeOn(C, 0.45, 0.4, 0.55, [p.side]); if (c2) fCaixa(R, c2.side, 0.45, 0.4, y, 0.55, M.mqMadeira); return true; } } return false; };
+  const tryWard = () => { for (const w of [1.8, 1.6, 1.4, 1.2, 1.0]) { const p = placeOn(C, w, 0.58, 2.1, sidesBy(C, true)); if (p) { fCaixa(R, p.side, w, 0.58, y, 2.1, M.mqMadeira); put.push('guarda-roupa ' + fmt(w) + ' m'); return true; } } return false; };
+  const trySofa = (pref) => { for (const w of [2.1, 1.8, 1.5]) { const p = placeOn(C, w, 0.85, 0.85, pref || sidesBy(C, false)); if (p) { fSofa(R, p.side, w, y); put.push('sofá ' + fmt(w) + ' m'); const q = placeOn(C, Math.min(1.6, w), 0.4, 0.5, [opposite(p.side)]); if (q) { fRack(R, q.side, Math.min(1.6, w), y); put.push('rack com TV'); } return p; } } return null; };
+  const tryKitchen = () => { for (const w of [2.6, 2.2, 1.8, 1.5, 1.2]) { const p = placeOn(C, w, 0.6, 0.9, sidesBy(C, false)); if (p) { fBancada(R, p.side, w, y); put.push('bancada de cozinha ' + fmt(w) + ' m com pia e cooktop'); const g = placeOn(C, 0.72, 0.72, 1.8, [p.side, ...sidesBy(C, true)]); if (g) { fCaixa(R, g.side, 0.72, 0.72, y, 1.8, M.mqInox); put.push('geladeira'); } return true; } } return false; };
+  const tryTable = (min) => { if (area < min) return; for (const [w, d] of [[1.4, 0.85], [1.2, 0.8], [0.9, 0.9], [0.8, 0.7]]) { const rr = placeFree(C, w, d, 0.5); if (rr) { fMesa(rr, y, true); put.push('mesa ' + fmt(w) + ' × ' + fmt(d) + ' m com cadeiras'); return; } } };
+  if (r.type === 'quarto') { tryBed(); tryWard(); }
+  else if (r.type === 'sala' && /cozinh/.test(nm)) { tryKitchen(); trySofa(); tryTable(14); }
+  else if (r.type === 'sala') { trySofa(); tryTable(13); }
+  else if (r.type === 'cozinha') { tryKitchen(); tryTable(8); }
+  else if (r.type === 'servico' || /servi/.test(nm)) { const p = placeOn(C, 0.6, 0.55, 0.9, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 0.6, 0.55, y, 0.9, M.mqBranco); put.push('tanque'); } const q = placeOn(C, 0.62, 0.65, 0.9, sidesBy(C, false)); if (q) { fCaixa(R, q.side, 0.62, 0.65, y, 0.9, M.mqBranco); put.push('máquina de lavar'); } }
+  else if (r.type === 'escritorio') { const p = placeOn(C, 1.2, 0.6, 0.75, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 1.2, 0.6, y, 0.75, M.mqMadeira); put.push('mesa de trabalho'); } trySofa(); }
+  else if (r.type === 'varanda') { for (let k = 0; k < 2; k++) { const p = placeOn(C, 0.6, 0.6, 0.8, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 0.6, 0.6, y, 0.42, M.mqTecido); lbox(R, p.side, 0, 0.6, 0, 0.16, y, y + 0.8, M.mqTecido); put.push('poltrona'); } } }
+  else if (r.type === 'gourmet') { const p = placeOn(C, 1.8, 0.6, 0.9, sidesBy(C, false)); if (p) { fBancada(R, p.side, 1.8, y); lbox(R, p.side, 0.3, 0.9, 0, 0.45, y + 0.9, y + 2.4, M.mqConcreto); put.push('churrasqueira com bancada'); } tryTable(6); }
+  else if (r.type === 'garagem' || (r.type === 'outro' && /garag/.test(nm))) {
+    const lx = W >= Hh, L = Math.max(W, Hh), S2 = Math.min(W, Hh);
+    if (L >= 4.4 && S2 >= 2.2) { const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2; const rect = lx ? { x0: cx - 2.15, x1: cx + 2.15, z0: cz - 0.9, z1: cz + 0.9 } : { x0: cx - 0.9, x1: cx + 0.9, z0: cz - 2.15, z1: cz + 2.15 }; fCarro(rect, y); put.push('carro'); }
+  }
+  if (put.length && notes) notes.push((r.name || 'Cômodo') + ': ' + put.join(', '));
+  return put.length;
+}
+
+/* ---------- escada ---------- */
+function buildStairs(r, y0, Ht, D, notes) {
+  const M = maqMats(), R = roomInner(r), Lx = R.x1 - R.x0, Lz = R.z1 - R.z0, along = Lx >= Lz;
+  const L = along ? Lx : Lz, Wd = along ? Lz : Lx, n = Math.max(2, Math.round(Ht / 0.18)), rise = Ht / n;
+  const ops = roomOpenings(r, D).filter(o => o.o.type === 'porta');
+  /* começa pela ponta mais perto da porta */
+  let startAtMin = true, sideMin = true;
+  if (ops.length) {
+    const o = ops[0], mid = (o.s0 + o.s1) / 2;
+    if (along) { if (o.side === 'left') startAtMin = true; else if (o.side === 'right') startAtMin = false; else { startAtMin = mid < (R.x0 + R.x1) / 2; sideMin = o.side === 'top'; } }
+    else { if (o.side === 'top') startAtMin = true; else if (o.side === 'bottom') startAtMin = false; else { startAtMin = mid < (R.z0 + R.z1) / 2; sideMin = o.side === 'left'; } }
+  }
+  const P = (a0, a1, b0, b1, ya, yb) => { /* a ao longo do comprimento (0 = início), b na largura */
+    const A0 = startAtMin ? (along ? R.x0 : R.z0) + a0 : (along ? R.x1 : R.z1) - a1, A1 = startAtMin ? (along ? R.x0 : R.z0) + a1 : (along ? R.x1 : R.z1) - a0;
+    const B0 = sideMin ? (along ? R.z0 : R.x0) + b0 : (along ? R.z1 : R.x1) - b1, B1 = sideMin ? (along ? R.z0 : R.x0) + b1 : (along ? R.z1 : R.x1) - b0;
+    return along ? rbox(A0, A1, B0, B1, ya, yb, M.mqConcreto) : rbox(B0, B1, A0, A1, ya, yb, M.mqConcreto);
+  };
+  let tipo, tread;
+  if ((n - 1) * 0.26 <= L - 0.05) {
+    tread = Math.min(0.3, (L - 0.05) / (n - 1)); const w = Math.min(Wd, 1.0);
+    for (let k = 0; k < n - 1; k++) P(k * tread, (k + 1) * tread, 0, w, y0, y0 + (k + 1) * rise);
+    tipo = 'reta';
+  } else {
+    const fw = Math.max(0.6, (Wd - 0.05) / 2), ld = Math.min(1.0, Math.max(0.8, fw)), n1 = Math.ceil(n / 2), n2 = n - n1;
+    tread = (L - ld) / Math.max(1, n1 - 1);
+    const t2 = (L - ld) / Math.max(1, n2);
+    for (let k = 0; k < n1 - 1; k++) P(k * tread, (k + 1) * tread, 0, fw, y0, y0 + (k + 1) * rise);
+    P(L - ld, L, 0, Wd, y0, y0 + n1 * rise);
+    for (let k = 0; k < n2 - 1; k++) { const a1 = L - ld - k * t2, a0 = a1 - t2; P(a0, a1, Wd - fw, Wd, y0, y0 + (n1 + k + 1) * rise); }
+    tipo = 'em U, com patamar';
+    tread = Math.min(tread, t2);
+  }
+  if (notes) notes.push('Escada: ' + tipo + ', ' + n + ' degraus de ' + fmt(rise * 100, 1) + ' cm de altura e piso de ' + fmt(tread * 100, 0) + ' cm' + (tread < 0.25 ? ' (piso curto: o espaço da escada é pequeno, conferir no projeto)' : ''));
+  return { n, rise, tread, tipo };
+}
+
+/* ---------- peças: base, pisos e telhado ---------- */
+function coveredByUpper(r, i) {
+  const up = levelData(i + 1).rooms.filter(q => !q.uncovered); if (!up.length) return false;
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { const x = r.x + (a + 0.5) * r.w / 4, y = r.y + (b + 0.5) * r.h / 4; if (!up.some(q => x >= q.x - 0.01 && x <= q.x + q.w + 0.01 && y >= q.y - 0.01 && y <= q.y + q.h + 0.01)) return false; }
+  return true;
+}
+function pillarsFor(r, D, y0, y1) {
+  const M = maqMats(), pts = [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]];
+  for (const [x, z] of pts) {
+    const near = D.walls.some(w => w.type === 'parede' && distToSeg({ x, y: z }, w.a, w.b) < 0.2);
+    if (!near) rbox(x - 0.08, x + 0.08, z - 0.08, z + 0.08, y0, y1, M.mqParede);
+  }
+}
+function distToSeg(p, a, b) { const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1e-9; let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); }
+function yardCar(D0) {
+  const lot = S.P.lot; if (!lot) return null;
+  for (const o of D0.openings) {
+    const w = D0.walls.find(x => x.id === o.wallId); if (!w || w.type !== 'muro' || o.type !== 'porta' || o.w < 2.2) continue;
+    const d = wallDir(w), c = { x: w.a.x + d.x * o.t, y: w.a.y + d.y * o.t };
+    const cx = lot.x + lot.w / 2, cy = lot.y + lot.h / 2;
+    let nx = -d.y, ny = d.x; if ((cx - c.x) * nx + (cy - c.y) * ny < 0) { nx = -nx; ny = -ny; }
+    const L = 4.3, Wc = 1.8, s0 = 0.45;
+    const p0 = { x: c.x + nx * s0, y: c.y + ny * s0 }, p1 = { x: c.x + nx * (s0 + L), y: c.y + ny * (s0 + L) };
+    const rect = { x0: Math.min(p0.x, p1.x) - Math.abs(ny) * Wc / 2, x1: Math.max(p0.x, p1.x) + Math.abs(ny) * Wc / 2, z0: Math.min(p0.y, p1.y) - Math.abs(nx) * Wc / 2, z1: Math.max(p0.y, p1.y) + Math.abs(nx) * Wc / 2 };
+    if (rect.x0 < lot.x + 0.1 || rect.x1 > lot.x + lot.w - 0.1 || rect.z0 < lot.y + 0.1 || rect.z1 > lot.y + lot.h - 0.1) continue;
+    const hit = D0.rooms.some(r => rOver(rect, { x0: r.x, x1: r.x + r.w, z0: r.y, z1: r.y + r.h }, -0.05)) || D0.walls.some(x => x.type === 'parede' && segHitsRect(x, rect));
+    if (hit) continue;
+    const pave = { x0: Math.min(rect.x0, c.x) - Math.abs(ny) * 0.3, x1: Math.max(rect.x1, c.x) + Math.abs(ny) * 0.3, z0: Math.min(rect.z0, c.y) - Math.abs(nx) * 0.3, z1: Math.max(rect.z1, c.y) + Math.abs(nx) * 0.3 };
+    pave.x0 = Math.max(pave.x0, lot.x + 0.15); pave.x1 = Math.min(pave.x1, lot.x + lot.w - 0.15); pave.z0 = Math.max(pave.z0, lot.y + 0.15); pave.z1 = Math.min(pave.z1, lot.y + lot.h - 0.15);
+    return { rect, pave, gate: o };
+  }
+  return null;
+}
+function segHitsRect(w, R) { for (let k = 0; k <= 20; k++) { const x = w.a.x + (w.b.x - w.a.x) * k / 20, y = w.a.y + (w.b.y - w.a.y) * k / 20; if (x > R.x0 - w.esp / 2 && x < R.x1 + w.esp / 2 && y > R.z0 - w.esp / 2 && y < R.z1 + w.esp / 2) return true; } return false; }
+function outsideContext(root) {
+  const lot = S.P.lot; if (!lot) return;
+  const M = maqMats(), en = entradaSide(), sep = en !== S.P.settings.frente, keep = B3T; B3T = root;
+  const strip = (side, d0, d1, mat, y) => {
+    let m;
+    if (side === 'baixo') m = rbox(lot.x - 4, lot.x + lot.w + 4, lot.y + lot.h + d0, lot.y + lot.h + d1, -MQ_BASE, y, mat);
+    else if (side === 'cima') m = rbox(lot.x - 4, lot.x + lot.w + 4, lot.y - d1, lot.y - d0, -MQ_BASE, y, mat);
+    else if (side === 'esquerda') m = rbox(lot.x - d1, lot.x - d0, lot.y - 4, lot.y + lot.h + 4, -MQ_BASE, y, mat);
+    else m = rbox(lot.x + lot.w + d0, lot.x + lot.w + d1, lot.y - 4, lot.y + lot.h + 4, -MQ_BASE, y, mat);
+    m.userData.np = true; m.userData.ctx = true;
+  };
+  if (sep) strip(en, 0.05, 3.05, M.mqPasseio, -0.12);
+  else { strip(en, 0.05, 2.05, M.mqPasseio, -0.08); strip(en, 2.05, 9.05, M.mqRua, -0.16); }
+  B3T = keep;
+}
+function maqPieces(root, o) {
+  const THREE = window.THREE, P = S.P, M = maqMats(), n = levelCount(), lot = P.lot, cfg = maqCfg();
+  const notes = { mob: [], esc: [], cob: [], ext: [], roof: null };
+  const base = new THREE.Group(); base.name = 'Base'; root.add(base);
+  const levels = []; const roof = new THREE.Group(); roof.name = 'Telhado'; root.add(roof);
+  const showAll = o.show === 'all', only = showAll ? -1 : o.show;
+  /* base: placa do terreno, muro e portão, acesso do carro */
+  B3T = base;
+  if (lot) { const m = box(lot.w, MQ_BASE, lot.h, M.mqBaseArr, lot.x + lot.w / 2, -MQ_BASE / 2, lot.y + lot.h / 2); m.castShadow = false; m.userData.slab = true; }
+  const D0 = levelData(0);
+  const hasGarageCar = D0.rooms.some(r => r.type === 'garagem');
+  const yc = !hasGarageCar ? yardCar(D0) : null;
+  if (yc) { rbox(yc.pave.x0, yc.pave.x1, yc.pave.z0, yc.pave.z1, 0, 0.025, M.mqPiso); notes.ext.push('Piso no acesso do carro, do portão até a vaga'); if (o.furn) { fCarro(yc.rect, 0.025); notes.ext.push('Carro estacionado no quintal, entrando pelo portão de ' + fmt(yc.gate.w) + ' m'); } }
+  B3T = null;
+  /* pisos */
+  for (let i = 0; i < n; i++) {
+    if (!showAll && i !== only) continue;
+    const g = new THREE.Group(); g.name = i === 0 ? 'Térreo' : (hasLevels() ? P.levels[i].name : levelName(i)); root.add(g); levels[i] = g;
+    const D = levelData(i), y0 = levelElev(i), top = n - 1, alt = P.settings.paredeAlt || 2.8;
+    const voids = new Set();
+    if (i > 0) { const below = levelData(i - 1).rooms.filter(q => /escad/i.test(q.name)); for (const r of D.rooms) if (/escad/i.test(r.name) && below.some(q => rOver({ x0: r.x, x1: r.x + r.w, z0: r.y, z1: r.y + r.h }, { x0: q.x, x1: q.x + q.w, z0: q.y, z1: q.y + q.h }, 0.1))) voids.add(r.id); }
+    B3T = g;
+    build3DLevel(D, y0, i, false, { muroTo: base, wallMat: M.mqParede, voids });
+    if (i < top) for (const r of D.rooms.filter(q => /escad/i.test(q.name))) buildStairs(r, y0, levelElev(i + 1) - y0, D, notes.esc);
+    if (o.furn) for (const r of D.rooms) if (!/escad/i.test(r.name)) furnishRoom(r, D, y0 + (i > 0 ? 0.02 : 0.04), notes.mob);
+    /* coberturas: lajes onde não há piso em cima, e varandas e garagens do térreo fora do telhado */
+    const blk = i === top ? roofBlock() : null;
+    for (const r of D.rooms) {
+      if (r.uncovered || /escad/i.test(r.name) && i < top) continue;
+      let need = false, pil = false;
+      if (i < top && r.autoWalls === false && coveredByUpper(r, i)) { pillarsFor(r, D, y0, y0 + alt); notes.cob.push('Pilar no canto de ' + (r.name || 'cômodo') + ' que fica embaixo do andar de cima e não encosta em parede'); continue; }
+      if (i < top) need = !coveredByUpper(r, i);
+      else if (blk && (OPEN_TYPES.includes(r.type) || r.autoWalls === false)) { const inside = r.x >= blk.x0 - 0.01 && r.x + r.w <= blk.x1 + 0.01 && r.y >= blk.z0 - 0.01 && r.y + r.h <= blk.z1 + 0.01; need = !inside && i === 0; pil = need; }
+      else if (!blk) need = true;
+      if (!need) continue;
+      const e = (P.settings.paredeEsp || 0.15) / 2, yt = y0 + alt;
+      const m = rbox(r.x - e, r.x + r.w + e, r.y - e, r.y + r.h + e, yt, yt + 0.12, M.mqConcreto); m.userData.cover = true;
+      if (pil || r.autoWalls === false) pillarsFor(r, D, y0, yt);
+      notes.cob.push('Laje de cobertura sobre ' + (r.name || 'cômodo'));
+    }
+    B3T = null;
+  }
+  /* telhado */
+  if (showAll) notes.roof = buildRoof(roof);
+  if (o.ctx) outsideContext(root);
+  /* visibilidade e afastamento das peças */
+  const roofOn = o.roof && showAll;
+  roof.visible = roofOn;
+  root.traverse(m => { if (m.userData && m.userData.cover) m.visible = roofOn; });
+  if (!showAll && levels[only]) { levels[only].position.y = -levelElev(only); if (only > 0) base.children.forEach(c => { c.visible = !!c.userData.slab; }); }
+  if (o.explode && showAll) { levels.forEach((g, i) => { if (g) g.position.y = (i + 1) * MQ_GAP; }); roof.position.y = (n + 1) * MQ_GAP; }
+  return { base, levels, roof, notes };
+}
+function buildMaquete(root) {
+  const r = maqPieces(root, { show: MAQ.show, roof: MAQ.roof, furn: MAQ.furn, explode: MAQ.explode, ctx: true });
+  MAQ.notes = r.notes;
+  renderMaqPanel();
+}
+
+/* ---------- STL ---------- */
+function maqPieceList() {
+  const n = levelCount(), out = [{ k: 'base', nome: 'Base (terreno e muro)' }];
+  for (let i = 0; i < n; i++) out.push({ k: 'p' + i, nome: levelTag(i) + ' · ' + (hasLevels() ? S.P.levels[i].name : levelName(i)) });
+  if (roofBlock()) out.push({ k: 'telhado', nome: 'Telhado' });
+  return out;
+}
+function stlFromGroup(g, S_, lot) {
+  g.updateMatrixWorld(true);
+  const tris = [], v = new window.THREE.Vector3(), k = 1000 / S_;
+  let minZ = Infinity;
+  g.traverse(m => {
+    if (!m.isMesh) return;
+    if (m.userData.np || !m.geometry || m.geometry.type === 'PlaneGeometry') return;
+    const pos = m.geometry.getAttribute('position'), idx = m.geometry.getIndex();
+    const P3 = j => { v.fromBufferAttribute(pos, j).applyMatrix4(m.matrixWorld); const p = [(v.x - lot.x) * k, (lot.y + lot.h - v.z) * k, v.y * k]; if (p[2] < minZ) minZ = p[2]; return p; };
+    const cnt = idx ? idx.count : pos.count;
+    for (let t = 0; t < cnt; t += 3) { const a = idx ? idx.getX(t) : t, b = idx ? idx.getX(t + 1) : t + 1, c = idx ? idx.getX(t + 2) : t + 2; tris.push([P3(a), P3(b), P3(c)]); }
+  });
+  if (!tris.length) return null;
+  const buf = new ArrayBuffer(84 + tris.length * 50), dv = new DataView(buf);
+  const head = 'Criar plantas - maquete 1:' + S_ + ' (mm)';
+  for (let i = 0; i < Math.min(80, head.length); i++) dv.setUint8(i, head.charCodeAt(i) & 0x7f);
+  dv.setUint32(80, tris.length, true);
+  let off = 84, bb = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (const t of tris) {
+    for (const p of t) p[2] -= minZ;
+    const u = [t[1][0] - t[0][0], t[1][1] - t[0][1], t[1][2] - t[0][2]], w = [t[2][0] - t[0][0], t[2][1] - t[0][1], t[2][2] - t[0][2]];
+    let nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0]; const L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+    dv.setFloat32(off, nx, true); dv.setFloat32(off + 4, ny, true); dv.setFloat32(off + 8, nz, true); off += 12;
+    for (const p of t) { dv.setFloat32(off, p[0], true); dv.setFloat32(off + 4, p[1], true); dv.setFloat32(off + 8, p[2], true); off += 12; for (let a = 0; a < 3; a++) { bb[a] = Math.min(bb[a], p[a]); bb[a + 3] = Math.max(bb[a + 3], p[a]); } }
+    dv.setUint16(off, 0, true); off += 2;
+  }
+  return { buf, tris: tris.length, size: [bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]] };
+}
+function maqBuildExport() {
+  const THREE = window.THREE, root = new THREE.Group(), keep = B3T;
+  const r = maqPieces(root, { show: 'all', roof: true, furn: MAQ.furn, explode: false, ctx: false });
+  B3T = keep;
+  return { root, r };
+}
+function maqExport(key, dry) {
+  if (!S.P || !S.P.lot) { toast('Desenhe o terreno primeiro: ele é a base da maquete.'); return null; }
+  const cfg = maqCfg(), { root, r } = maqBuildExport();
+  const g = key === 'base' ? r.base : key === 'telhado' ? r.roof : r.levels[+key.slice(1)];
+  const out = g ? stlFromGroup(g, cfg.escala, S.P.lot) : null;
+  disposeTree(root);
+  if (!out) { if (!dry) toast('Essa peça está vazia.'); return null; }
+  if (dry) return out;
+  const nome = (maqPieceList().find(p => p.k === key) || { nome: key }).nome.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  saveFile(safeName(S.P.name) + ' - ' + nome + ' - escala 1-' + cfg.escala + '.stl', new Blob([out.buf], { type: 'model/stl' }));
+  return out;
+}
+function maqPrintInfo() {
+  const cfg = maqCfg(), lot = S.P.lot, k = 1000 / cfg.escala;
+  if (!lot) return '';
+  const esp = (S.P.settings.paredeEsp || 0.15) * k, w = lot.w * k, h = lot.h * k, z = (maqHeight() + MQ_BASE) * k;
+  let s = 'Em 1:' + cfg.escala + ', 1 m vira ' + fmt(k, k < 10 ? 1 : 0) + ' mm. A base fica com ' + fmt(w, 0) + ' × ' + fmt(h, 0) + ' mm e a casa montada com uns ' + fmt(z, 0) + ' mm de altura. Parede de ' + fmt((S.P.settings.paredeEsp || 0.15) * 100, 0) + ' cm vira ' + fmt(esp, 1) + ' mm.';
+  if (esp < 0.8) s += ' Atenção: parede abaixo de 0,8 mm pode não imprimir bem; use uma escala maior.';
+  if (Math.max(w, h) > 220) s += ' A base passa de 22 cm, maior que a mesa de muitas impressoras: use uma escala menor ou imprima em partes.';
+  return s;
+}
+
+/* ---------- conferência: o que veio da planta e o que foi estimado ---------- */
+function maqReport() {
+  const P = S.P, n = levelCount(), cfg = maqCfg(), lot = P.lot, de = [], est = [], falta = [];
+  if (lot) de.push('Terreno de ' + fmt(lot.w) + ' × ' + fmt(lot.h) + ' m e posição de cada parede, cômodo, porta e janela (é o próprio desenho)');
+  for (let i = 0; i < n; i++) {
+    const D = levelData(i), pw = D.walls.filter(w => w.type === 'parede'), op = D.openings.filter(o => { const w = D.walls.find(x => x.id === o.wallId); return w && w.type !== 'muro'; });
+    const esps = [...new Set(pw.map(w => fmt(w.esp * 100, 0)))], alts = [...new Set(pw.map(w => fmt(w.alt)))];
+    de.push((n > 1 ? levelTag(i) + ' (' + (hasLevels() ? P.levels[i].name : levelName(i)) + '): ' : '') + pw.length + ' paredes de ' + esps.join(', ') + ' cm, altura ' + alts.join(', ') + ' m; ' + D.rooms.length + ' cômodos; ' + op.length + ' portas e janelas com largura, altura e peitoril do desenho');
+  }
+  const D0 = levelData(0), muros = D0.walls.filter(w => w.type === 'muro'), gates = D0.openings.filter(o => muros.some(w => w.id === o.wallId));
+  if (muros.length) de.push('Muro de ' + fmt(muros[0].alt) + ' m' + (gates.length ? ' com ' + gates.map(g => 'portão de ' + fmt(g.w) + ' m').join(' e ') + ' no lugar desenhado' : ''));
+  const garages = D0.rooms.filter(r => r.type === 'garagem' || /garag|coberta/i.test(r.name));
+  if (garages.length) de.push('Garagem e área coberta: ' + garages.map(r => r.name + ' ' + fmt(r.w) + ' × ' + fmt(r.h) + ' m').join('; '));
+  if (n > 1) est.push('Laje entre os pisos: 12 cm (padrão). Cada andar começa a ' + fmt((P.settings.paredeAlt || 2.8) + LAJE) + ' m do de baixo');
+  const nb = MAQ.notes || {};
+  if (nb.roof) est.push(nb.roof.tipo === 'embutido' ? 'Telhado embutido: laje com platibanda de 90 cm em volta' : 'Telhado ' + (nb.roof.tipo === 'quatro' ? 'de quatro águas' : 'de duas águas') + ' com inclinação de ' + fmt(cfg.incl * 100, 0) + '% e beiral de ' + fmt(cfg.beiral * 100, 0) + ' cm; cumeeira a ' + fmt(nb.roof.yb + nb.roof.H) + ' m do chão');
+  for (const s of (nb.esc || [])) est.push(s);
+  for (const s of (nb.cob || [])) est.push(s);
+  if (nb.mob && nb.mob.length) est.push('Móveis em tamanhos comuns, colocados fora do giro das portas: ' + nb.mob.join('; '));
+  for (const s of (nb.ext || [])) est.push(s);
+  est.push('Grama no terreno livre e ' + (entradaSide() !== P.settings.frente ? 'passagem de acesso' : 'calçada e rua') + ' do lado da entrada, só para situar');
+  est.push('Cores e materiais escolhidos no painel (não havia foto de referência)');
+  est.push('Base da maquete: placa de ' + fmt(MQ_BASE * 100, 0) + ' cm no tamanho do terreno');
+  for (let i = 0; i < n; i++) { const D = levelData(i); for (const r of D.rooms) if (r.autoWalls === false && !r.uncovered && !OPEN_TYPES.includes(r.type) && !/servi/i.test(r.name)) falta.push(r.name + ': sem paredes no desenho; mostrei aberto, com pilar nos cantos que não encostam em parede (posição do pilar estimada)'); }
+  if (n > 1 && !levelData(0).rooms.some(r => /escad/i.test(r.name))) falta.push('Não há cômodo chamado "Escada": a escada não foi desenhada');
+  return { de, est, falta };
+}
+
+/* com o painel aberto, a maquete aparece ao lado dele, não embaixo */
+function maqPanelW() { const el = $('#maqPanel'), W = cv3.clientWidth; return MAQ.on && el && !el.classList.contains('hidden') && !MAQ.min && W >= 700 ? el.offsetWidth + 12 : 0; }
+function maqPanelFactor() { const W = cv3.clientWidth || 1, pw = maqPanelW(); return pw ? Math.min(1.5, W / Math.max(1, W - pw)) : 1; }
+function maqOffset() {
+  const cam = T3.camera; if (!cam) return;
+  const W = cv3.clientWidth, H = cv3.clientHeight, half = maqPanelW() / 2;
+  if (half > 0 && W && H) { if (!cam.view || !cam.view.enabled || cam.view.offsetX !== -half || cam.view.fullWidth !== W || cam.view.fullHeight !== H) cam.setViewOffset(W, H, -half, 0, W, H); }
+  else if (cam.view && cam.view.enabled) cam.clearViewOffset();
+}
+/* ---------- abrir e fechar a maquete ---------- */
+function startMaquete() {
+  if (!S.P) return;
+  if (!T3.ok) { toast('O 3D não está disponível neste navegador.'); return; }
+  if (!modelBounds()) { toast('Desenhe o terreno e os cômodos primeiro: a maquete é feita a partir deles.'); return; }
+  if (TOUR.on) exitTour();
+  if (S.pending) commitPending();
+  MAQ.saved = { cam: Object.assign({}, T3.cam), auto: T3.auto, layout: S.layout };
+  MAQ.on = true; MAQ.show = 'all'; MAQ.roof = true; MAQ.explode = false; MAQ.min = (cv3.clientWidth || window.innerWidth) < 700;
+  document.body.classList.add('maquete'); $('#b3Maq').classList.add('on');
+  if (S.layout === 'only2d') $('#work').classList.remove('only2d');
+  $('#maqPanel').classList.remove('hidden');
+  T3.auto = true;
+  setTimeout(() => { resize3D(); build3D(); }, 40);
+}
+function exitMaquete() {
+  if (!MAQ.on) return;
+  MAQ.on = false; const sv = MAQ.saved || {};
+  document.body.classList.remove('maquete'); $('#b3Maq').classList.remove('on');
+  $('#maqPanel').classList.add('hidden');
+  if (T3.camera && T3.camera.view && T3.camera.view.enabled) T3.camera.clearViewOffset();
+  if (sv.cam) Object.assign(T3.cam, sv.cam);
+  T3.auto = sv.auto !== false;
+  if (sv.layout === 'only2d') $('#work').classList.add('only2d');
+  setTimeout(() => { resize2D(); resize3D(); build3D(); }, 40);
+}
+function renderMaqPanel() {
+  const el = $('#maqPanel'); if (!el || !MAQ.on || !S.P) return;
+  const cfg = maqCfg(), n = levelCount();
+  let h = '<div class="mqh"><b>Maquete 3D</b><span>gire, aproxime e tire o telhado</span><button type="button" class="mqmin" data-mq="min" aria-label="' + (MAQ.min ? 'Abrir painel' : 'Recolher painel') + '" title="' + (MAQ.min ? 'Abrir painel' : 'Recolher painel') + '">' + (MAQ.min ? '▴' : '▾') + '</button><button type="button" class="btn pri" data-mq="exit">Sair</button></div>';
+  if (!MAQ.min) {
+    h += '<div class="mqb">';
+    h += '<div class="mqr"><span>Ver</span><div class="mqseg"><button type="button" data-mq="show" data-v="all" class="' + (MAQ.show === 'all' ? 'on' : '') + '">Casa inteira</button>';
+    for (let i = 0; i < n; i++) h += '<button type="button" data-mq="show" data-v="' + i + '" class="' + (MAQ.show === i ? 'on' : '') + '">' + (n > 1 ? levelTag(i) + ' · ' : '') + esc(hasLevels() ? S.P.levels[i].name : levelName(i)) + '</button>';
+    h += '</div></div>';
+    h += '<div class="mqr mqchips"><button type="button" data-mq="roof" class="' + (MAQ.roof ? 'on' : '') + '"' + (MAQ.show !== 'all' ? ' disabled' : '') + '>Telhado</button><button type="button" data-mq="furn" class="' + (MAQ.furn ? 'on' : '') + '">Móveis</button><button type="button" data-mq="explode" class="' + (MAQ.explode ? 'on' : '') + '"' + (MAQ.show !== 'all' ? ' disabled' : '') + '>Peças separadas</button></div>';
+    h += '<div class="mqr"><span>Telhado</span><select data-mq="tipo" aria-label="Tipo de telhado">' + [['duas', 'Duas águas'], ['quatro', 'Quatro águas'], ['embutido', 'Embutido (platibanda)']].map(([k, t]) => '<option value="' + k + '"' + (cfg.telhado === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>';
+    h += '<div class="mqr"><span>Paredes</span><div class="mqsw">' + MQ_WALLS.map(([c, t]) => '<button type="button" data-mq="cp" data-v="' + c + '" title="' + t + '" aria-label="Paredes ' + t + '" class="' + (cfg.corParede === c ? 'on' : '') + '" style="background:' + c + '"></button>').join('') + '</div></div>';
+    h += '<div class="mqr"><span>Telhas</span><div class="mqsw">' + MQ_ROOFS.map(([c, t]) => '<button type="button" data-mq="ct" data-v="' + c + '" title="' + t + '" aria-label="Telhas ' + t + '" class="' + (cfg.corTelhado === c ? 'on' : '') + '" style="background:' + c + '"></button>').join('') + '</div></div>';
+    h += '<details class="mqd"' + (MAQ.openPrint ? ' open' : '') + ' data-mq="dprint"><summary>Imprimir em 3D (STL)</summary><div class="mqr"><span>Escala</span><select data-mq="esc" aria-label="Escala de impressão">' + MQ_SCALES.map(s => '<option value="' + s + '"' + (cfg.escala === s ? ' selected' : '') + '>1:' + s + '</option>').join('') + '</select></div><p class="mqp">' + esc(maqPrintInfo()) + ' Cada peça sai em milímetros, apoiada na mesa, e encaixa em cima da anterior.</p><div class="mqdl">' + maqPieceList().map(p => '<button type="button" class="btn" data-mq="stl" data-v="' + p.k + '">' + ICON.dl + esc(p.nome) + '</button>').join('') + '</div></details>';
+    const rep = maqReport();
+    h += '<details class="mqd"' + (MAQ.openRep ? ' open' : '') + ' data-mq="drep"><summary>O que veio da planta e o que estimei</summary><b class="mqt">Medidas da planta</b><ul>' + rep.de.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul><b class="mqt">Estimado para conferir</b><ul>' + rep.est.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>' + (rep.falta.length ? '<b class="mqt">Faltou na planta</b><ul>' + rep.falta.map(s => '<li>' + esc(s) + '</li>').join('') + '</ul>' : '') + '</details>';
+    h += '</div>';
+  }
+  el.innerHTML = h;
+  el.classList.toggle('min', MAQ.min);
+}
+$('#maqPanel').addEventListener('click', e => {
+  const b = e.target.closest('[data-mq]'); if (!b || b.tagName === 'SELECT' || b.tagName === 'DETAILS') return;
+  const k = b.dataset.mq, v = b.dataset.v;
+  if (k === 'exit') return exitMaquete();
+  if (k === 'min') { MAQ.min = !MAQ.min; renderMaqPanel(); return render3(); }
+  if (k === 'show') { MAQ.show = v === 'all' ? 'all' : +v; T3.auto = true; return build3D(); }
+  if (k === 'roof') { MAQ.roof = !MAQ.roof; return build3D(); }
+  if (k === 'furn') { MAQ.furn = !MAQ.furn; return build3D(); }
+  if (k === 'explode') { MAQ.explode = !MAQ.explode; T3.auto = true; return build3D(); }
+  if (k === 'cp') return setMaqCfg('corParede', v);
+  if (k === 'ct') return setMaqCfg('corTelhado', v);
+  if (k === 'stl') return maqExport(v);
+});
+$('#maqPanel').addEventListener('change', e => {
+  const t = e.target; if (!t.dataset) return;
+  if (t.dataset.mq === 'tipo') { setMaqCfg('telhado', t.value); T3.auto = true; }
+  if (t.dataset.mq === 'esc') { setMaqCfg('escala', +t.value); }
+});
+$('#maqPanel').addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.mq === 'dprint') MAQ.openPrint = d.open; if (d.dataset && d.dataset.mq === 'drep') MAQ.openRep = d.open; }, true);
+$('#b3Maq').addEventListener('click', () => MAQ.on ? exitMaquete() : startMaquete());
+document.addEventListener('keydown', e => { if (MAQ.on && e.key === 'Escape' && !document.querySelector('.modal:not(.hidden)')) { e.preventDefault(); exitMaquete(); } }, true);
 /* ============ validador ============ */
 /* Rasteriza paredes a cada 5 cm e inunda de fora para dentro: o que não é "fora" é construção (paredes + ambientes fechados). */
 function footprint() {
@@ -5952,7 +6571,7 @@ function boot() {
   initDesktop();
   initSite();
   setTimeout(() => { getSample(); }, 1500);
-  window.__risco = { T3, frame3D, render3Now, addWall, setLevel, addLevel, deleteLevel, switchLevel, curLevel, levelData, levelElev, hasLevels, ghostLevel, build3D, renderLevels, esqDesc, S, addRoom, setLot, addOpening, wallAt, projT, wallLen, newProject, openProject, realizarAdequacoes, adqSearch, adqContext, scoreLayout, saveVersion, listVersions, loadVersion, currentSun, lotSides, sunPos, validate, buildPlanta, commitPending, setTool, setMode, fitView, V, recognizeStroke, strokeToPending, W, footprint, buildFromAI, buildFromSH3D, importFile, rasterRegions, clusterSnap, showImport, BG, IMP, bgReady, storeBg };
+  window.__risco = { MAQ, startMaquete, exitMaquete, maqExport, maqReport, maqPrintInfo, maqPieceList, setMaqCfg, T3, frame3D, render3Now, addWall, setLevel, addLevel, deleteLevel, switchLevel, curLevel, levelData, levelElev, hasLevels, ghostLevel, build3D, renderLevels, esqDesc, S, addRoom, setLot, addOpening, wallAt, projT, wallLen, newProject, openProject, realizarAdequacoes, adqSearch, adqContext, scoreLayout, saveVersion, listVersions, loadVersion, currentSun, lotSides, sunPos, validate, buildPlanta, commitPending, setTool, setMode, fitView, V, recognizeStroke, strokeToPending, W, footprint, buildFromAI, buildFromSH3D, importFile, rasterRegions, clusterSnap, showImport, BG, IMP, bgReady, storeBg };
 }
 boot();
 })();
