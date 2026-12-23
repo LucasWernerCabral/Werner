@@ -526,7 +526,7 @@ a.indice-cartao:hover { transform: translateY(-2px); }
   .linha-ativo .minilinha { display: block; }
   .linha-ativo .remover { opacity: 1; position: static; margin: 0 0 6px auto; display: none; }
   .mercado:not(.com-detalhe) .detalhe-ativo { display: none; }
-  .mercado.com-detalhe .lista-acoes, .mercado.com-detalhe .faixa-indices { display: none; }
+  .mercado.com-detalhe .lista-acoes, .mercado.com-detalhe .faixa-indices, .mercado.com-detalhe .busca-perfil { display: none; }
   .so-estreito { display: inline-flex; }
   .faixa-indices { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .indice-cartao { min-height: 0; padding: 12px; }
@@ -662,3 +662,20 @@ a.indice-cartao:hover { transform: translateY(-2px); }
 .selo-dt.vender { background: var(--negativo-bg); color: var(--negativo); border-color: transparent; }
 .selo-dt.em_operacao { background: var(--info-bg); color: var(--info); border-color: transparent; }
 @media (max-width: 600px) { .dt-lista { grid-template-columns: 1fr; } }
+
+/* Busca por perfil (v0.21.0) */
+.busca-perfil-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.busca-perfil-controles .segmentos { flex: 1 1 280px; max-width: 460px; }
+.busca-perfil-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.busca-perfil-lista > li { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--fundo); min-width: 0; }
+.busca-perfil-lista > li.melhor { border-color: var(--positivo); }
+.busca-perfil-lista > li > button { margin-top: auto; align-self: flex-start; min-height: 40px; }
+.busca-perfil-topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.busca-perfil-escolhas { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 4px; }
+.busca-perfil-escolhas li { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.busca-perfil-escolhas button { background: none; border: 0; cursor: pointer; min-height: 36px; padding: 0 8px; }
+.lista-filtros { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lista-filtros li { display: grid; grid-template-columns: 1.2rem minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+.busca-perfil-topo a { color: var(--texto); text-decoration-color: var(--borda); text-underline-offset: 3px; }
+.busca-perfil-lista > li > button { font-size: .88rem; font-weight: 600; }
+.busca-perfil p a, .busca-perfil-escolhas button { color: var(--info); }

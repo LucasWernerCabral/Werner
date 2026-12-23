@@ -3,6 +3,15 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.21.0] — 2026-12-23 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
+### Adicionado
+- **Buscar ações para o meu perfil** (aba Mercado): escolha conservador, moderado ou agressivo e a plataforma traz até 5 ações que passam em todas as regras do perfil, uma por setor, com nota, motivo e a mais aderente em destaque. O perfil cadastrado vem marcado; os outros mostram aviso de risco. Sem aprovadas, a orientação é não comprar.
+- **Escolher este mês**: anota a ação escolhida; nos meses seguintes a empresa perde 20 pontos e o setor perde 10, para diversificar. O que já está na Carteira também conta.
+- **Combina com o meu perfil?** no detalhe de cada ação: cada regra com o valor atual e se passa ou não.
+- Migração 0030: view `mercado_retornos` (variação de 6 e 12 meses) e tabela `escolhas_mes` (RLS do titular).
+### Limitações conhecidas
+- São regras calculadas, não texto de IA. Lucro, dívida e notícias não entram. Setores classificados no código, só para diversificar. Ações com oscilação acima de 150% ao ano ficam fora por provável erro da fonte.
+
 ## [0.20.0] — 2026-12-18 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
 ### Adicionado
 - Módulo **Day Trade** (`/day-trade`), no estilo do Aporte Inteligente: cenário da bolsa no momento, ações em "hora de comprar", "em operação" e "hora de vender", sinais do dia com preço, alvo, stop e situação do e-mail, as 30 ações mais líquidas com o motivo de cada uma, resultado bruto dos sinais encerrados e as regras dt-v1 explicadas. Aviso fixo de alto risco e de IR do day trade (20%).
