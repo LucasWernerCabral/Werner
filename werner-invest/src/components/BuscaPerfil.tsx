@@ -9,6 +9,7 @@ import { repositorio } from '../lib/repositorioCarteira'
 import { carregarIndicadoresBusca, desmarcarEscolha, listarEscolhas, marcarEscolha, type Escolha } from '../lib/repositorioBusca'
 import { DESCONTO_EMPRESA, DESCONTO_SETOR, LIMITES, PERFIS, VOL_SUSPEITA, buscarPorPerfil, conferir, mesAtual, notaPerfil, type IndicadorBusca, type PerfilBusca } from '../lib/buscaPerfil'
 import { dataCurta, fmtPreco } from '../lib/mercado'
+import { ParecerIa } from './ParecerIa'
 
 const rotulo = (p: PerfilBusca) => PERFIS.find((x) => x.id === p)!.rotulo
 const nomeMes = (mes: string) => new Date(mes + 'T12:00:00Z').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -112,6 +113,7 @@ export function BuscaPerfil({ perfil, onMudar, cadastrado, indicadores, erroDado
               )
             })}
           </ol>
+          <ParecerIa key={perfil + r.sugestoes.map((s) => s.ind.ticker).join()} perfil={perfil} tickers={r.sugestoes.map((s) => s.ind.ticker)} />
           <p className="pequeno suave">{r.aprovadas} de {r.analisadas} ações passaram nos filtros; aparece no máximo uma por setor. Preços de {r.dataPrecos ? dataCurta(r.dataPrecos) : '—'}. Para saber quanto comprar, use o <Link to="/aporte-inteligente">Aporte do dia</Link>.</p>
         </>
       )}
@@ -120,7 +122,7 @@ export function BuscaPerfil({ perfil, onMudar, cadastrado, indicadores, erroDado
           <summary>Regras usadas no perfil {rotulo(perfil).toLowerCase()}</summary>
           <ul>{conferir(perfil, indicadores![0] ?? VAZIO).map((f) => <li key={f.rotulo}>{f.rotulo}</li>)}</ul>
           <p>Nota: {Math.round(l.pesos.renda * 100)}% dividendos, {Math.round(l.pesos.estabilidade * 100)}% estabilidade{l.pesos.tendencia ? ` e ${Math.round(l.pesos.tendencia * 100)}% valorização em 12 meses` : ''}. Para variar a cada mês, perde {DESCONTO_EMPRESA} pontos a empresa que você já tem ou já escolheu, e {DESCONTO_SETOR} pontos o setor repetido.</p>
-          <p className="suave">São regras calculadas com dados do Yahoo Finance (não oficial). Lucro, dívida e notícias da empresa ainda não entram na conta.{r.suspeitas.length > 0 && ` Fora da busca por preço suspeito na fonte (oscilação acima de ${VOL_SUSPEITA}% ao ano): ${r.suspeitas.join(', ')}.`}</p>
+          <p className="suave">São regras calculadas com dados do Yahoo Finance (não oficial). Lucro, dívida e notícias da empresa não entram na nota; a análise da IA pesquisa esses pontos.{r.suspeitas.length > 0 && ` Fora da busca por preço suspeito na fonte (oscilação acima de ${VOL_SUSPEITA}% ao ano): ${r.suspeitas.join(', ')}.`}</p>
         </details>
       )}
       {(doMes.length > 0 || anteriores.length > 0) && (
@@ -164,7 +166,8 @@ export function ParecerPerfil({ ticker, perfil, onMudar, indicadores, erroDados 
           <ul className="lista-filtros">{filtros.map((f) => (
             <li key={f.rotulo}><span className={f.ok ? 'sobe' : 'desce'} aria-label={f.ok ? 'passa' : 'não passa'}>{f.ok ? '✓' : '✗'}</span><span>{f.rotulo}</span><strong>{f.valor}</strong></li>
           ))}</ul>
-          <p className="suave pequeno">Regras calculadas com os preços de {dataCurta(i.data)}. Lucro, dívida e notícias da empresa ainda não entram na conta.</p>
+          <p className="suave pequeno">Regras calculadas com os preços de {dataCurta(i.data)}. Lucro, dívida e notícias não entram nestas regras; a análise da IA pesquisa esses pontos.</p>
+          <ParecerIa key={perfil + ticker} perfil={perfil} tickers={[ticker]} />
         </>
       )}
     </div>
