@@ -67,6 +67,12 @@
 ## Demonstração pública (Hub Werner)
 - Build separado com `VITE_DEMO_PUBLICA=true` e sem variáveis do Supabase: nunca conecta a banco, guarda só dados fictícios digitados no próprio aparelho e mostra o aviso "Demonstração com dados fictícios". A plataforma real (com login) só será publicada na etapa 07 de `docs/IMPLANTACAO.md`.
 
+## Parecer da IA (v0.22.0)
+- A chave do Google Gemini fica só em Supabase → Edge Functions → Secrets (`GEMINI_API_KEY`). Nunca no app, no GitHub ou em conversa.
+- A função `parecer-ia` confere o login no Auth em cada pedido (por isso é publicada com `verify_jwt` desligado) e lê o banco com o token de quem pediu.
+- Vão ao Google o perfil escolhido e indicadores públicos de até 5 ações. Nunca carteira, saldos, nome ou e-mail. Não ativar faturamento no projeto do Google mantém o custo em zero.
+- O texto da IA é mostrado como texto simples; as pesquisas sugeridas do Google ficam em quadro isolado, sem scripts.
+
 ## Checklist antes de cada commit
 1. `git status` não mostra `.env*`, `.csv`, `.xlsx`, PDFs de nota.
 2. Nenhum valor real de carteira em testes (use dados fictícios óbvios).

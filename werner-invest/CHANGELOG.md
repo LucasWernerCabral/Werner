@@ -3,6 +3,11 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/). Versões seguem SemVer.
 Toda entrada indica **quem** fez (Lucas, Claude ou ChatGPT).
 
+## [0.22.0] — 2026-12-23 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
+### Adicionado
+- **Análise da IA** (Google Gemini, plano grátis, escolhido pelo Lucas) na busca por perfil e no detalhe de cada ação: a IA pesquisa notícias e resultados, dá veredito (favorável, atenção ou evitar), motivo, risco e fontes, e aponta a melhor das ações aprovadas. Texto sempre identificado como IA, separado das regras calculadas.
+- Função no servidor `supabase/functions/parecer-ia`: exige login, lê os indicadores no banco e guarda a chave só no segredo `GEMINI_API_KEY`. Vão ao Google apenas o perfil e dados públicos. Se a pesquisa falhar, usa um modelo reserva sem notícias e avisa na tela.
+
 ## [0.21.0] — 2026-12-23 — Implementação: Claude · Pedido: Lucas · Validação ChatGPT: pendente
 ### Adicionado
 - **Buscar ações para o meu perfil** (aba Mercado): escolha conservador, moderado ou agressivo e a plataforma traz até 5 ações que passam em todas as regras do perfil, uma por setor, com nota, motivo e a mais aderente em destaque. O perfil cadastrado vem marcado; os outros mostram aviso de risco. Sem aprovadas, a orientação é não comprar.
