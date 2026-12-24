@@ -167,19 +167,6 @@ window.PAINEL = {
         { titulo: 'Simulador de renda passiva (v1)', descricao: 'Primeira versão do simulador, publicada no Claude.', link: 'https://claude.ai/artifact/UNmHayEkaZJsmE5cWLDCjX', icone: 'link' },
         { titulo: 'Werner Invest – código', descricao: 'Código do app, do banco, da coleta, do backtesting e toda a documentação no GitHub.', link: 'https://github.com/LucasWernerCabral/Werner/tree/main/werner-invest', icone: 'pasta' }
       ]
-    },
-    {
-      id: 'calculadoras-dp',
-      nome: 'Calculadoras do DP',
-      resumo: 'Rescisão, NF e pró-labore',
-      descricao: 'Calculadoras de Departamento Pessoal.',
-      categoria: 'Profissionais',
-      icone: 'dinheiro',
-      cor: '#0891b2',
-      itens: [
-        { titulo: 'Calculadora de Rescisão', descricao: 'Simulação de rescisões CLT com tabelas INSS e IRRF 2026, FGTS e exportação em PDF e Excel.', link: 'https://claude.ai/artifact/5CR8R6Y24s9Rvb74SimXbx', icone: 'dinheiro', destaque: true },
-        { titulo: 'Calculadora NF e Pró-labore', descricao: 'Cálculo de nota fiscal e pró-labore.', link: 'https://claude.ai/artifact/9v7bakC8qs7eDP99wrGBvZ', icone: 'dinheiro' }
-      ]
     }
   ]
 };
