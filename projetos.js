@@ -29,7 +29,7 @@ window.PAINEL = {
   repositorio: 'LucasWernerCabral/Werner',
   ramo: 'gh-pages',
   /* Projetos excluídos: o painel some com eles e apaga, no banco, as permissões que sobraram. */
-  excluidos: ['dark-canal-ia'],
+  excluidos: ['dark-canal-ia', 'calculadoras-dp'],
   /* Agendas da Minha Agenda: cada compromisso aparece com a cor de quem é (Lucas vermelho, Amanda rosa, Beach House azul).
      Os links e endereços das agendas ficam no banco, em Configurações → Agendas conectadas. */
   agendas: [
