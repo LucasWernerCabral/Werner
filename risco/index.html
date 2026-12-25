@@ -862,10 +862,15 @@ function openingDefaults(type, w) {
   if (bath && rooms.length === 1) return { w: 0.60, h: 0.60, sill: 1.50 };
   return { w: 1.20, h: 1.20, sill: 1.00 };
 }
-function openingsOverlap(w, t, ow, exceptId) {
+/* faixa de altura de uma abertura: porta do chão até o alto; janela do peitoril até o alto */
+function opZ(o) { const b = o.type === 'janela' ? (o.sill || 0) : 0; return [b, b + (o.h || 0)]; }
+function openingsOverlap(w, t, ow, exceptId, z) {
   for (const o of S.P.openings) {
     if (o.wallId !== w.id || o.id === exceptId) continue;
-    if (Math.abs(o.t - t) < (o.w + ow) / 2 + 0.02) return o;
+    if (Math.abs(o.t - t) >= (o.w + ow) / 2 + 0.02) continue;
+    /* uma em cima da outra só vale com pelo menos 15 cm de parede (verga) entre elas */
+    if (z) { const q = opZ(o); if (z[0] >= q[1] + 0.15 || q[0] >= z[1] + 0.15) continue; }
+    return o;
   }
   return null;
 }
@@ -875,7 +880,9 @@ function addOpening(type, w, t, opts) {
   if (L < 0.5) return { err: 'Parede curta demais para uma abertura.' };
   if (def.w > L - 0.06) def.w = Math.max(0.4, R(L - 0.1));
   const tt = clampT(w, t, def.w);
-  if (openingsOverlap(w, tt, def.w)) return { err: 'Já existe uma abertura nesse ponto da parede.' };
+  if (openingsOverlap(w, tt, def.w, null, opZ({ type, sill: def.sill, h: def.h }))) return { err: 'Já existe uma abertura nesse ponto da parede.' };
+  /* janela não passa do alto da parede: sobra pelo menos 10 cm de verga */
+  if (type === 'janela' && w.alt && def.sill + def.h > w.alt - 0.1 + 1e-6) { const hh = R(w.alt - 0.1 - def.sill); if (hh < 0.2) return { err: 'A janela passa do alto da parede (' + fmt(w.alt) + ' m).' }; def.h = hh; }
   const o = { id: uid(), type, wallId: w.id, t: R(tt), w: def.w, h: def.h, sill: def.sill, flip: 1, hinge: 0 };
   if (type === 'porta') {
     const c0 = pointOnWall(w, tt);
@@ -1323,6 +1330,12 @@ function drawOpening(o, c) {
   const n = wallNormal(w);
   const A = pointOnWall(w, o.t - o.w / 2), B = pointOnWall(w, o.t + o.w / 2);
   c.lineCap = 'butt';
+  /* janela alta (acima do corte da planta): tracejada sobre a parede */
+  if (o.type === 'janela' && o.sill >= 2.1) {
+    c.save(); c.strokeStyle = C.paper; c.lineWidth = 2.4 / V.s; line(A, B);
+    c.strokeStyle = C.accent; c.lineWidth = 1.6 / V.s; c.setLineDash([5 / V.s, 3 / V.s]); line(A, B); c.restore();
+    return;
+  }
   c.strokeStyle = C.paper; c.lineWidth = w.esp + 2 / V.s; line(A, B);
   const h = w.esp / 2;
   c.strokeStyle = C.wall; c.lineWidth = 1.3 / V.s;
@@ -2144,7 +2157,7 @@ function dragMove(p, sp) {
     if (w && segDist(p, w.a, w.b) > Math.max(0.6, 30 / V.s)) { const w2 = wallAt(p, Math.max(0.3, 18 / V.s)); if (w2 && w2.id !== w.id && wallLen(w2) > o.w + 0.05) { w = w2; } }
     if (!w) return;
     const t = R(clampT(w, snapTo(projT(p, w.a, w.b) * wallLen(w), 0.05), o.w));
-    if (!openingsOverlap(w, t, o.w, o.id)) { o.wallId = w.id; o.t = t; }
+    if (!openingsOverlap(w, t, o.w, o.id, opZ(o))) { o.wallId = w.id; o.t = t; }
   }
   for (const o of S.P.openings) { const w = W(o.wallId); if (w) o.t = clampT(w, o.t, o.w); }
   draw(); schedule3D();
@@ -2529,11 +2542,16 @@ function build3DLevel(D, y0, idx, active, opt) {
       const um = (u0 + u1) / 2;
       box(u1 - u0, yb - ya, w.esp, mat, w.a.x + d.x * um, y0 + (ya + yb) / 2, w.a.y + d.y * um, -ang);
     };
-    let u = -ext;
+    /* parede em faixas: em cada trecho, só o que não é vão (aceita janela alta em cima de porta) */
+    const cuts = [...new Set([-ext, L + ext].concat(...ops.map(it => [it.s, it.e])))].sort((a, b) => a - b);
+    for (let k = 0; k < cuts.length - 1; k++) {
+      const u0 = cuts[k], u1 = cuts[k + 1], mid = (u0 + u1) / 2;
+      const holes = ops.filter(it => it.s < mid && it.e > mid).map(it => [Math.max(0, it.bot), Math.min(H, it.top)]).filter(h => h[1] > h[0]).sort((a, b) => a[0] - b[0]);
+      let z = 0;
+      for (const [a, b] of holes) { if (a > z) piece(u0, u1, z, a); z = Math.max(z, b); }
+      if (z < H) piece(u0, u1, z, H);
+    }
     for (const it of ops) {
-      piece(u, it.s, 0, H);
-      piece(it.s, it.e, 0, Math.min(it.bot, H));
-      if (it.top < H) piece(it.s, it.e, it.top, H);
       const um = it.o.t, cx = w.a.x + d.x * um, cz = w.a.y + d.y * um;
       const ih = Math.min(it.top, H) - it.bot;
       if (ih > 0.02) {
@@ -2549,9 +2567,7 @@ function build3DLevel(D, y0, idx, active, opt) {
           np(box(it.o.w - 0.04, ih - 0.02, 0.04, mats.door, cx, y0 + it.bot + ih / 2, cz, -ang));
         }
       }
-      u = it.e;
     }
-    piece(u, L + ext, 0, H);
     B3T = keepT;
   }
 }
@@ -2907,9 +2923,9 @@ function maqMats() {
 }
 function maqHeight() {
   const n = levelCount(), top = n - 1, cfg = maqCfg();
-  let h = levelElev(top) + (S.P.settings.paredeAlt || 2.8);
-  const b = roofBlock(); if (b && cfg.telhado !== 'embutido') h += Math.min(b.w, b.h) / 2 * cfg.incl + cfg.beiral * cfg.incl; else h += 0.9;
-  return h;
+  const bs = roofBlocks();
+  if (!bs.length) return levelElev(top) + (S.P.settings.paredeAlt || 2.8) + 0.9;
+  return Math.max(...bs.map(b => b.yb + (cfg.telhado !== 'embutido' ? Math.min(b.w, b.h) / 2 * cfg.incl + cfg.beiral * cfg.incl : 0.9)));
 }
 
 /* ---------- formas ---------- */
@@ -2951,24 +2967,68 @@ function lbox(R, side, u0, u1, v0, v1, y0, y1, mat) {
 }
 
 /* ---------- telhado ---------- */
-function roofBlock() {
-  const n = levelCount(), D = levelData(n - 1), e = (S.P.settings.paredeEsp || 0.15) / 2;
-  const rs = D.rooms.filter(r => !r.uncovered && !OPEN_TYPES.includes(r.type) && r.autoWalls !== false);
-  if (!rs.length) return null;
+function roofBlock() { const b = roofBlocks(); return b.length ? b[0] : null; }
+/* blocos do telhado: a área dos cômodos fechados do último piso vira poucos retângulos grandes (casa em L = 2 telhados) */
+function roofBlocks() {
+  const n = levelCount(), D = levelData(n - 1), base = S.P.settings.paredeAlt || 2.8;
+  const all = D.rooms.filter(r => !r.uncovered && !OPEN_TYPES.includes(r.type) && r.autoWalls !== false && !isExt(r));
+  /* cômodos de pé-direito próprio (ex.: sala de 6 m) ganham telhado na sua altura */
+  const hs = [...new Set(all.map(r => r.pd && r.pd > base + 0.05 ? r.pd : base))].sort((a, b) => b - a), out = [];
+  const yb0 = levelElev(n - 1);
+  for (const h of hs) for (const b of roofBlocksOf(all.filter(r => (r.pd && r.pd > base + 0.05 ? r.pd : base) === h), all.filter(r => (r.pd && r.pd > base + 0.05 ? r.pd : base) > h))) out.push(Object.assign(b, { yb: yb0 + h }));
+  return out;
+}
+function roofBlocksOf(rs, higher) {
+  const e = (S.P.settings.paredeEsp || 0.15) / 2;
+  if (!rs.length) return [];
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const r of rs) { x0 = Math.min(x0, r.x - e); z0 = Math.min(z0, r.y - e); x1 = Math.max(x1, r.x + r.w + e); z1 = Math.max(z1, r.y + r.h + e); }
-  return { x0, z0, x1, z1, w: x1 - x0, h: z1 - z0, rooms: rs };
+  const res = 0.25, NX = Math.max(1, Math.round((x1 - x0) / res)), NZ = Math.max(1, Math.round((z1 - z0) / res)), g = new Uint8Array(NX * NZ);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const px = x0 + (i + 0.5) * res, pz = z0 + (j + 0.5) * res; if (rs.some(r => px > r.x - e && px < r.x + r.w + e && pz > r.y - e && pz < r.y + r.h + e) && !higher.some(r => px > r.x - e && px < r.x + r.w + e && pz > r.y - e && pz < r.y + r.h + e)) g[j * NX + i] = 1; }
+  const out = [];
+  for (let it = 0; it < 6; it++) {
+    const hgt = new Int32Array(NX); let best = null;
+    for (let j = 0; j < NZ; j++) {
+      for (let i = 0; i < NX; i++) hgt[i] = g[j * NX + i] ? hgt[i] + 1 : 0;
+      const st = [];
+      for (let i = 0; i <= NX; i++) {
+        const h = i < NX ? hgt[i] : 0; let s0 = i;
+        while (st.length && st[st.length - 1][1] >= h) { const [si, sh] = st.pop(); const a = sh * (i - si); if (sh > 0 && (!best || a > best.a)) best = { a, i0: si, i1: i, j0: j - sh + 1, j1: j + 1 }; s0 = si; }
+        st.push([s0, h]);
+      }
+    }
+    if (!best) break;
+    const w = (best.i1 - best.i0) * res, h = (best.j1 - best.j0) * res;
+    if (w * h < 4 || Math.min(w, h) < 1.5) break;
+    out.push({ x0: x0 + best.i0 * res, x1: x0 + best.i1 * res, z0: z0 + best.j0 * res, z1: z0 + best.j1 * res, w, h });
+    for (let j = best.j0; j < best.j1; j++) for (let i = best.i0; i < best.i1; i++) g[j * NX + i] = 0;
+  }
+  return out;
 }
 function buildRoof(group) {
-  const B = roofBlock(); if (!B) return null;
-  const M = maqMats(), cfg = maqCfg(), n = levelCount(), yb = levelElev(n - 1) + (S.P.settings.paredeAlt || 2.8);
+  const blks = roofBlocks(); if (!blks.length) return null;
+  let info = null;
+  for (const B of blks) { B.viz = blks.filter(C => C !== B); const r = buildRoofBlock(group, B); if (!info) info = r; else { if (r.H) info.H = Math.max(info.H || 0, r.H); info.yb = Math.max(info.yb, r.yb); } }
+  info.partes = blks.length;
+  return info;
+}
+function buildRoofBlock(group, B) {
+  const M = maqMats(), cfg = maqCfg(), n = levelCount(), yb = B.yb != null ? B.yb : levelElev(n - 1) + (S.P.settings.paredeAlt || 2.8);
   const keep = B3T; B3T = group;
   let info;
   if (cfg.telhado === 'embutido') {
     const esp = S.P.settings.paredeEsp || 0.15, hp = 0.9;
     rbox(B.x0, B.x1, B.z0, B.z1, yb, yb + 0.12, M.mqConcreto);
-    rbox(B.x0, B.x1, B.z0, B.z0 + esp, yb, yb + hp, M.mqParede); rbox(B.x0, B.x1, B.z1 - esp, B.z1, yb, yb + hp, M.mqParede);
-    rbox(B.x0, B.x0 + esp, B.z0, B.z1, yb, yb + hp, M.mqParede); rbox(B.x1 - esp, B.x1, B.z0, B.z1, yb, yb + hp, M.mqParede);
+    /* platibanda só no contorno: onde encosta num telhado da mesma altura (ou mais alto), não sobe mureta */
+    const E = 0.05, viz = (B.viz || []).filter(C => (C.yb != null ? C.yb : yb) >= yb - 0.01);
+    const livre = (a0, a1, cortes) => { let segs = [[a0, a1]]; for (const [c0, c1] of cortes) segs = segs.flatMap(([s0, s1]) => (c1 <= s0 || c0 >= s1) ? [[s0, s1]] : [[s0, Math.max(s0, c0)], [Math.min(s1, c1), s1]].filter(q => q[1] - q[0] > 0.02)); return segs; };
+    const lado = (k) => {
+      if (k === 'z0' || k === 'z1') { const z = B[k], cs = viz.filter(C => Math.abs((k === 'z0' ? C.z1 : C.z0) - z) < E).map(C => [C.x0, C.x1]);
+        for (const [a, b] of livre(B.x0, B.x1, cs)) rbox(a, b, k === 'z0' ? z : z - esp, k === 'z0' ? z + esp : z, yb, yb + hp, M.mqParede); }
+      else { const x = B[k], cs = viz.filter(C => Math.abs((k === 'x0' ? C.x1 : C.x0) - x) < E).map(C => [C.z0, C.z1]);
+        for (const [a, b] of livre(B.z0, B.z1, cs)) rbox(k === 'x0' ? x : x - esp, k === 'x0' ? x + esp : x, a, b, yb, yb + hp, M.mqParede); }
+    };
+    ['z0', 'z1', 'x0', 'x1'].forEach(lado);
     info = { tipo: 'embutido', alt: hp, yb };
   } else {
     const b = cfg.beiral, x0 = B.x0 - b, x1 = B.x1 + b, z0 = B.z0 - b, z1 = B.z1 + b, along = (x1 - x0) >= (z1 - z0);
@@ -3246,19 +3306,19 @@ function maqPieces(root, o) {
     if (i < top) for (const r of D.rooms.filter(q => /escad/i.test(q.name))) buildStairs(r, y0, levelElev(i + 1) - y0, D, notes.esc);
     if (o.furn) for (const r of D.rooms) if (!/escad/i.test(r.name)) furnishRoom(r, D, y0 + (i > 0 ? 0.02 : 0.04), notes.mob);
     /* coberturas: lajes onde não há piso em cima, e varandas e garagens do térreo fora do telhado */
-    const blk = i === top ? roofBlock() : null;
+    const blks = i === top ? roofBlocks() : [];
     for (const r of D.rooms) {
       if (r.uncovered || /escad/i.test(r.name) && i < top) continue;
       let need = false, pil = false;
       if (i < top && r.autoWalls === false && coveredByUpper(r, i)) { pillarsFor(r, D, y0, y0 + alt); notes.cob.push('Pilar no canto de ' + (r.name || 'cômodo') + ' que fica embaixo do andar de cima e não encosta em parede'); continue; }
       if (i < top) need = !coveredByUpper(r, i);
-      else if (blk && (OPEN_TYPES.includes(r.type) || r.autoWalls === false)) { const inside = r.x >= blk.x0 - 0.01 && r.x + r.w <= blk.x1 + 0.01 && r.y >= blk.z0 - 0.01 && r.y + r.h <= blk.z1 + 0.01; need = !inside && i === 0; pil = need; }
-      else if (!blk) need = true;
+      else if (blks.length && (OPEN_TYPES.includes(r.type) || r.autoWalls === false)) { const inside = blks.some(blk => r.x >= blk.x0 - 0.01 && r.x + r.w <= blk.x1 + 0.01 && r.y >= blk.z0 - 0.01 && r.y + r.h <= blk.z1 + 0.01); need = !inside && i === 0; pil = need; }
+      else if (!blks.length) need = true;
       if (!need) continue;
-      const e = (P.settings.paredeEsp || 0.15) / 2, yt = y0 + alt;
-      const m = rbox(r.x - e, r.x + r.w + e, r.y - e, r.y + r.h + e, yt, yt + 0.12, M.mqConcreto); m.userData.cover = true;
+      const e = (P.settings.paredeEsp || 0.15) / 2, yt = y0 + (r.pd || alt), tel = !!r.pd;
+      const m = rbox(r.x - e, r.x + r.w + e, r.y - e, r.y + r.h + e, yt, yt + (tel ? 0.15 : 0.12), tel ? M.mqTelhado : M.mqConcreto); m.userData.cover = true;
       if (pil || r.autoWalls === false) pillarsFor(r, D, y0, yt);
-      notes.cob.push('Laje de cobertura sobre ' + (r.name || 'cômodo'));
+      notes.cob.push(tel ? 'Cobertura de telha a ' + fmt(r.pd) + ' m sobre ' + (r.name || 'cômodo') + ', sem laje (desenhada plana na maquete), com pilares nos cantos soltos' : 'Laje de cobertura sobre ' + (r.name || 'cômodo'));
     }
     B3T = null;
   }
@@ -3283,7 +3343,7 @@ function buildMaquete(root) {
 function maqPieceList() {
   const n = levelCount(), out = [{ k: 'base', nome: 'Base (terreno e muro)' }];
   for (let i = 0; i < n; i++) out.push({ k: 'p' + i, nome: levelTag(i) + ' · ' + (hasLevels() ? S.P.levels[i].name : levelName(i)) });
-  if (roofBlock()) out.push({ k: 'telhado', nome: 'Telhado' });
+  if (roofBlocks().length) out.push({ k: 'telhado', nome: 'Telhado' });
   return out;
 }
 function stlFromGroup(g, S_, lot) {
@@ -3357,7 +3417,7 @@ function maqReport() {
   if (garages.length) de.push('Garagem e área coberta: ' + garages.map(r => r.name + ' ' + fmt(r.w) + ' × ' + fmt(r.h) + ' m').join('; '));
   if (n > 1) est.push('Laje entre os pisos: 12 cm (padrão). Cada andar começa a ' + fmt((P.settings.paredeAlt || 2.8) + LAJE) + ' m do de baixo');
   const nb = MAQ.notes || {};
-  if (nb.roof) est.push(nb.roof.tipo === 'embutido' ? 'Telhado embutido: laje com platibanda de 90 cm em volta' : 'Telhado ' + (nb.roof.tipo === 'quatro' ? 'de quatro águas' : 'de duas águas') + ' com inclinação de ' + fmt(cfg.incl * 100, 0) + '% e beiral de ' + fmt(cfg.beiral * 100, 0) + ' cm; cumeeira a ' + fmt(nb.roof.yb + nb.roof.H) + ' m do chão');
+  if (nb.roof) est.push((nb.roof.tipo === 'embutido' ? 'Telhado embutido: laje com platibanda de 90 cm em volta' : 'Telhado ' + (nb.roof.tipo === 'quatro' ? 'de quatro águas' : 'de duas águas') + ' com inclinação de ' + fmt(cfg.incl * 100, 0) + '% e beiral de ' + fmt(cfg.beiral * 100, 0) + ' cm; cumeeira a ' + fmt(nb.roof.yb + nb.roof.H) + ' m do chão') + (nb.roof.partes > 1 ? ' (' + nb.roof.partes + ' telhados, um por ala da casa)' : ''));
   for (const s of (nb.esc || [])) est.push(s);
   for (const s of (nb.cob || [])) est.push(s);
   if (nb.mob && nb.mob.length) est.push('Móveis em tamanhos comuns, colocados fora do giro das portas: ' + nb.mob.join('; '));
@@ -3653,13 +3713,13 @@ function designChecks(Pj, fp, add, ok) {
     const rooms = nb.map(RM).filter(Boolean);
     if (rooms.some(r => r.type === 'cozinha')) add('warn', 'Funcionalidade', q.name + ' abre direto para a cozinha: cheiro, barulho e pouca privacidade.', 'Boa prática', { kind: 'room', id: q.id });
     else if (rooms.some(r => r.type === 'garagem' || r.type === 'servico')) add('info', 'Funcionalidade', q.name + ' abre para a garagem ou o serviço: considere abrir para o corredor.', 'Boa prática', { kind: 'room', id: q.id });
-    const passes = Array.from(new Set(nb.filter(id => id !== 'EXT' && !(RM(id) && (RM(id).type === 'banheiro' || OPEN_TYPES.includes(RM(id).type))))));
+    const passes = Array.from(new Set(nb.filter(id => id !== 'EXT' && !(RM(id) && (RM(id).type === 'banheiro' || OPEN_TYPES.includes(RM(id).type) || /closet|vestir/i.test(RM(id).name))))));
     if (passes.length >= 2) add('warn', 'Funcionalidade', q.name + ' vira passagem entre ' + passes.map(name).join(' e ') + '.', 'Boa prática', { kind: 'room', id: q.id });
     const noisy = Pj.rooms.filter(r => ['cozinha', 'garagem', 'gourmet', 'servico'].includes(r.type) && rectsTouch(q, r));
     if (noisy.length) add('info', 'Funcionalidade', q.name + ' faz parede com ' + noisy.map(r => r.name.toLowerCase()).join(' e ') + ': mais barulho, cheiro e calor. Um armário nessa parede ajuda, ou troque as posições.', 'Boa prática', { kind: 'room', id: q.id });
   }
   /* portas batendo em parede, louça ou outra porta */
-  const sweeps = links.map(l => ({ l, sw: doorSweep(l.o, l.w) }));
+  const sweeps = links.filter(l => !/correr/i.test(l.o.desc || '')).map(l => ({ l, sw: doorSweep(l.o, l.w) }));
   const bathFix = {};
   for (const b of baths) if (b.fixtures) bathFix[b.id] = fixtureLayout(b);
   const FIXN = { pia: 'na pia', vaso: 'no vaso', box: 'no box', banheira: 'na banheira' };
@@ -3875,7 +3935,7 @@ function validate() {
     if (rr.minArea > 0 && area < rr.minArea - 0.005) { add('err', 'Cômodos', r.name + ': área útil de ' + fmtA(area) + ', abaixo de ' + fmtA(rr.minArea) + '.', 'Código de obras (referência ajustável)', tgt); roomProblems++; }
     if (rr.minDim > 0 && md < rr.minDim - 0.005) { add('err', 'Cômodos', r.name + ': menor lado útil de ' + fmtM(md) + ', abaixo de ' + fmtM(rr.minDim) + '.', 'Código de obras (referência ajustável)', tgt); roomProblems++; }
     const ops = openingsOfRoom(r);
-    const jan = ops.filter(o => o.type === 'janela'), portas = ops.filter(o => o.type === 'porta');
+    const jan = ops.filter(o => o.type === 'janela' || /porta-janela|vidro/i.test(o.desc || '')), portas = ops.filter(o => o.type === 'porta');
     const jArea = jan.reduce((s, o) => s + o.w * o.h, 0);
     if (rr.ilum > 0) {
       const need = area / rr.ilum;
@@ -3937,7 +3997,7 @@ function validate() {
     for (let i = 0; i < ops.length; i++) {
       const o = ops[i];
       if (o.w > L - 0.05) { add('err', 'Aberturas', 'Abertura maior que a parede.', '', { kind: 'opening', id: o.id }); geo++; }
-      if (i && ops[i - 1].t + ops[i - 1].w / 2 > o.t - o.w / 2 + 0.005) { add('err', 'Aberturas', 'Duas aberturas sobrepostas na mesma parede.', '', { kind: 'opening', id: o.id }); geo++; }
+      if (i && ops.slice(0, i).some(p => { if (p.t + p.w / 2 <= o.t - o.w / 2 + 0.005) return false; const a = opZ(p), b = opZ(o); return a[0] < b[1] + 0.149 && b[0] < a[1] + 0.149; })) { add('err', 'Aberturas', 'Duas aberturas sobrepostas na mesma parede.', '', { kind: 'opening', id: o.id }); geo++; }
       const top = (o.type === 'janela' ? o.sill : 0) + o.h;
       if (w.alt - top < 0.10 - 1e-6) { add('warn', 'Estrutura', (o.type === 'janela' ? 'Janela' : 'Porta') + ' sem espaço para verga (menos de 10 cm até o topo da parede).', 'Boa prática construtiva', { kind: 'opening', id: o.id }); geo++; }
       const clear = Math.min(o.t - o.w / 2, L - (o.t + o.w / 2)) - w.esp / 2;
@@ -4456,7 +4516,7 @@ function wrapText(s, n) {
 function todayBR() { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
 function solidRanges(w) {
   const L = wallLen(w), ext = w.esp / 2;
-  const ops = S.P.openings.filter(o => o.wallId === w.id).map(o => [o.t - o.w / 2, o.t + o.w / 2]).sort((a, b) => a[0] - b[0]);
+  const ops = S.P.openings.filter(o => o.wallId === w.id && !(o.type === 'janela' && o.sill >= 2.1)).map(o => [o.t - o.w / 2, o.t + o.w / 2]).sort((a, b) => a[0] - b[0]);
   const out = []; let u = -ext;
   for (const [s, e] of ops) { if (s - u > 0.002) out.push([u, s]); u = Math.max(u, e); }
   if (L + ext - u > 0.002) out.push([u, L + ext]);
@@ -4573,6 +4633,7 @@ function drawPlanta(cfg, codes, val) {
     const n = wallNormal(w), h = w.esp / 2;
     const A = pointOnWall(w, o.t - o.w / 2), B = pointOnWall(w, o.t + o.w / 2);
     const off = (p, f) => ({ x: p.x + n.x * h * f, y: p.y + n.y * h * f });
+    if (o.type === 'janela' && o.sill >= 2.1) { for (const f of [1.6, -1.6]) s += Ln(X(off(A, f).x), Y(off(A, f).y), X(off(B, f).x), Y(off(B, f).y), 0.13, ' stroke-dasharray="1.2 0.8"'); continue; }
     s += Ln(X(off(A, 1).x), Y(off(A, 1).y), X(off(A, -1).x), Y(off(A, -1).y), 0.25) + Ln(X(off(B, 1).x), Y(off(B, 1).y), X(off(B, -1).x), Y(off(B, -1).y), 0.25);
     let side = 1;
     const c = pointOnWall(w, o.t);
@@ -6088,6 +6149,9 @@ function refreshProps() {
     if (r.type === 'arvore') {
       h += '<div class="pgrid"><div class="f full"><label for="pf_esp">Espécie</label><select id="pf_esp" data-k="especie">' + Object.keys(ESPECIES).map(k => '<option value="' + k + '"' + ((r.especie || 'arvore') === k ? ' selected' : '') + '>' + ESPECIES[k].label + '</option>').join('') + '</select></div>' + fNum('alt', 'Altura da árvore', r.altura || especieOf(r).h, 'm') + '</div>';
       h += '<div class="kv">A largura e a profundidade são a copa. ' + esc(especieOf(r).label) + ' adulta: uns ' + fmt(especieOf(r).h, 1) + ' m de altura e ' + fmt(especieOf(r).d, 1) + ' m de copa; raiz ' + especieOf(r).raiz + '.</div>';
+    } else if (OPEN_TYPES.includes(r.type)) {
+      h += '<div class="pgrid">' + fNum('pd', 'Altura da cobertura', r.pd || S.P.settings.paredeAlt, 'm') + '</div>';
+      h += '<label class="dchk"><input type="checkbox" data-k="uncov"' + (r.uncovered ? ' checked' : '') + '> Descoberto (sem telhado: não conta na área construída)</label>';
     } else if (r.type === 'piscina') {
       h += '<div class="pgrid">' + fNum('prof', 'Profundidade da água', r.prof || 1.4, 'm') + '</div><div class="kv">Espelho d’água de ' + fmtA(r.w * r.h) + '. A borda de 25 cm fica por dentro do retângulo.</div>';
     } else {
@@ -6133,11 +6197,11 @@ function applyProp(k, raw) {
     else if (k === 'lotw' || k === 'loth') { const v = num(1, 2000); if (v == null) return S.undo.pop(); S.P.lot[k === 'lotw' ? 'w' : 'h'] = R(v); rebuildLot(); S.sel = { kind: 'lot' }; }
   } else if (s.kind === 'opening') {
     const o = OP(s.id), w = o && W(o.wallId); if (!w) return;
-    if (k === 'ow') { const v = num(0.2, wallLen(w) - 0.04); if (v == null) return S.undo.pop(); if (openingsOverlap(w, clampT(w, o.t, v), v, o.id)) { S.undo.pop(); toast('Ficaria sobre outra abertura.'); refreshProps(); return; } o.w = R(v); o.t = clampT(w, o.t, o.w); }
+    if (k === 'ow') { const v = num(0.2, wallLen(w) - 0.04); if (v == null) return S.undo.pop(); if (openingsOverlap(w, clampT(w, o.t, v), v, o.id, opZ(o))) { S.undo.pop(); toast('Ficaria sobre outra abertura.'); refreshProps(); return; } o.w = R(v); o.t = clampT(w, o.t, o.w); }
     else if (k === 'oh') { const v = num(0.2, 6); if (v == null) return S.undo.pop(); o.h = R(v); }
     else if (k === 'osill') { const v = num(0, 5); if (v == null) return S.undo.pop(); o.sill = R(v); }
     else if (k === 'odesc') { o.desc = String(raw); }
-    else if (k === 'opos') { const v = num(0, wallLen(w)); if (v == null) return S.undo.pop(); const t = clampT(w, v + o.w / 2, o.w); if (openingsOverlap(w, t, o.w, o.id)) { S.undo.pop(); toast('Ficaria sobre outra abertura.'); refreshProps(); return; } o.t = R(t); }
+    else if (k === 'opos') { const v = num(0, wallLen(w)); if (v == null) return S.undo.pop(); const t = clampT(w, v + o.w / 2, o.w); if (openingsOverlap(w, t, o.w, o.id, opZ(o))) { S.undo.pop(); toast('Ficaria sobre outra abertura.'); refreshProps(); return; } o.t = R(t); }
   } else if (s.kind === 'room') {
     const r = RM(s.id); if (!r) return;
     if (k === 'name') { r.name = String(raw).slice(0, 40) || ROOM_TYPES[r.type].label; }
@@ -6147,6 +6211,7 @@ function applyProp(k, raw) {
     }
     else if (k === 'especie') { const old = especieOf(r).label; if (ESPECIES[raw]) { r.especie = raw; if (!r.name || r.name === old || r.name === 'Árvore' || r.name.indexOf(old) === 0) r.name = ESPECIES[raw].label + (r.name || '').slice(old.length); r.altura = ESPECIES[raw].h; } }
     else if (k === 'alt') { const v = num(0.5, 40); if (v == null) return S.undo.pop(); r.altura = R(v); }
+    else if (k === 'pd') { const v = num(2, 8); if (v == null) return S.undo.pop(); r.pd = R(v); }
     else if (k === 'prof') { const v = num(0.3, 3); if (v == null) return S.undo.pop(); r.prof = R(v); }
     else if (k === 'rw' || k === 'rh') { const v = num(0.3, 200); if (v == null) return S.undo.pop(); r[k === 'rw' ? 'w' : 'h'] = R(v); rebuildRoomWalls(r); }
     else if (k === 'fixtures') { r.fixtures = !!raw; }
