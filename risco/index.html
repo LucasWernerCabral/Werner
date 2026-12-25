@@ -3221,8 +3221,26 @@ function furnishRoom(r, D, y, notes) {
   else if (r.type === 'varanda') { for (let k = 0; k < 2; k++) { const p = placeOn(C, 0.6, 0.6, 0.8, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 0.6, 0.6, y, 0.42, M.mqTecido); lbox(R, p.side, 0, 0.6, 0, 0.16, y, y + 0.8, M.mqTecido); put.push('poltrona'); } } }
   else if (r.type === 'gourmet') { const p = placeOn(C, 1.8, 0.6, 0.9, sidesBy(C, false)); if (p) { fBancada(R, p.side, 1.8, y); lbox(R, p.side, 0.3, 0.9, 0, 0.45, y + 0.9, y + 2.4, M.mqConcreto); put.push('churrasqueira com bancada'); } tryTable(6); }
   else if (r.type === 'garagem' || (r.type === 'outro' && /garag/.test(nm))) {
-    const lx = W >= Hh, L = Math.max(W, Hh), S2 = Math.min(W, Hh);
-    if (L >= 4.4 && S2 >= 2.2) { const cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2; const rect = lx ? { x0: cx - 2.15, x1: cx + 2.15, z0: cz - 0.9, z1: cz + 0.9 } : { x0: cx - 0.9, x1: cx + 0.9, z0: cz - 2.15, z1: cz + 2.15 }; fCarro(rect, y); put.push('carro'); }
+    /* o carro entra de frente pelo lado da entrada: comprido no sentido rua → fundo; cabe uma vaga de 2,50 m por carro */
+    const en = entradaSide(), alongZ = en === 'baixo' || en === 'cima';
+    const along = alongZ ? Hh : W, across = alongZ ? W : Hh;
+    if (along >= 4.4 && across >= 2.2) {
+      const n = Math.max(1, Math.min(4, Math.floor((across + 0.3) / 2.5))), vg = across / n >= 2.5 ? 2.5 : across / n, grp = vg * n;
+      const lot = S.P.lot, a0 = alongZ ? R.x0 : R.z0, a1 = alongZ ? R.x1 : R.z1;
+      const l0 = lot ? (alongZ ? lot.x : lot.y) : -1e9, l1 = lot ? (alongZ ? lot.x + lot.w : lot.y + lot.h) : 1e9;
+      /* sobra de largura fica do lado do muro (a passagem lateral continua livre) */
+      const s0 = a1 > l1 - 0.3 && !(a0 < l0 + 0.3) ? a0 + 0.05 : a0 < l0 + 0.3 && !(a1 > l1 - 0.3) ? a1 - 0.05 - grp : (a0 + a1) / 2 - grp / 2;
+      const m = alongZ ? (R.z0 + R.z1) / 2 : (R.x0 + R.x1) / 2;
+      for (let k = 0; k < n; k++) {
+        const c = s0 + vg * (k + 0.5);
+        fCarro(alongZ ? { x0: c - 0.9, x1: c + 0.9, z0: m - 2.15, z1: m + 2.15 } : { x0: m - 2.15, x1: m + 2.15, z0: c - 0.9, z1: c + 0.9 }, y);
+      }
+      put.push((n === 1 ? 'carro' : n + ' carros lado a lado') + ' entrando de frente (vaga de ' + fmt(vg) + ' × ' + fmt(along) + ' m)');
+    } else if (Math.max(W, Hh) >= 4.4 && Math.min(W, Hh) >= 2.2) {
+      const lx = W >= Hh, cx = (R.x0 + R.x1) / 2, cz = (R.z0 + R.z1) / 2;
+      fCarro(lx ? { x0: cx - 2.15, x1: cx + 2.15, z0: cz - 0.9, z1: cz + 0.9 } : { x0: cx - 0.9, x1: cx + 0.9, z0: cz - 2.15, z1: cz + 2.15 }, y);
+      put.push('carro de lado: a garagem não tem fundo para o carro entrar de frente (precisa de 4,40 m ou mais)');
+    }
   }
   if (put.length && notes) notes.push((r.name || 'Cômodo') + ': ' + put.join(', '));
   return put.length;
