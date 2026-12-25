@@ -837,14 +837,23 @@ function buildLotWalls() {
   const r = { x: lot.x + e, y: lot.y + e, w: lot.w - 2 * e, h: lot.h - 2 * e };
   lot.wallIds = rectSides(r).map(([a, b]) => addWall('muro', a, b, { lot: true }).id);
 }
+/* muro vazado: parte cheia embaixo, cobogó (elemento vazado) em cima, para o vento passar */
+const MURO_VAZ = 1.0;
+function lotWallSide(w) {
+  const l = S.P.lot; if (!l || !w) return null;
+  const m = { x: (w.a.x + w.b.x) / 2, y: (w.a.y + w.b.y) / 2 }, hz = Math.abs(w.a.y - w.b.y) < Math.abs(w.a.x - w.b.x);
+  return hz ? (Math.abs(m.y - l.y) < Math.abs(m.y - (l.y + l.h)) ? 'cima' : 'baixo') : (Math.abs(m.x - l.x) < Math.abs(m.x - (l.x + l.w)) ? 'esquerda' : 'direita');
+}
 function rebuildLot() {
   const lot = S.P.lot; if (!lot) return;
   const old = (lot.wallIds || []).map(W).filter(Boolean);
   const alt = old[0] ? old[0].alt : null;
+  const vaz = new Set(old.filter(w => w.vazado).map(lotWallSide));
   const caps = captureOpenings(lot.wallIds || []);
   for (const id of (lot.wallIds || []).slice()) removeWall(id);
   buildLotWalls();
   if (alt) for (const id of lot.wallIds) W(id).alt = alt;
+  for (const id of lot.wallIds) { const w = W(id); if (w && vaz.has(lotWallSide(w))) w.vazado = true; }
   reattachOpenings(caps);
 }
 function deleteLot() {
@@ -1316,6 +1325,12 @@ function drawWall(w, c) {
   if (w.type === 'muro') {
     c.lineCap = 'butt'; c.lineWidth = 1 / V.s; c.strokeStyle = C.wall; c.globalAlpha = 0.5;
     c.setLineDash([5 / V.s, 4 / V.s]); line(w.a, w.b); c.setLineDash([]); c.globalAlpha = 1;
+    if (w.vazado) {
+      const L = wallLen(w), d = wallDir(w), q = Math.min(w.esp * 0.55, 0.09), step = Math.max(0.3, 9 / V.s);
+      c.fillStyle = C.paper; c.globalAlpha = 0.9;
+      for (let u = step / 2; u < L; u += step) { const p = { x: w.a.x + d.x * u, y: w.a.y + d.y * u }; c.fillRect(p.x - q / 2, p.y - q / 2, q, q); }
+      c.globalAlpha = 1;
+    }
   }
 }
 function doorGeom(o, w) {
@@ -2483,6 +2498,17 @@ function box(w, h, d, mat, x, y, z, rotY, shadow) {
   if (shadow !== false) { m.castShadow = true; m.receiveShadow = true; }
   (B3T || T3.model).add(m); return m;
 }
+function cobogoMat() {
+  if (T3.mats.cobogo) return T3.mats.cobogo;
+  const THREE = window.THREE, cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#d9d4ca'; g.fillRect(0, 0, 64, 64);
+  g.clearRect(12, 12, 40, 40);
+  g.fillStyle = '#d9d4ca'; g.beginPath(); g.arc(32, 32, 9, 0, Math.PI * 2); g.fill();
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  T3.mats.cobogo = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, roughness: 0.9 });
+  return T3.mats.cobogo;
+}
 function disposeTree(o) { for (const c of o.children.slice()) { disposeTree(c); o.remove(c); if (c.geometry) c.geometry.dispose(); } }
 function build3D() {
   if (!T3.ok || !S.P) return;
@@ -2537,10 +2563,17 @@ function build3DLevel(D, y0, idx, active, opt) {
     const keepT = B3T; if (w.type === 'muro' && opt.muroTo) B3T = opt.muroTo;
     const ext = w.esp / 2;
     const ops = D.openings.filter(o => o.wallId === w.id).map(o => ({ o, s: o.t - o.w / 2, e: o.t + o.w / 2, bot: o.type === 'janela' ? o.sill : 0, top: (o.type === 'janela' ? o.sill : 0) + o.h })).sort((a, b) => a.s - b.s);
-    const piece = (u0, u1, ya, yb) => {
-      if (u1 - u0 < 0.002 || yb - ya < 0.002) return;
+    const piece0 = (u0, u1, ya, yb, mm) => {
+      if (u1 - u0 < 0.002 || yb - ya < 0.002) return null;
       const um = (u0 + u1) / 2;
-      box(u1 - u0, yb - ya, w.esp, mat, w.a.x + d.x * um, y0 + (ya + yb) / 2, w.a.y + d.y * um, -ang);
+      return box(u1 - u0, yb - ya, w.esp, mm || mat, w.a.x + d.x * um, y0 + (ya + yb) / 2, w.a.y + d.y * um, -ang);
+    };
+    /* muro vazado: parte cheia até MURO_VAZ e cobogó por cima (textura com furos, repetida a cada 20 cm) */
+    const piece = (u0, u1, ya, yb) => {
+      if (!(w.type === 'muro' && w.vazado) || yb <= MURO_VAZ + 0.002) return piece0(u0, u1, ya, yb);
+      if (ya < MURO_VAZ) piece0(u0, u1, ya, MURO_VAZ);
+      const za = Math.max(ya, MURO_VAZ), m = piece0(u0, u1, za, yb, cobogoMat());
+      if (m) { const uv = m.geometry.attributes.uv, su = (u1 - u0) / 0.2, sv = (yb - za) / 0.2; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); uv.needsUpdate = true; }
     };
     /* parede em faixas: em cada trecho, só o que não é vão (aceita janela alta em cima de porta) */
     const cuts = [...new Set([-ext, L + ext].concat(...ops.map(it => [it.s, it.e])))].sort((a, b) => a - b);
@@ -3790,7 +3823,7 @@ function designChecks(Pj, fp, add, ok) {
         const ed = { x: e.b.x - e.a.x, y: e.b.y - e.a.y }, el = Math.hypot(ed.x, ed.y); ed.x /= el; ed.y /= el;
         if (Math.abs(d.x * ed.y - d.y * ed.x) > 0.34) continue;
         const dd = Math.abs(lineOff(c, e.a, ed)) - w.esp / 2;
-        const muro = Pj.walls.filter(m => m.lot).reduce((mx, m) => Math.max(mx, m.alt), 0);
+        const muro = Pj.walls.filter(m => m.lot && lotWallSide(m) === e.side).reduce((mx, m) => Math.max(mx, m.vazado ? Math.min(m.alt, MURO_VAZ) : m.alt), 0);
         if (dd >= RU_(Pj).divisa - 0.005 && dd < 3 && muro >= z0 + o.sill + o.h / 2) { add('info', 'Ventilação', 'Janela de frente para o muro de ' + fmtM(muro) + ', a ' + fmtM(dd) + ' dele: entra pouca luz e pouco vento.', 'Boa prática', { kind: 'opening', id: o.id }); break; }
       }
     }
@@ -3946,7 +3979,7 @@ function validate() {
         add(T.perm === 'prol' ? 'err' : 'warn', 'Iluminação', r.name + ': janelas somam ' + fmtA(jArea) + '; o mínimo é ' + fmtA(need) + ' (1/' + rr.ilum + ' do piso).', 'Código de obras (referência ajustável)', tgt); ilumProblems++;
       }
     }
-    if (!portas.length && !OPEN_TYPES.includes(r.type) && r.type !== 'corredor' && r.type !== 'outro') { add('warn', 'Acessos', r.name + ' não tem porta.', '', tgt); roomProblems++; }
+    if (!portas.length && !OPEN_TYPES.includes(r.type) && r.type !== 'corredor' && r.type !== 'outro' && !(r.uncovered && !r.autoWalls)) { add('warn', 'Acessos', r.name + ' não tem porta.', '', tgt); roomProblems++; }
     if (r.autoWalls && !OPEN_TYPES.includes(r.type) && !fp.inside({ x: r.x + r.w / 2, y: r.y + r.h / 2 })) { add('warn', 'Paredes', r.name + ' não está totalmente fechado por paredes.', '', tgt); roomProblems++; }
     const ws = wallsOfRoom(r);
     const hmin = ws.length ? Math.min.apply(null, ws.map(w => w.alt)) : st.paredeAlt;
@@ -4622,7 +4655,7 @@ function drawPlanta(cfg, codes, val) {
     for (const [u0, u1] of solidRanges(w)) {
       const A = { x: w.a.x + d.x * u0, y: w.a.y + d.y * u0 }, B = { x: w.a.x + d.x * u1, y: w.a.y + d.y * u1 };
       const pts = [{ x: A.x + n.x * h, y: A.y + n.y * h }, { x: B.x + n.x * h, y: B.y + n.y * h }, { x: B.x - n.x * h, y: B.y - n.y * h }, { x: A.x - n.x * h, y: A.y - n.y * h }];
-      s += '<polygon points="' + pts.map(P2).join(' ') + '" ' + (w.type === 'muro' ? 'fill="url(#hatch)" stroke="#000" stroke-width="0.2"' : 'fill="#111" stroke="#111" stroke-width="0.05"') + '/>';
+      s += '<polygon points="' + pts.map(P2).join(' ') + '" ' + (w.type === 'muro' ? (w.vazado ? 'fill="url(#cobogo)" stroke="#000" stroke-width="0.2"' : 'fill="url(#hatch)" stroke="#000" stroke-width="0.2"') : 'fill="#111" stroke="#111" stroke-width="0.05"') + '/>';
     }
   }
   /* esquadrias com código */
@@ -4759,7 +4792,7 @@ function drawPlanta(cfg, codes, val) {
   const notes = [
     'Cotas em metros. Ambientes de eixo a eixo das paredes; terreno pelas divisas.',
     'Paredes com ' + fmt(st.paredeEsp * 100, 0) + ' cm acabadas' + (Math.abs(st.paredeEsp - 0.15) < 0.005 ? ' (bloco cerâmico 9 cm + reboco)' : '') + '. Áreas úteis descontam as paredes.',
-    'Pé-direito de ' + fmt(st.paredeAlt) + ' m. Muro de ' + fmt(st.muroAlt) + ' m.',
+    'Pé-direito de ' + fmt(st.paredeAlt) + ' m' + Pj.rooms.filter(r => r.pd && r.pd > st.paredeAlt + 0.05 && !OPEN_TYPES.includes(r.type)).map(r => '; ' + r.name + ' com ' + fmt(r.pd) + ' m').join('') + '. Muro de ' + fmt(st.muroAlt) + ' m' + (Pj.walls.some(w => w.vazado) ? '; trechos hachurados com quadrados: muro vazado (cobogó) acima de ' + fmt(MURO_VAZ) + ' m, para ventilação' : '') + '.',
     zona ? 'Índices conferidos com ' + zona.label + (String(st.zona).indexOf('md-') === 0 ? ' (Plano Diretor, Quadro 03, Lei 1.417/2021). Confirmar a zona e os afastamentos laterais e de fundos (Quadro 4) na prefeitura.' : '.') : 'Índices conferidos com parâmetros definidos pelo autor.',
     'Verificação automática em ' + todayBR() + ': ' + val.nErr + ' não conformidade' + (val.nErr === 1 ? '' : 's') + ' e ' + val.nWarn + ' alerta' + (val.nWarn === 1 ? '' : 's') + (ap ? '; aprovado pelo autor em ' + String(ap.getDate()).padStart(2, '0') + '/' + String(ap.getMonth() + 1).padStart(2, '0') + '/' + ap.getFullYear() : '') + '.',
     'Estudo preliminar. Não substitui projeto assinado por profissional habilitado (ART/RRT).'
@@ -4849,7 +4882,7 @@ function drawPlanta(cfg, codes, val) {
     col += notesBlock(x, y, ws[3], maxY).svg;
     col += carimbo(PW - M - carW, yb, carW, bh);
   }
-  const defs = '<defs><pattern id="hatch" width="1.1" height="1.1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.1" height="1.1" fill="#fff"/><line x1="0" y1="0" x2="0" y2="1.1" stroke="#000" stroke-width="0.16"/></pattern><pattern id="tile" width="' + (0.3 * k).toFixed(2) + '" height="' + (0.3 * k).toFixed(2) + '" patternUnits="userSpaceOnUse"><path d="M' + (0.3 * k).toFixed(2) + ' 0V' + (0.3 * k).toFixed(2) + 'H0" fill="none" stroke="#000" stroke-width="0.05" opacity="0.35"/></pattern></defs>';
+  const defs = '<defs><pattern id="hatch" width="1.1" height="1.1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.1" height="1.1" fill="#fff"/><line x1="0" y1="0" x2="0" y2="1.1" stroke="#000" stroke-width="0.16"/></pattern><pattern id="cobogo" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><rect width="1.6" height="1.6" fill="#fff"/><rect x="0.4" y="0.4" width="0.8" height="0.8" fill="none" stroke="#000" stroke-width="0.16"/></pattern><pattern id="tile" width="' + (0.3 * k).toFixed(2) + '" height="' + (0.3 * k).toFixed(2) + '" patternUnits="userSpaceOnUse"><path d="M' + (0.3 * k).toFixed(2) + ' 0V' + (0.3 * k).toFixed(2) + 'H0" fill="none" stroke="#000" stroke-width="0.05" opacity="0.35"/></pattern></defs>';
   const frame = '<rect x="0" y="0" width="' + PW + '" height="' + PH + '" fill="#fff"/><rect x="' + M + '" y="' + M + '" width="' + (PW - 2 * M) + '" height="' + (PH - 2 * M) + '" fill="none" stroke="#000" stroke-width="0.5"/>';
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + PW + 'mm" height="' + PH + 'mm" viewBox="0 0 ' + PW + ' ' + PH + '">' + defs + frame + s + col + '</svg>';
   return { svg, PW, PH, sc, paper, rot: cfg.rot, layout };
@@ -6117,6 +6150,7 @@ function refreshProps() {
     h += '<h3>' + (w.type === 'muro' ? 'Muro' : 'Parede') + '</h3><div class="sub">' + (w.lot ? 'Faz parte do muro do terreno.' : dirName(wallDir(w).x, wallDir(w).y) === 'inclinado' ? 'Parede inclinada' : 'Parede ' + dirName(wallDir(w).x, wallDir(w).y)) + '</div>';
     h += '<div class="pgrid">' + (w.lot ? '' : fNum('len', 'Comprimento', wallLen(w), 'm')) + fNum('esp', 'Espessura', w.esp * 100, 'cm', 0) + fNum('alt', 'Altura', w.alt, 'm') +
       (w.lot ? '' : '<div class="f"><label for="pf_type">Tipo</label><select id="pf_type" data-k="type"><option value="parede"' + (w.type === 'parede' ? ' selected' : '') + '>Parede</option><option value="muro"' + (w.type === 'muro' ? ' selected' : '') + '>Muro</option></select></div>') + '</div>';
+    if (w.type === 'muro') h += '<label class="dchk"><input type="checkbox" data-k="vazado"' + (w.vazado ? ' checked' : '') + '> Vazado (cobogó) acima de ' + fmt(MURO_VAZ) + ' m: deixa o vento passar</label>';
     if (w.lot && S.P.lot) h += '<div class="pgrid">' + fNum('lotw', 'Largura do lote', S.P.lot.w, 'm') + fNum('loth', 'Profundidade do lote', S.P.lot.h, 'm') + '</div>';
     h += '<div class="row"><button type="button" class="btn" data-act="addPorta">+ ' + (w.type === 'muro' ? 'Portão' : 'Porta') + '</button><button type="button" class="btn" data-act="addJanela">+ Janela</button>' + (w.lot ? '' : '<button type="button" class="btn" data-act="rot" title="Girar 90° (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Girar 90°</button>') + '</div>';
     if (ops.length) h += '<div class="kv">Aberturas nesta parede</div><div class="ops">' + ops.map(o => '<button type="button" data-act="selop" data-id="' + o.id + '">' + (o.type === 'janela' ? 'Janela' : w.type === 'muro' ? 'Portão' : 'Porta') + ' ' + fmt(o.w) + ' × ' + fmt(o.h) + '<span>a ' + fmtM(o.t - o.w / 2) + ' do início</span></button>').join('') + '</div>';
@@ -6173,6 +6207,7 @@ function refreshProps() {
     h += '<div class="pgrid">' + fNum('lotw', 'Largura', l.w, 'm') + fNum('loth', 'Profundidade', l.h, 'm') + (mw ? fNum('muroalt', 'Altura do muro', mw.alt, 'm') : '') +
       '<div class="f"><label for="pf_frente">Frente para a rua</label><select id="pf_frente" data-k="frente">' + [['baixo', 'Embaixo'], ['cima', 'Em cima'], ['esquerda', 'À esquerda'], ['direita', 'À direita']].map(([k, t]) => '<option value="' + k + '"' + (S.P.settings.frente === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
       '<div class="f"><label for="pf_entrada">Entrada (portão)</label><select id="pf_entrada" data-k="entrada">' + [['', 'Pela frente'], ['baixo', 'Embaixo'], ['cima', 'Em cima'], ['esquerda', 'À esquerda'], ['direita', 'À direita']].map(([k, t]) => '<option value="' + k + '"' + ((S.P.settings.entrada || '') === k ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div></div>';
+    { const lw = l.wallIds.map(W).filter(w => w && lotWallSide(w) !== S.P.settings.frente); h += '<label class="dchk"><input type="checkbox" data-k="lotvaz"' + (lw.length && lw.every(w => w.vazado) ? ' checked' : '') + '> Muros das laterais e do fundo vazados (cobogó) acima de ' + fmt(MURO_VAZ) + ' m</label>'; }
     if (entradaSide() !== S.P.settings.frente) h += '<div class="kv">A entrada fica de outro lado: a frente passa a ser tratada como divisa com vizinho (janelas e varandas a 1,5 m) e o lado da entrada como passagem.</div>';
     h += '<div class="row"><button type="button" class="btn danger" data-act="del">' + ICON.trash + 'Excluir terreno</button></div>';
   }
@@ -6193,7 +6228,8 @@ function applyProp(k, raw) {
       for (const o of S.P.openings) if (o.wallId === w.id) o.t = clampT(w, o.t, o.w);
     } else if (k === 'esp') { const v = num(5, 60); if (v == null) return S.undo.pop(); w.esp = R(v / 100); }
     else if (k === 'alt') { const v = num(0.2, 15); if (v == null) return S.undo.pop(); w.alt = R(v); }
-    else if (k === 'type') { w.type = raw; w.alt = raw === 'muro' ? S.P.settings.muroAlt : S.P.settings.paredeAlt; }
+    else if (k === 'type') { w.type = raw; w.alt = raw === 'muro' ? S.P.settings.muroAlt : S.P.settings.paredeAlt; if (raw !== 'muro') delete w.vazado; }
+    else if (k === 'vazado') { if (raw) w.vazado = true; else delete w.vazado; }
     else if (k === 'lotw' || k === 'loth') { const v = num(1, 2000); if (v == null) return S.undo.pop(); S.P.lot[k === 'lotw' ? 'w' : 'h'] = R(v); rebuildLot(); S.sel = { kind: 'lot' }; }
   } else if (s.kind === 'opening') {
     const o = OP(s.id), w = o && W(o.wallId); if (!w) return;
@@ -6223,6 +6259,7 @@ function applyProp(k, raw) {
     if (k === 'lotw' || k === 'loth') { const v = num(1, 2000); if (v == null) return S.undo.pop(); l[k === 'lotw' ? 'w' : 'h'] = R(v); rebuildLot(); }
     else if (k === 'muroalt') { const v = num(0.2, 6); if (v == null) return S.undo.pop(); for (const id of l.wallIds) { const w = W(id); if (w) w.alt = R(v); } }
     else if (k === 'frente') { S.P.settings.frente = raw; T3.auto = true; }
+    else if (k === 'lotvaz') { for (const id of l.wallIds) { const w = W(id); if (!w || lotWallSide(w) === S.P.settings.frente) continue; if (raw) w.vazado = true; else delete w.vazado; } }
     else if (k === 'entrada') { if (raw && raw !== S.P.settings.frente) S.P.settings.entrada = raw; else delete S.P.settings.entrada; }
   }
   changed();
@@ -6833,7 +6870,7 @@ function boot() {
   initDesktop();
   initSite();
   setTimeout(() => { getSample(); }, 1500);
-  window.__risco = { MAQ, startMaquete, exitMaquete, maqExport, maqReport, maqPrintInfo, maqPieceList, setMaqCfg, T3, frame3D, render3Now, addWall, setLevel, addLevel, deleteLevel, switchLevel, curLevel, levelData, levelElev, hasLevels, ghostLevel, build3D, renderLevels, esqDesc, S, addRoom, setLot, addOpening, wallAt, projT, wallLen, newProject, openProject, realizarAdequacoes, adqSearch, adqContext, scoreLayout, saveVersion, listVersions, loadVersion, currentSun, lotSides, sunPos, validate, buildPlanta, commitPending, setTool, setMode, fitView, V, recognizeStroke, strokeToPending, W, footprint, buildFromAI, buildFromSH3D, importFile, rasterRegions, clusterSnap, showImport, BG, IMP, bgReady, storeBg };
+  window.__risco = { refreshProps, lotWallSide, MURO_VAZ, MAQ, startMaquete, exitMaquete, maqExport, maqReport, maqPrintInfo, maqPieceList, setMaqCfg, T3, frame3D, render3Now, addWall, setLevel, addLevel, deleteLevel, switchLevel, curLevel, levelData, levelElev, hasLevels, ghostLevel, build3D, renderLevels, esqDesc, S, addRoom, setLot, addOpening, wallAt, projT, wallLen, newProject, openProject, realizarAdequacoes, adqSearch, adqContext, scoreLayout, saveVersion, listVersions, loadVersion, currentSun, lotSides, sunPos, validate, buildPlanta, commitPending, setTool, setMode, fitView, V, recognizeStroke, strokeToPending, W, footprint, buildFromAI, buildFromSH3D, importFile, rasterRegions, clusterSnap, showImport, BG, IMP, bgReady, storeBg };
 }
 boot();
 })();
