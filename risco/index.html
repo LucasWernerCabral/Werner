@@ -764,7 +764,11 @@ function wallsOfRoom(r) {
   return S.P.walls.filter(w => w.type === 'parede' && roomsOnWall(w).includes(r));
 }
 function netDims(r) { const e = r.autoWalls ? S.P.settings.paredeEsp : 0; return { w: Math.max(0, r.w - e), h: Math.max(0, r.h - e) }; }
-function netArea(r) { const n = netDims(r); return n.w * n.h; }
+/* lavabo, depósito… dentro de uma área aberta coberta (salão, garagem, varanda): a área aberta é a "casca" */
+function lavaboOf(r) { return /lavabo/i.test(r.name || ''); }
+function insideRect(a, b, tol) { tol = tol == null ? 0.01 : tol; return a.x >= b.x - tol && a.y >= b.y - tol && a.x + a.w <= b.x + b.w + tol && a.y + a.h <= b.y + b.h + tol; }
+function hostOf(r, rooms) { if (OPEN_TYPES.includes(r.type) || isExt(r)) return null; return (rooms || S.P.rooms).find(h => h !== r && OPEN_TYPES.includes(h.type) && insideRect(r, h)) || null; }
+function netArea(r) { const n = netDims(r); let a = n.w * n.h; if (OPEN_TYPES.includes(r.type)) for (const k of S.P.rooms) if (k !== r && hostOf(k) === r) a -= k.w * k.h; return Math.max(0, a); }
 
 function buildRoomWalls(room) {
   room.wallIds = [];
@@ -1314,7 +1318,7 @@ function fixtureLayout(r) {
   out.push(place(u, 0, pw, 0.42, 'pia')); u += pw + 0.12;
   if (u + 0.4 <= Lf) { out.push(place(u, 0, 0.4, 0.62, 'vaso')); u += 0.52; }
   const boxW = Math.min(0.9, D);
-  if (Lf - u >= 0.8) out.push(place(Lf - 0.9, 0, 0.9, boxW, 'box'));
+  if (Lf - u >= 0.8 && !lavaboOf(r)) out.push(place(Lf - 0.9, 0, 0.9, boxW, 'box'));
   return out;
 }
 function drawWall(w, c) {
@@ -3004,7 +3008,8 @@ function roofBlock() { const b = roofBlocks(); return b.length ? b[0] : null; }
 /* blocos do telhado: a área dos cômodos fechados do último piso vira poucos retângulos grandes (casa em L = 2 telhados) */
 function roofBlocks() {
   const n = levelCount(), D = levelData(n - 1), base = S.P.settings.paredeAlt || 2.8;
-  const all = D.rooms.filter(r => !r.uncovered && !OPEN_TYPES.includes(r.type) && r.autoWalls !== false && !isExt(r));
+  /* cômodo fechado dentro de área coberta (ex.: lavabo no salão) fica debaixo da cobertura dela, sem telhado próprio */
+  const all = D.rooms.filter(r => !r.uncovered && !OPEN_TYPES.includes(r.type) && r.autoWalls !== false && !isExt(r) && !(hostOf(r, D.rooms) && !hostOf(r, D.rooms).uncovered));
   /* cômodos de pé-direito próprio (ex.: sala de 6 m) ganham telhado na sua altura */
   const hs = [...new Set(all.map(r => r.pd && r.pd > base + 0.05 ? r.pd : base))].sort((a, b) => b - a), out = [];
   const yb0 = levelElev(n - 1);
@@ -3753,7 +3758,7 @@ function designChecks(Pj, fp, add, ok) {
     if (nbs.some(x => !x.r || x.r.type !== 'quarto')) socialBath = true;
     for (const x of nbs) {
       if (x.r && x.r.type === 'cozinha') add('warn', 'Banheiro', b.name + ' abre direto para a cozinha. Muitos códigos sanitários não permitem; prefira abrir para um corredor ou hall.', 'Código sanitário / boa prática', { kind: 'room', id: b.id });
-      else if (x.r && (x.r.type === 'sala' || x.r.type === 'gourmet')) add('info', 'Banheiro', b.name + ' abre direto para ' + x.r.name.toLowerCase() + ': menos privacidade. O ideal é abrir para um corredor ou hall.', 'Boa prática', { kind: 'room', id: b.id });
+      else if (x.r && (x.r.type === 'sala' || x.r.type === 'gourmet') && !(lavaboOf(b) && OPEN_TYPES.includes(x.r.type))) add('info', 'Banheiro', b.name + ' abre direto para ' + x.r.name.toLowerCase() + ': menos privacidade. O ideal é abrir para um corredor ou hall.', 'Boa prática', { kind: 'room', id: b.id });
     }
   }
   if (baths.length && !socialBath && baths.every(b => doorsOf(b.id).length) && (Pj.rooms.some(r => r.type === 'sala') || Pj.rooms.filter(r => r.type === 'quarto').length > 1))
@@ -3806,7 +3811,7 @@ function designChecks(Pj, fp, add, ok) {
         if (along > 0 && along < 2.2 && lat < 0.25) add('info', 'Banheiro', b.name + ': o vaso fica de frente para a porta e aparece quando ela abre. Experimente "Louças na outra parede".', 'Boa prática', { kind: 'room', id: b.id });
       }
     }
-    if (fx.length && !fx.some(it => it.k === 'box')) add('info', 'Banheiro', b.name + ': não sobrou espaço para o box. Um banheiro completo pede cerca de 2,10 m no lado maior.', 'Boa prática', { kind: 'room', id: b.id });
+    if (fx.length && !fx.some(it => it.k === 'box') && !lavaboOf(b)) add('info', 'Banheiro', b.name + ': não sobrou espaço para o box. Um banheiro completo pede cerca de 2,10 m no lado maior.', 'Boa prática', { kind: 'room', id: b.id });
   }
   /* áreas molhadas */
   const wet = Pj.rooms.filter(r => ['banheiro', 'cozinha', 'servico'].includes(r.type));
@@ -4013,6 +4018,7 @@ function validate() {
   for (let i = 0; i < Pj.rooms.length; i++) for (let j = i + 1; j < Pj.rooms.length; j++) {
     const a = Pj.rooms[i], b = Pj.rooms[j];
     if (a.type === 'arvore' || b.type === 'arvore') continue;
+    if (hostOf(a) === b || hostOf(b) === a) continue;
     if (rectOverlap(a, b) > 0.05) add('warn', 'Cômodos', a.name + ' e ' + b.name + ' estão sobrepostos.', '', { kind: 'room', id: b.id });
   }
 
