@@ -767,8 +767,10 @@ function netDims(r) { const e = r.autoWalls ? S.P.settings.paredeEsp : 0; return
 /* lavabo, depósito… dentro de uma área aberta coberta (salão, garagem, varanda): a área aberta é a "casca" */
 function lavaboOf(r) { return /lavabo/i.test(r.name || ''); }
 function insideRect(a, b, tol) { tol = tol == null ? 0.01 : tol; return a.x >= b.x - tol && a.y >= b.y - tol && a.x + a.w <= b.x + b.w + tol && a.y + a.h <= b.y + b.h + tol; }
-function hostOf(r, rooms) { if (OPEN_TYPES.includes(r.type) || isExt(r)) return null; return (rooms || S.P.rooms).find(h => h !== r && OPEN_TYPES.includes(h.type) && insideRect(r, h)) || null; }
-function netArea(r) { const n = netDims(r); let a = n.w * n.h; if (OPEN_TYPES.includes(r.type)) for (const k of S.P.rooms) if (k !== r && hostOf(k) === r) a -= k.w * k.h; return Math.max(0, a); }
+/* cômodo dentro de área coberta aberta (lavabo no salão) ou debaixo da escada (despensa) */
+const isStair = r => /escad/i.test((r && r.name) || '');
+function hostOf(r, rooms) { if (OPEN_TYPES.includes(r.type) || isExt(r) || isStair(r)) return null; return (rooms || S.P.rooms).find(h => h !== r && (OPEN_TYPES.includes(h.type) || isStair(h)) && insideRect(r, h)) || null; }
+function netArea(r) { const n = netDims(r); let a = n.w * n.h; if (OPEN_TYPES.includes(r.type) || isStair(r)) for (const k of S.P.rooms) if (k !== r && hostOf(k) === r) a -= k.w * k.h; return Math.max(0, a); }
 
 function buildRoomWalls(room) {
   room.wallIds = [];
@@ -3488,10 +3490,14 @@ function buildStairs(r, y0, Ht, D, notes) {
     if (along) { if (o.side === 'left') startAtMin = true; else if (o.side === 'right') startAtMin = false; else { startAtMin = mid < (R.x0 + R.x1) / 2; sideMin = o.side === 'top'; } }
     else { if (o.side === 'top') startAtMin = true; else if (o.side === 'bottom') startAtMin = false; else { startAtMin = mid < (R.z0 + R.z1) / 2; sideMin = o.side === 'left'; } }
   }
+  /* cômodo debaixo da escada (ex.: despensa): ali o degrau vira laje inclinada de 20 cm, com o espaço livre embaixo */
+  const under = D.rooms.filter(q => q !== r && insideRect(q, r));
   const P = (a0, a1, b0, b1, ya, yb) => { /* a ao longo do comprimento (0 = início), b na largura */
     const A0 = startAtMin ? (along ? R.x0 : R.z0) + a0 : (along ? R.x1 : R.z1) - a1, A1 = startAtMin ? (along ? R.x0 : R.z0) + a1 : (along ? R.x1 : R.z1) - a0;
     const B0 = sideMin ? (along ? R.z0 : R.x0) + b0 : (along ? R.z1 : R.x1) - b1, B1 = sideMin ? (along ? R.z0 : R.x0) + b1 : (along ? R.z1 : R.x1) - b0;
-    return along ? rbox(A0, A1, B0, B1, ya, yb, M.mqConcreto) : rbox(B0, B1, A0, A1, ya, yb, M.mqConcreto);
+    const rc = along ? { x0: A0, x1: A1, z0: B0, z1: B1 } : { x0: B0, x1: B1, z0: A0, z1: A1 };
+    if (under.some(q => rOver(rc, { x0: q.x, x1: q.x + q.w, z0: q.y, z1: q.y + q.h }, 0.02))) ya = Math.max(ya, yb - 0.2);
+    return rbox(rc.x0, rc.x1, rc.z0, rc.z1, ya, yb, M.mqConcreto);
   };
   let tipo, tread;
   if ((n - 1) * 0.26 <= L - 0.05) {
