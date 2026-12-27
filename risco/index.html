@@ -3430,6 +3430,7 @@ function furnishRoom(r, D, y, notes) {
   else if (r.type === 'cozinha') { tryKitchen(); tryTable(8); }
   else if (r.type === 'servico' || /servi/.test(nm)) { const p = placeOn(C, 0.6, 0.55, 0.9, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 0.6, 0.55, y, 0.9, M.mqBranco); put.push('tanque'); } const q = placeOn(C, 0.62, 0.65, 0.9, sidesBy(C, false)); if (q) { fCaixa(R, q.side, 0.62, 0.65, y, 0.9, M.mqBranco); put.push('máquina de lavar'); } }
   else if (r.type === 'escritorio') { const p = placeOn(C, 1.2, 0.6, 0.75, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 1.2, 0.6, y, 0.75, M.mqMadeira); put.push('mesa de trabalho'); } trySofa(); }
+  else if (r.type === 'varanda' && Math.min(W, Hh) < 1.1) { /* passarela estreita: fica livre para passar */ }
   else if (r.type === 'varanda') { for (let k = 0; k < 2; k++) { const p = placeOn(C, 0.6, 0.6, 0.8, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 0.6, 0.6, y, 0.42, M.mqTecido); lbox(R, p.side, 0, 0.6, 0, 0.16, y, y + 0.8, M.mqTecido); put.push('poltrona'); } } }
   else if (r.type === 'gourmet' && r.fixtures) {
     /* equipamentos fixos já vêm do desenho (build3DLevel); aqui só a mesa e as cadeiras do arranjo */
@@ -4870,15 +4871,35 @@ function buildPlanta(paper) {
     if (!best || f.sc < best.sc) best = f;
   }
   const keep = S.P;
-  const codes = esqCodes();
   const val = validate();
+  /* andar de cima: paredes altas do andar de baixo (sala de pé-direito duplo) que passam pelo corte entram na planta, com as janelas que ficam acima do piso */
+  const lv = curLevel();
+  try {
+  if (lv > 0) {
+    const aug = JSON.parse(JSON.stringify(keep)), e0 = levelElev(lv);
+    for (let j = 0; j < lv; j++) {
+      const D = levelData(j), diff = e0 - levelElev(j);
+      for (const w of D.walls) if (w.type === 'parede' && !w.lot && w.alt > diff + 1.0) {
+        const nw = Object.assign(JSON.parse(JSON.stringify(w)), { id: 'L' + j + '_' + w.id, alt: +(w.alt - diff).toFixed(3), baixo: true }); delete nw.tv;
+        aug.walls.push(nw);
+        for (const o of D.openings) if (o.wallId === w.id) {
+          const z0 = (o.type === 'janela' ? o.sill : 0) - diff, z1 = (o.type === 'janela' ? o.sill : 0) + o.h - diff;
+          if (z1 <= 0.1) continue;
+          aug.openings.push(Object.assign(JSON.parse(JSON.stringify(o)), { id: 'L' + j + '_' + o.id, wallId: nw.id, sill: +Math.max(0, z0).toFixed(3), h: +(z1 - Math.max(0, z0)).toFixed(3) }));
+        }
+      }
+    }
+    S.P = aug;
+  }
+  const codes = esqCodes();
   if (best.rot && val.stats.recuos) {
     const m = { baixo: 'direita', cima: 'esquerda', esquerda: 'baixo', direita: 'cima' }, r2 = {};
     for (const kk in val.stats.recuos) r2[m[kk]] = val.stats.recuos[kk];
     val.stats.recuos = r2;
   }
-  if (best.rot) S.P = rotatedClone(keep);
-  try { return drawPlanta(best, codes, val); } finally { S.P = keep; }
+  if (best.rot) S.P = rotatedClone(S.P);
+  return drawPlanta(best, codes, val);
+  } finally { S.P = keep; }
 }
 function drawPlanta(cfg, codes, val) {
   const Pj = S.P, st = Pj.settings, { PW, PH, M, sc, area, paper, layout } = cfg;
@@ -4970,7 +4991,9 @@ function drawPlanta(cfg, codes, val) {
     for (const [u0, u1] of solidRanges(w)) {
       const A = { x: w.a.x + d.x * u0, y: w.a.y + d.y * u0 }, B = { x: w.a.x + d.x * u1, y: w.a.y + d.y * u1 };
       const pts = [{ x: A.x + n.x * h, y: A.y + n.y * h }, { x: B.x + n.x * h, y: B.y + n.y * h }, { x: B.x - n.x * h, y: B.y - n.y * h }, { x: A.x - n.x * h, y: A.y - n.y * h }];
-      s += '<polygon points="' + pts.map(P2).join(' ') + '" ' + (w.type === 'muro' ? (w.vazado ? 'fill="url(#cobogo)" stroke="#000" stroke-width="0.2"' : 'fill="url(#hatch)" stroke="#000" stroke-width="0.2"') : 'fill="#111" stroke="#111" stroke-width="0.05"') + '/>';
+      const baixa = w.type === 'parede' && w.alt <= 1.3;   /* mureta e guarda-corpo ficam abaixo do corte: só o contorno */
+      s += '<polygon points="' + pts.map(P2).join(' ') + '" ' + (w.type === 'muro' ? (w.vazado ? 'fill="url(#cobogo)" stroke="#000" stroke-width="0.2"' : 'fill="url(#hatch)" stroke="#000" stroke-width="0.2"') : baixa ? 'fill="#fff" stroke="#000" stroke-width="' + (w.vidro ? 0.14 : 0.22) + '"' : 'fill="#111" stroke="#111" stroke-width="0.05"') + '/>';
+      if (baixa && w.vidro) s += Ln(X(A.x), Y(A.y), X(B.x), Y(B.y), 0.1);
     }
   }
   /* esquadrias com código */
