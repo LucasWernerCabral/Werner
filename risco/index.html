@@ -812,7 +812,7 @@ function addRoom(type, rect, withWalls) {
   const n = S.P.rooms.filter(r => r.type === type).length + 1;
   const name = type === 'quarto' ? 'Quarto ' + n : (n > 1 ? T.label + ' ' + n : T.label);
   if (EXT_TYPES.includes(type)) withWalls = false;
-  const room = { id: uid(), type, name, x: R(rect.x), y: R(rect.y), w: R(rect.w), h: R(rect.h), wallIds: [], autoWalls: !!withWalls, fixtures: type === 'banheiro' };
+  const room = { id: uid(), type, name, x: R(rect.x), y: R(rect.y), w: R(rect.w), h: R(rect.h), wallIds: [], autoWalls: !!withWalls, fixtures: type === 'banheiro' || type === 'gourmet' };
   if (EXT_TYPES.includes(type)) room.uncovered = true;
   if (type === 'arvore') { room.especie = 'arvore'; room.altura = ESPECIES.arvore.h; }
   if (type === 'piscina') room.prof = 1.4;
@@ -1322,6 +1322,167 @@ function fixtureLayout(r) {
   if (Lf - u >= 0.8 && !lavaboOf(r)) out.push(place(Lf - 0.9, 0, 0.9, boxW, 'box'));
   return out;
 }
+/* ---------- área gourmet: churrasqueira, bancada com pia e freezer encostados num lado, mesa com cadeiras no espaço livre ---------- */
+const GOURMET_EQ = [['churrasqueira', 1.0, 0.65], ['bancada', 1.8, 0.6], ['freezer', 1.4, 0.75]];   /* largura × profundidade (m); o freezer é o nicho que cabe freezer horizontal, vertical ou cervejeira */
+const G_SENTAR = 0.75, G_TRAB = 0.45, G_CAD = 0.45;   /* espaço para puxar a cadeira, para trabalhar na bancada e largura da cadeira */
+const G_SIDES = ['esquerda', 'direita', 'cima', 'baixo'];
+const G_SIDE_LABEL = { esquerda: 'Lado esquerdo', direita: 'Lado direito', cima: 'Lado de cima', baixo: 'Lado de baixo' };
+function mesaOf(r) {
+  const m = r.mesa || {}, n = (v, a, b, d) => typeof v === 'number' && isFinite(v) && v >= a && v <= b ? v : d;
+  return { c: n(m.c, 0.6, 6, 2.0), l: n(m.l, 0.5, 2, 0.9), n: Math.round(n(m.n, 0, 30, 8)) };
+}
+function rectGap(a, b) { const dx = Math.max(0, b.x - (a.x + a.w), a.x - (b.x + b.w)), dy = Math.max(0, b.y - (a.y + a.h), a.y - (b.y + b.h)); return Math.hypot(dx, dy); }
+function rectHit(a, b) { return a.x < b.x + b.w - 1e-6 && a.x + a.w > b.x + 1e-6 && a.y < b.y + b.h - 1e-6 && a.y + a.h > b.y + 1e-6; }
+function grow(a, d) { return { x: a.x - d, y: a.y - d, w: a.w + 2 * d, h: a.h + 2 * d }; }
+/* lado do cômodo encostado num muro de divisa (não a frente), senão numa parede, senão o esquerdo */
+function gourmetSide(r, D) {
+  if (G_SIDES.includes(r.eqSide)) return r.eqSide;
+  D = D || S.P;
+  const mine = new Set(); for (const k of D.rooms) if (k !== r && hostOf(k, D.rooms) === r) for (const id of k.wallIds || []) mine.add(id);
+  let walls = D.walls.filter(w => !mine.has(w.id));
+  const fr = S.P.settings.frente, E = 0.12;
+  const seg = s => s === 'esquerda' ? [r.x, r.y, r.x, r.y + r.h] : s === 'direita' ? [r.x + r.w, r.y, r.x + r.w, r.y + r.h] : s === 'cima' ? [r.x, r.y, r.x + r.w, r.y] : [r.x, r.y + r.h, r.x + r.w, r.y + r.h];
+  const along = (w, s) => {
+    const [x0, y0, x1, y1] = seg(s), vert = x0 === x1;
+    if (vert ? Math.abs(w.a.x - w.b.x) > 0.01 || Math.abs(w.a.x - x0) > E : Math.abs(w.a.y - w.b.y) > 0.01 || Math.abs(w.a.y - y0) > E) return 0;
+    const a0 = vert ? Math.min(w.a.y, w.b.y) : Math.min(w.a.x, w.b.x), a1 = vert ? Math.max(w.a.y, w.b.y) : Math.max(w.a.x, w.b.x);
+    return Math.max(0, Math.min(a1, vert ? y1 : x1) - Math.max(a0, vert ? y0 : x0));
+  };
+  for (const s of G_SIDES) if (s !== fr && walls.some(w => w.type === 'muro' && w.lot && lotWallSide(w) !== fr && along(w, s) >= 1)) return s;
+  for (const s of G_SIDES) if (s !== fr && walls.some(w => w.type === 'parede' && along(w, s) >= 1)) return s;
+  return 'esquerda';
+}
+const G_CACHE = new Map();
+function gourmetLayout(r, D) {
+  D = D || S.P;
+  const rooms = D.rooms, walls = D.walls, openings = D.openings;
+  const hosted = rooms.filter(k => k !== r && hostOf(k, rooms) === r);
+  const doorsNear = openings.filter(o => o.type === 'porta').map(o => ({ o, w: walls.find(w => w.id === o.wallId) })).filter(x => x.w && x.w.type === 'parede' && rectHit(grow({ x: Math.min(x.w.a.x, x.w.b.x), y: Math.min(x.w.a.y, x.w.b.y), w: Math.abs(x.w.a.x - x.w.b.x), h: Math.abs(x.w.a.y - x.w.b.y) }, 0.1), grow(r, 0.01)));
+  const key = JSON.stringify([r.x, r.y, r.w, r.h, r.eqSide, r.eqFlip, r.mesa, r.fixtures, S.P.settings.frente, S.P.settings.paredeEsp, hosted.map(k => [k.x, k.y, k.w, k.h]), doorsNear.map(x => [x.o.t, x.o.w, x.o.desc || '', x.w.a, x.w.b])]);
+  const hit = G_CACHE.get(r.id); if (hit && hit.key === key) return hit.out;
+  const e = S.P.settings.paredeEsp / 2;
+  const IN = { x: r.x + e, y: r.y + e, w: r.w - 2 * e, h: r.h - 2 * e };
+  const side = gourmetSide(r, D), alongY = side === 'esquerda' || side === 'direita';
+  const L = alongY ? IN.h : IN.w;
+  const fr = S.P.settings.frente;
+  const autoFlip = alongY ? fr === 'baixo' : fr === 'direita';
+  const flip = r.eqFlip ? !autoFlip : autoFlip;
+  const rectAt = (u, v, du, dv) => {
+    if (flip) u = L - u - du;
+    if (side === 'esquerda') return { x: IN.x + v, y: IN.y + u, w: dv, h: du };
+    if (side === 'direita') return { x: IN.x + IN.w - v - dv, y: IN.y + u, w: dv, h: du };
+    if (side === 'cima') return { x: IN.x + u, y: IN.y + v, w: du, h: dv };
+    return { x: IN.x + u, y: IN.y + IN.h - v - dv, w: du, h: dv };
+  };
+  /* obstáculos: cômodos dentro do salão (lavabo) e a frente das portas */
+  const obst = hosted.map(k => grow({ x: k.x, y: k.y, w: k.w, h: k.h }, e));
+  for (const { o, w } of doorsNear) {
+    const d = wallDir(w), n = wallNormal(w), slide = /correr|vão livre/i.test(o.desc || ''), dep = slide ? 0.6 : Math.max(0.8, o.w);
+    const a = { x: w.a.x + d.x * (o.t - o.w / 2 - 0.05), y: w.a.y + d.y * (o.t - o.w / 2 - 0.05) }, b = { x: w.a.x + d.x * (o.t + o.w / 2 + 0.05), y: w.a.y + d.y * (o.t + o.w / 2 + 0.05) };
+    for (const sg of [1, -1]) { const pts = [a, b, { x: a.x + n.x * dep * sg, y: a.y + n.y * dep * sg }, { x: b.x + n.x * dep * sg, y: b.y + n.y * dep * sg }]; const x0 = Math.min(...pts.map(p => p.x)), y0 = Math.min(...pts.map(p => p.y)); obst.push({ x: x0, y: y0, w: Math.max(...pts.map(p => p.x)) - x0, h: Math.max(...pts.map(p => p.y)) - y0, door: true }); }
+  }
+  const items = [], missing = [];
+  let u = 0.05;
+  if (r.fixtures) for (const [k, du, dv] of GOURMET_EQ) {
+    let ok = null;
+    for (let uu = u; uu + du <= L + 1e-6; uu += 0.05) { const rc = rectAt(uu, 0, du, dv); if (!obst.some(ob => rectHit(rc, ob))) { ok = { uu, rc }; break; } }
+    if (!ok) { missing.push(k); continue; }
+    const it = Object.assign({ k, side }, ok.rc);
+    if (k === 'bancada') { const prev = items.length && items[items.length - 1].k === 'churrasqueira'; const cu = prev ? du - 0.45 : 0.45; it.cuba = rectAt(ok.uu + cu - 0.25, 0.1, 0.5, 0.4); }
+    if (k === 'churrasqueira') it.back = rectAt(ok.uu, 0, du, 0.1);   /* parede própria atrás (não encosta no muro) */
+    items.push(it); u = ok.uu + du + (k === 'churrasqueira' ? 0 : 0.1);
+  }
+  /* mesa: procura o lugar com mais folga, com espaço para puxar as cadeiras */
+  const m = mesaOf(r);
+  let mesa = null, mesaFail = false;
+  if (r.fixtures && m.n > 0) {
+    const cap = Math.max(1, Math.floor(m.c / 0.6 + 1e-6));
+    let sA, sB, ends;
+    if (m.n <= 2 * cap) { sA = Math.ceil(m.n / 2); sB = Math.floor(m.n / 2); ends = 0; } else { sA = sB = cap; ends = Math.min(2, m.n - 2 * cap); }
+    const seated = sA + sB + ends;
+    const block = items.map(it => grow(it, G_TRAB)).concat(obst);
+    const bounds = IN;
+    let best = null;
+    for (const along of [true, false]) {
+      const tw = along === alongY ? m.l : m.c, th = along === alongY ? m.c : m.l;   /* mesa no sentido do lado dos equipamentos ou atravessada */
+      const longX = tw >= th;
+      for (let x = bounds.x; x + tw <= bounds.x + bounds.w + 1e-6; x += 0.05) for (let y = bounds.y; y + th <= bounds.y + bounds.h + 1e-6; y += 0.05) {
+        const T = { x, y, w: tw, h: th };
+        const zones = [longX ? { x, y: y - G_SENTAR, w: tw, h: th + 2 * G_SENTAR } : { x: x - G_SENTAR, y, w: tw + 2 * G_SENTAR, h: th }];
+        if (ends) { const c = longX ? y + th / 2 : x + tw / 2; zones.push(longX ? { x: x - G_SENTAR, y: c - 0.275, w: tw + 2 * G_SENTAR, h: 0.55 } : { x: c - 0.275, y: y - G_SENTAR, w: 0.55, h: th + 2 * G_SENTAR }); }
+        if (zones.some(z => z.x < bounds.x - 1e-6 || z.y < bounds.y - 1e-6 || z.x + z.w > bounds.x + bounds.w + 1e-6 || z.y + z.h > bounds.y + bounds.h + 1e-6)) continue;
+        if (zones.some(z => block.some(b => rectHit(z, b)))) continue;
+        let sc = Infinity;
+        for (const z of zones) { for (const b of block) sc = Math.min(sc, rectGap(z, b)); sc = Math.min(sc, z.x - bounds.x + 0.3, z.y - bounds.y + 0.3, bounds.x + bounds.w - z.x - z.w + 0.3, bounds.y + bounds.h - z.y - z.h + 0.3); }
+        const real = sc; sc += along ? 0.3 : 0;   /* mesa paralela aos equipamentos: deixa um corredor livre do outro lado */
+        if (!best || sc > best.sc + 1e-9) best = { sc, real, T, longX };
+      }
+    }
+    if (best) {
+      const T = best.T, chairs = [], L2 = best.longX ? T.w : T.h, ch = G_CAD;
+      const row = (k, sgn) => { for (let i = 0; i < k; i++) { const c = (i + 0.5) * L2 / k; if (best.longX) chairs.push({ x: T.x + c - ch / 2, y: sgn < 0 ? T.y - ch + 0.08 : T.y + T.h - 0.08, w: ch, h: ch, dir: sgn < 0 ? 'cima' : 'baixo' }); else chairs.push({ x: sgn < 0 ? T.x - ch + 0.08 : T.x + T.w - 0.08, y: T.y + c - ch / 2, w: ch, h: ch, dir: sgn < 0 ? 'esquerda' : 'direita' }); } };
+      row(sA, -1); row(sB, 1);
+      if (ends >= 1) chairs.push(best.longX ? { x: T.x - ch + 0.08, y: T.y + T.h / 2 - ch / 2, w: ch, h: ch, dir: 'esquerda' } : { x: T.x + T.w / 2 - ch / 2, y: T.y - ch + 0.08, w: ch, h: ch, dir: 'cima' });
+      if (ends >= 2) chairs.push(best.longX ? { x: T.x + T.w - 0.08, y: T.y + T.h / 2 - ch / 2, w: ch, h: ch, dir: 'direita' } : { x: T.x + T.w / 2 - ch / 2, y: T.y + T.h - 0.08, w: ch, h: ch, dir: 'baixo' });
+      mesa = Object.assign({ c: m.c, l: m.l, n: m.n, seated, folga: best.real, chairs }, T);
+    } else mesaFail = true;
+  }
+  /* lugar do nome do cômodo: o ponto mais longe dos móveis */
+  let label = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+  const solid = items.map(it => ({ x: it.x, y: it.y, w: it.w, h: it.h })).concat(hosted.map(k => ({ x: k.x, y: k.y, w: k.w, h: k.h })), mesa ? [grow(mesa, 0.5)] : []);
+  if (solid.length) {
+    let bl = -1;
+    for (let x = IN.x + 0.75; x <= IN.x + IN.w - 0.75; x += 0.1) for (let y = IN.y + 0.35; y <= IN.y + IN.h - 0.7; y += 0.1) {
+      const p = { x: x - 0.75, y: y - 0.35, w: 1.5, h: 1.05 };   /* o texto desce mais do que sobe (nome, área e medidas) */ let d = Infinity; for (const b of solid) d = Math.min(d, rectHit(p, b) ? -1 : rectGap(p, b)); if (d > bl) { bl = d; label = { x, y }; }
+    }
+  }
+  const out = { side, items, missing, mesa, mesaFail, label, faltam: mesa ? Math.max(0, m.n - mesa.seated) : 0 };
+  G_CACHE.set(r.id, { key, out });
+  return out;
+}
+function roomLabelPt(r) { return r.type === 'gourmet' && r.fixtures ? gourmetLayout(r).label : { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
+function drawGourmet(r, c) {
+  const L = gourmetLayout(r), lw = 1.2 / V.s;
+  c.lineWidth = lw; c.strokeStyle = C.ink; c.fillStyle = C.panel;
+  const tag = (t, it) => { if (V.s < 38) return; c.save(); c.fillStyle = C.muted; c.font = '600 ' + (0.13).toFixed(3) + 'px Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const vert = it.h > it.w * 1.2; c.translate(it.x + it.w / 2, it.y + it.h / 2); if (vert) c.rotate(-Math.PI / 2); c.fillText(t, 0, 0); c.restore(); };
+  for (const it of L.items) {
+    if (it.k === 'churrasqueira') {
+      c.beginPath(); c.rect(it.x, it.y, it.w, it.h); c.fill(); c.stroke();
+      c.fillStyle = C.wall; c.fillRect(it.back.x, it.back.y, it.back.w, it.back.h); c.fillStyle = C.panel;
+      const g = grow(it, -0.14); c.beginPath(); c.rect(g.x, g.y, g.w, g.h); c.stroke();
+      c.globalAlpha = 0.5; c.beginPath(); const hz = g.w >= g.h; for (let t = 0.06; t < (hz ? g.w : g.h); t += 0.06) { if (hz) { c.moveTo(g.x + t, g.y); c.lineTo(g.x + t, g.y + g.h); } else { c.moveTo(g.x, g.y + t); c.lineTo(g.x + g.w, g.y + t); } } c.stroke(); c.globalAlpha = 1;
+      tag('churrasqueira', it);
+    } else if (it.k === 'bancada') {
+      c.beginPath(); c.rect(it.x, it.y, it.w, it.h); c.fill(); c.stroke();
+      const q = it.cuba; c.beginPath(); if (c.roundRect) c.roundRect(q.x, q.y, q.w, q.h, 0.06); else c.rect(q.x, q.y, q.w, q.h); c.stroke();
+    } else if (it.k === 'freezer') {
+      c.setLineDash([4 / V.s, 3 / V.s]); c.beginPath(); c.rect(it.x, it.y, it.w, it.h); c.stroke(); c.setLineDash([]);
+      tag('freezer', it);
+    }
+  }
+  const M = L.mesa;
+  if (M) {
+    for (const ch of M.chairs) { c.beginPath(); c.rect(ch.x, ch.y, ch.w, ch.h); c.fill(); c.stroke(); const b = ch.dir === 'cima' ? { x: ch.x, y: ch.y, w: ch.w, h: 0.06 } : ch.dir === 'baixo' ? { x: ch.x, y: ch.y + ch.h - 0.06, w: ch.w, h: 0.06 } : ch.dir === 'esquerda' ? { x: ch.x, y: ch.y, w: 0.06, h: ch.h } : { x: ch.x + ch.w - 0.06, y: ch.y, w: 0.06, h: ch.h }; c.fillStyle = C.ink; c.fillRect(b.x, b.y, b.w, b.h); c.fillStyle = C.panel; }
+    c.fillStyle = DARK ? '#5a4636' : '#c9a882'; c.beginPath(); c.rect(M.x, M.y, M.w, M.h); c.fill(); c.stroke(); c.fillStyle = C.panel;
+  }
+}
+/* TV na parede: largura e altura da tela 16:9 pela polegada */
+function tvDims(p) { const d = p * 0.0254; return { w: d * 0.8716 + 0.02, h: d * 0.4903 + 0.02 }; }
+function tvRect(w) {
+  const tv = w.tv; if (!tv) return null;
+  const d = wallDir(w), n = wallNormal(w), s = tv.lado || 1, dm = tvDims(tv.pol || 55), off = w.esp / 2;
+  const a = { x: w.a.x + d.x * (tv.t - dm.w / 2) + n.x * s * off, y: w.a.y + d.y * (tv.t - dm.w / 2) + n.y * s * off };
+  const b = { x: w.a.x + d.x * (tv.t + dm.w / 2) + n.x * s * (off + 0.07), y: w.a.y + d.y * (tv.t + dm.w / 2) + n.y * s * (off + 0.07) };
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y), dims: dm, s, n, d };
+}
+function drawTV(w, c) {
+  const R = tvRect(w); if (!R) return;
+  c.fillStyle = C.ink; c.fillRect(R.x, R.y, R.w, R.h);
+  if (V.s < 30) return;
+  c.save(); c.fillStyle = C.ink; c.font = '700 0.14px Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const mx = R.x + R.w / 2 + R.n.x * R.s * 0.34, my = R.y + R.h / 2 + R.n.y * R.s * 0.34; c.translate(mx, my); if (Math.abs(R.d.y) > Math.abs(R.d.x)) c.rotate(-Math.PI / 2);
+  c.fillText('TV ' + (w.tv.pol || 55) + '″', 0, 0); c.restore();
+}
 function drawWall(w, c) {
   c.lineCap = 'square';
   c.lineWidth = w.esp;
@@ -1444,12 +1605,14 @@ function render2D() {
     if (r.type === 'arvore') continue;
     if (!r.autoWalls) { ctx.strokeStyle = C.muted; ctx.lineWidth = 1 / V.s; ctx.setLineDash([4 / V.s, 4 / V.s]); ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.setLineDash([]); }
     if (r.type === 'banheiro' && r.fixtures) drawFixtures(r, ctx);
+    if (r.type === 'gourmet' && r.fixtures) drawGourmet(r, ctx);
   }
   drawBg(ctx);
   const ws = S.P.walls.slice().sort((a, b) => (a.type === 'muro' ? 0 : 1) - (b.type === 'muro' ? 0 : 1));
   const eraseHits = S.erase ? S.erase.hits : null;
   for (const w of ws) { drawWall(w, ctx); }
   for (const o of S.P.openings) drawOpening(o, ctx);
+  for (const w of S.P.walls) if (w.tv) drawTV(w, ctx);
   for (const r of S.P.rooms) if (r.type === 'arvore') drawTree2D(r, ctx);
   if (eraseHits && eraseHits.size) {
     ctx.strokeStyle = C.err; ctx.globalAlpha = 0.55;
@@ -1543,7 +1706,7 @@ function drawLabels() {
     const a = w2s({ x: r.x, y: r.y }), b = w2s({ x: r.x + r.w, y: r.y + r.h });
     const pw = b.x - a.x, ph = b.y - a.y;
     if (pw < 46 || ph < 30) continue;
-    const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    const lp = w2s(roomLabelPt(r)), cx = lp.x, cy = lp.y;
     const big = pw > 110 && ph > 56;
     const sub = r.type === 'arvore' ? fmt(r.altura || especieOf(r).h, 1) + ' m de altura' : r.type === 'piscina' ? fmt(r.w) + ' × ' + fmt(r.h) + ' m' : fmtA(netArea(r));
     haloText(r.name, cx, cy - (big ? 9 : 6), '800 ' + (tab ? 15 : (big ? 14 : 12)) + 'px Archivo, sans-serif', C.ink);
@@ -2565,6 +2728,34 @@ function build3DLevel(D, y0, idx, active, opt) {
       }
     }
   }
+  /* área gourmet: churrasqueira com parede própria e chaminé, bancada com pia e freezer */
+  for (const r of D.rooms) if (r.type === 'gourmet' && r.fixtures && !(opt.voids && opt.voids.has(r.id))) {
+    const G = gourmetLayout(r, D), alongY = G.side === 'esquerda' || G.side === 'direita', top = (r.pd || S.P.settings.paredeAlt || 2.8);
+    const conc = treeMat('gConcreto', 0xcfc6b8), dark = treeMat('gBrasa', 0x2b2522), tampo = treeMat('gTampo', 0x3d3f42, { roughness: 0.35, flatShading: false }), inox = treeMat('gInox', 0xc9cdd2, { roughness: 0.3, metalness: 0.5, flatShading: false }), branco = treeMat('gBranco', 0xf4f4f2, { roughness: 0.4, flatShading: false });
+    const rb = (q, a, b, m) => box(q.w, b - a, q.h, m, q.x + q.w / 2, y0 + (a + b) / 2, q.y + q.h / 2);
+    for (const it of G.items) {
+      if (it.k === 'churrasqueira') {
+        const B = it.back, F = alongY ? { x: B.x === it.x ? it.x + B.w : it.x, y: it.y, w: it.w - B.w, h: it.h } : { x: it.x, y: B.y === it.y ? it.y + B.h : it.y, w: it.w, h: it.h - B.h };
+        rb(it, 0, 0.9, conc); rb(B, 0, top, wallMat);
+        const p1 = alongY ? { x: F.x, y: F.y, w: F.w, h: 0.1 } : { x: F.x, y: F.y, w: 0.1, h: F.h }, p2 = alongY ? { x: F.x, y: F.y + F.h - 0.1, w: F.w, h: 0.1 } : { x: F.x + F.w - 0.1, y: F.y, w: 0.1, h: F.h };
+        rb(p1, 0.9, 1.55, conc); rb(p2, 0.9, 1.55, conc);
+        rb(alongY ? { x: F.x, y: F.y + 0.1, w: F.w, h: F.h - 0.2 } : { x: F.x + 0.1, y: F.y, w: F.w - 0.2, h: F.h }, 0.9, 0.95, dark);
+        rb(F, 1.55, 2.0, conc);
+        const cw = 0.4, cd = 0.35, cx = alongY ? (B.x === it.x ? F.x : F.x + F.w - cd) : F.x + F.w / 2 - cw / 2, cz = alongY ? F.y + F.h / 2 - cw / 2 : (B.y === it.y ? F.y : F.y + F.h - cd);
+        rb(alongY ? { x: cx, y: cz, w: cd, h: cw } : { x: cx, y: cz, w: cw, h: cd }, 2.0, top + 1.0, conc);
+      } else if (it.k === 'bancada') {
+        rb(it, 0, 0.86, branco); rb(grow(it, 0.01), 0.86, 0.9, tampo); rb(it.cuba, 0.9, 0.905, inox);
+      } else if (it.k === 'freezer') {
+        rb(grow(it, -0.04), 0, 0.88, branco);
+      }
+    }
+  }
+  /* TV presa na parede */
+  for (const w of D.walls) if (w.tv && !(w.type === 'parede' && S.cut && active)) {
+    const R = tvRect(w); if (!R) continue;
+    const d = wallDir(w), ang = Math.atan2(d.y, d.x), t = w.tv.t, off = (w.esp / 2 + 0.035) * R.s;
+    box(R.dims.w, R.dims.h, 0.05, treeMat('gTV', 0x111214, { roughness: 0.25, flatShading: false }), w.a.x + d.x * t + R.n.x * off, y0 + (w.tv.alt || 1.35), w.a.y + d.y * t + R.n.y * off, -ang);
+  }
   for (const w of D.walls) {
     const L = wallLen(w); if (L < 0.01) continue;
     const d = wallDir(w), ang = Math.atan2(d.y, d.x);
@@ -3240,6 +3431,23 @@ function furnishRoom(r, D, y, notes) {
   else if (r.type === 'servico' || /servi/.test(nm)) { const p = placeOn(C, 0.6, 0.55, 0.9, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 0.6, 0.55, y, 0.9, M.mqBranco); put.push('tanque'); } const q = placeOn(C, 0.62, 0.65, 0.9, sidesBy(C, false)); if (q) { fCaixa(R, q.side, 0.62, 0.65, y, 0.9, M.mqBranco); put.push('máquina de lavar'); } }
   else if (r.type === 'escritorio') { const p = placeOn(C, 1.2, 0.6, 0.75, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 1.2, 0.6, y, 0.75, M.mqMadeira); put.push('mesa de trabalho'); } trySofa(); }
   else if (r.type === 'varanda') { for (let k = 0; k < 2; k++) { const p = placeOn(C, 0.6, 0.6, 0.8, sidesBy(C, false)); if (p) { fCaixa(R, p.side, 0.6, 0.6, y, 0.42, M.mqTecido); lbox(R, p.side, 0, 0.6, 0, 0.16, y, y + 0.8, M.mqTecido); put.push('poltrona'); } } }
+  else if (r.type === 'gourmet' && r.fixtures) {
+    /* equipamentos fixos já vêm do desenho (build3DLevel); aqui só a mesa e as cadeiras do arranjo */
+    const G = gourmetLayout(r, D), T = G.mesa;
+    if (G.items.length) put.push(G.items.map(it => ({ churrasqueira: 'churrasqueira com parede própria e chaminé', bancada: 'bancada com pia', freezer: 'nicho de freezer ou cervejeira' })[it.k]).join(', '));
+    if (T) {
+      const esc = treeMat('mqMadeiraEsc', 0x3b2a20, { roughness: 0.55, flatShading: false }), cad = M.mqMadeira;
+      rbox(T.x, T.x + T.w, T.y, T.y + T.h, y + 0.7, y + 0.77, esc);
+      const lx = T.w >= T.h; for (const f of [0.18, 0.82]) { const a = lx ? T.x + T.w * f : T.x + T.w / 2, b = lx ? T.y + T.h / 2 : T.y + T.h * f; rbox(lx ? a - 0.06 : T.x + 0.1, lx ? a + 0.06 : T.x + T.w - 0.1, lx ? T.y + 0.1 : b - 0.06, lx ? T.y + T.h - 0.1 : b + 0.06, y, y + 0.7, esc); }
+      for (const ch of T.chairs) {
+        rbox(ch.x, ch.x + ch.w, ch.y, ch.y + ch.h, y + 0.42, y + 0.46, cad);
+        for (const [px, pz] of [[ch.x + 0.03, ch.y + 0.03], [ch.x + ch.w - 0.06, ch.y + 0.03], [ch.x + 0.03, ch.y + ch.h - 0.06], [ch.x + ch.w - 0.06, ch.y + ch.h - 0.06]]) rbox(px, px + 0.03, pz, pz + 0.03, y, y + 0.42, cad);
+        const bk = ch.dir === 'cima' ? [ch.x, ch.x + ch.w, ch.y, ch.y + 0.04] : ch.dir === 'baixo' ? [ch.x, ch.x + ch.w, ch.y + ch.h - 0.04, ch.y + ch.h] : ch.dir === 'esquerda' ? [ch.x, ch.x + 0.04, ch.y, ch.y + ch.h] : [ch.x + ch.w - 0.04, ch.x + ch.w, ch.y, ch.y + ch.h];
+        rbox(bk[0], bk[1], bk[2], bk[3], y + 0.46, y + 0.92, cad);
+      }
+      put.push('mesa de ' + fmt(T.c) + ' × ' + fmt(T.l) + ' m com ' + T.seated + ' cadeiras');
+    }
+  }
   else if (r.type === 'gourmet') { const p = placeOn(C, 1.8, 0.6, 0.9, sidesBy(C, false)); if (p) { fBancada(R, p.side, 1.8, y); lbox(R, p.side, 0.3, 0.9, 0, 0.45, y + 0.9, y + 2.4, M.mqConcreto); put.push('churrasqueira com bancada'); } tryTable(6); }
   else if (r.type === 'garagem' || (r.type === 'outro' && /garag/.test(nm))) {
     /* o carro entra de frente pelo lado da entrada: comprido no sentido rua → fundo; cabe uma vaga de 2,50 m por carro */
@@ -3795,6 +4003,8 @@ function designChecks(Pj, fp, add, ok) {
   const bathFix = {};
   for (const b of baths) if (b.fixtures) bathFix[b.id] = fixtureLayout(b);
   const FIXN = { pia: 'na pia', vaso: 'no vaso', box: 'no box', banheira: 'na banheira' };
+  const GN = { churrasqueira: 'na churrasqueira', bancada: 'na bancada', freezer: 'no freezer' };
+  const gourm = Pj.rooms.filter(r => r.type === 'gourmet' && r.fixtures).map(r => { const G = gourmetLayout(r); return { r, solid: G.items.map(it => Object.assign({ nm: GN[it.k] }, it)).concat(G.mesa ? [Object.assign({ nm: 'na mesa' }, G.mesa)].concat(G.mesa.chairs.map(c => Object.assign({ nm: 'numa cadeira' }, c))) : []) }; });
   for (const { l, sw } of sweeps) {
     const o = l.o, w = l.w, dW = wallDir(w);
     const hitWall = paredes.find(w2 => w2 !== w && !(Math.abs(lineOff(w2.a, w.a, dW)) < 0.03 && Math.abs(lineOff(w2.b, w.a, dW)) < 0.03) && sw.pts.some(p => segDist(p, w2.a, w2.b) < w2.esp / 2));
@@ -3802,6 +4012,10 @@ function designChecks(Pj, fp, add, ok) {
     for (const id in bathFix) {
       const hit = bathFix[id].find(it => sw.pts.some(p => p.x > it.x - 0.02 && p.x < it.x + it.w + 0.02 && p.y > it.y - 0.02 && p.y < it.y + it.h + 0.02));
       if (hit) add('warn', 'Banheiro', 'A porta do ' + RM(id).name.toLowerCase() + ' bate ' + FIXN[hit.k] + ' ao abrir. Inverta a dobradiça, abra para fora, use porta de correr ou toque em "Inverter louças".', 'Boa prática', { kind: 'opening', id: o.id });
+    }
+    for (const g of gourm) {
+      const hit = g.solid.find(it => sw.pts.some(p => p.x > it.x - 0.02 && p.x < it.x + it.w + 0.02 && p.y > it.y - 0.02 && p.y < it.y + it.h + 0.02));
+      if (hit) add('warn', 'Portas', 'Porta de ' + fmtM(o.w) + ' bate ' + hit.nm + ' de ' + g.r.name.toLowerCase() + ' ao abrir. Inverta o lado de abertura ou a dobradiça.', 'Boa prática', { kind: 'opening', id: o.id });
     }
   }
   for (let i = 0; i < sweeps.length; i++) for (let j = i + 1; j < sweeps.length; j++) {
@@ -3997,6 +4211,27 @@ function validate() {
       }
       if (lot && (c.x < lot.x || c.x > lot.x + lot.w || c.y < lot.y || c.y > lot.y + lot.h)) add('warn', 'Paisagismo', t.name + ' está fora do terreno.', '', tgt);
     }
+  }
+
+  /* --- área gourmet: equipamentos, mesa e churrasqueira na divisa --- */
+  for (const r of Pj.rooms) if (r.type === 'gourmet' && r.fixtures) {
+    const G = gourmetLayout(r), tgt = { kind: 'room', id: r.id }, m = mesaOf(r);
+    const NM = { churrasqueira: 'a churrasqueira (1,00 m)', bancada: 'a bancada com pia (1,80 m)', freezer: 'o nicho do freezer (1,40 m)' };
+    if (G.missing.length) add('info', 'Área gourmet', r.name + ': não coube ' + G.missing.map(k => NM[k]).join(', ') + ' no ' + G_SIDE_LABEL[G.side].toLowerCase() + '. Mude os equipamentos de lado ou aumente o cômodo.', '', tgt);
+    if (G.mesaFail) add('warn', 'Área gourmet', r.name + ': a mesa de ' + fmt(m.c) + ' × ' + fmt(m.l) + ' m com ' + m.n + ' lugares não cabe com ' + fmt(G_SENTAR) + ' m para puxar as cadeiras e ' + fmt(G_TRAB) + ' m livres na frente da bancada. Aumente o cômodo, mude os equipamentos de lado ou use uma mesa menor.', 'Boa prática', tgt);
+    if (G.faltam) add('info', 'Área gourmet', r.name + ': a mesa de ' + fmt(m.c) + ' m acomoda ' + G.mesa.seated + ' cadeiras; faltam ' + G.faltam + ' lugar(es).', '', tgt);
+    const ch = G.items.find(it => it.k === 'churrasqueira');
+    if (ch && Pj.lot) {
+      const fr = st.frente, near = Pj.walls.some(w => w.type === 'muro' && w.lot && lotWallSide(w) !== fr && segDist({ x: ch.back.x + ch.back.w / 2, y: ch.back.y + ch.back.h / 2 }, w.a, w.b) < w.esp / 2 + 0.25);
+      if (near) add('info', 'Vizinhança', r.name + ': a churrasqueira fica junto ao muro da divisa. A planta já mostra uma parede própria atrás dela, com isolamento e sem encostar no muro, e a chaminé passa acima da cobertura. O Código Civil não deixa encostar fogões, fornos e chaminés na parede divisória.', 'Código Civil, art. 1.308', tgt);
+    }
+  }
+  /* --- TV na parede: não pode ficar sobre porta ou janela --- */
+  for (const w of Pj.walls) if (w.tv) {
+    const dm = tvDims(w.tv.pol || 55), z0 = (w.tv.alt || 1.35) - dm.h / 2, z1 = z0 + dm.h;
+    const o = Pj.openings.find(o => o.wallId === w.id && Math.abs(o.t - w.tv.t) < (o.w + dm.w) / 2 && (o.type === 'porta' ? 0 : o.sill) < z1 && (o.type === 'porta' ? 0 : o.sill) + o.h > z0);
+    if (o) add('warn', 'Funcionalidade', 'A TV de ' + (w.tv.pol || 55) + '″ fica em cima de uma ' + (o.type === 'porta' ? 'porta' : 'janela') + '. Mude a TV de lugar na parede.', '', { kind: 'wall', id: w.id });
+    if (w.tv.t - dm.w / 2 < -0.01 || w.tv.t + dm.w / 2 > wallLen(w) + 0.01) add('warn', 'Funcionalidade', 'A TV de ' + (w.tv.pol || 55) + '″ (' + fmt(dm.w) + ' m de largura) passa da ponta da parede.', '', { kind: 'wall', id: w.id });
   }
 
   /* --- cômodos --- */
@@ -4692,6 +4927,42 @@ function drawPlanta(cfg, codes, val) {
     else if (h >= w) s += '<rect x="' + x + '" y="' + y + '" width="' + w.toFixed(2) + '" height="' + (h * 0.3).toFixed(2) + '" fill="#fff" stroke="#000" stroke-width="0.18"/><ellipse cx="' + (x + w / 2).toFixed(2) + '" cy="' + (y + h * 0.65).toFixed(2) + '" rx="' + (w * 0.45).toFixed(2) + '" ry="' + (h * 0.35).toFixed(2) + '" fill="#fff" stroke="#000" stroke-width="0.18"/>';
     else s += '<rect x="' + x + '" y="' + y + '" width="' + (w * 0.3).toFixed(2) + '" height="' + h.toFixed(2) + '" fill="#fff" stroke="#000" stroke-width="0.18"/><ellipse cx="' + (x + w * 0.65).toFixed(2) + '" cy="' + (y + h / 2).toFixed(2) + '" rx="' + (w * 0.35).toFixed(2) + '" ry="' + (h * 0.45).toFixed(2) + '" fill="#fff" stroke="#000" stroke-width="0.18"/>';
   }
+  /* área gourmet: churrasqueira, bancada com pia, freezer, mesa e cadeiras */
+  const RX = (q, extra) => '<rect x="' + X(q.x) + '" y="' + Y(q.y) + '" width="' + (q.w * k).toFixed(2) + '" height="' + (q.h * k).toFixed(2) + '" ' + (extra || 'fill="#fff" stroke="#000" stroke-width="0.18"') + '/>';
+  const tagP = (q, txt, fs) => { const vert = q.h > q.w * 1.2, cx = X(q.x + q.w / 2), cy = Y(q.y + q.h / 2); return T(cx + (vert ? fs * 0.35 : 0), cy + (vert ? 0 : fs * 0.35), txt, fs, { a: 'middle', rot: vert ? -90 : 0 }); };
+  for (const r of Pj.rooms) if (r.type === 'gourmet' && r.fixtures) {
+    const G = gourmetLayout(r), fsE = FS * 0.62;
+    for (const it of G.items) {
+      if (it.k === 'churrasqueira') {
+        s += RX(it) + RX(it.back, 'fill="url(#hatch)" stroke="#000" stroke-width="0.18"');
+        const g = grow(it, -0.14); s += RX(g, 'fill="none" stroke="#000" stroke-width="0.13"');
+        const hz = g.w >= g.h; for (let t = 0.06; t < (hz ? g.w : g.h); t += 0.06) s += hz ? Ln(X(g.x + t), Y(g.y), X(g.x + t), Y(g.y + g.h), 0.07) : Ln(X(g.x), Y(g.y + t), X(g.x + g.w), Y(g.y + t), 0.07);
+        s += tagP(it, 'CHURRASQUEIRA', fsE);
+      } else if (it.k === 'bancada') {
+        s += RX(it) + '<rect x="' + X(it.cuba.x) + '" y="' + Y(it.cuba.y) + '" width="' + (it.cuba.w * k).toFixed(2) + '" height="' + (it.cuba.h * k).toFixed(2) + '" rx="' + (0.06 * k).toFixed(2) + '" fill="none" stroke="#000" stroke-width="0.13"/>';
+        const rest = { x: it.x, y: it.y, w: it.w, h: it.h }; s += tagP(rest, 'BANCADA C/ PIA', fsE);
+      } else if (it.k === 'freezer') {
+        s += RX(it, 'fill="none" stroke="#000" stroke-width="0.15" stroke-dasharray="1.2 0.8"') + tagP(it, 'FREEZER / CERVEJEIRA', fsE * 0.92);
+      }
+    }
+    const M = G.mesa;
+    if (M) {
+      for (const ch of M.chairs) {
+        s += RX(ch, 'fill="#fff" stroke="#000" stroke-width="0.13"');
+        const b = ch.dir === 'cima' ? [ch.x, ch.y, ch.x + ch.w, ch.y] : ch.dir === 'baixo' ? [ch.x, ch.y + ch.h, ch.x + ch.w, ch.y + ch.h] : ch.dir === 'esquerda' ? [ch.x, ch.y, ch.x, ch.y + ch.h] : [ch.x + ch.w, ch.y, ch.x + ch.w, ch.y + ch.h];
+        s += Ln(X(b[0]), Y(b[1]), X(b[2]), Y(b[3]), 0.45);
+      }
+      s += RX(M, 'fill="#fff" stroke="#000" stroke-width="0.22"');
+      s += tagP(M, 'MESA ' + fmt(M.c) + ' × ' + fmt(M.l) + ' · ' + M.seated + ' LUGARES', fsE);
+    }
+  }
+  /* TV na parede */
+  for (const w of Pj.walls) if (w.tv) {
+    const R = tvRect(w); if (!R) continue;
+    s += RX(R, 'fill="#000" stroke="#000" stroke-width="0.1"');
+    const mx = R.x + R.w / 2 + R.n.x * R.s * 0.2, my = R.y + R.h / 2 + R.n.y * R.s * 0.2, vert = Math.abs(R.d.y) > Math.abs(R.d.x);
+    s += T(X(mx) + (vert ? FS * 0.2 : 0), Y(my) + (vert ? 0 : FS * 0.22), 'TV ' + (w.tv.pol || 55) + '″', FS * 0.62, { a: 'middle', w: 700, rot: vert ? -90 : 0 });
+  }
   /* paredes e muros cortados, na espessura real */
   const wallsSorted = Pj.walls.slice().sort((a, b) => (a.type === 'muro' ? 0 : 1) - (b.type === 'muro' ? 0 : 1));
   for (const w of wallsSorted) {
@@ -4749,7 +5020,7 @@ function drawPlanta(cfg, codes, val) {
   }
   /* ambientes: nome, área útil e medidas livres */
   for (const r of Pj.rooms) {
-    const cx = X(r.x + r.w / 2), cy = Y(r.y + r.h / 2), pw = r.w * k, ph = r.h * k;
+    const lp = roomLabelPt(r), cx = X(lp.x), cy = Y(lp.y), pw = (r.type === 'gourmet' && r.fixtures ? Math.min(r.w, 2.2) : r.w) * k, ph = (r.type === 'gourmet' && r.fixtures ? Math.min(r.h, 1.4) : r.h) * k;
     const base = FS * 1.2;
     const big = pw > base * 7 && ph > base * 4.6;
     const fs = clamp(Math.min(big ? base : base * 0.75, (pw - 1.5) / (r.name.length * 0.66)), 1.2, base);
@@ -6198,6 +6469,10 @@ function refreshProps() {
       (w.lot ? '' : '<div class="f"><label for="pf_type">Tipo</label><select id="pf_type" data-k="type"><option value="parede"' + (w.type === 'parede' ? ' selected' : '') + '>Parede</option><option value="muro"' + (w.type === 'muro' ? ' selected' : '') + '>Muro</option></select></div>') + '</div>';
     if (w.type === 'parede' && w.alt <= 1.3) h += '<label class="dchk"><input type="checkbox" data-k="vidro"' + (w.vidro ? ' checked' : '') + '> Guarda-corpo de vidro</label>';
     if (w.type === 'muro') h += '<label class="dchk"><input type="checkbox" data-k="vazado"' + (w.vazado ? ' checked' : '') + '> Vazado (cobogó) acima de ' + fmt(MURO_VAZ) + ' m: deixa o vento passar</label>';
+    if (w.type === 'parede' && !w.lot) {
+      h += '<div class="pgrid"><div class="f"><label for="pf_tv">TV nesta parede</label><select id="pf_tv" data-k="tv"><option value="0">Sem TV</option>' + [32, 40, 43, 50, 55, 60, 65, 75].map(p => '<option value="' + p + '"' + (w.tv && w.tv.pol === p ? ' selected' : '') + '>' + p + '″ (' + fmt(tvDims(p).w) + ' m)</option>').join('') + '</select></div>' + (w.tv ? fNum('tvt', 'Centro da TV (do início)', w.tv.t, 'm') + fNum('tvalt', 'Altura do centro', w.tv.alt || 1.35, 'm') : '') + '</div>';
+      if (w.tv) h += '<div class="row"><button type="button" class="btn" data-act="tvLado">Virar a TV para o outro lado</button></div>';
+    }
     if (w.lot && S.P.lot) h += '<div class="pgrid">' + fNum('lotw', 'Largura do lote', S.P.lot.w, 'm') + fNum('loth', 'Profundidade do lote', S.P.lot.h, 'm') + '</div>';
     h += '<div class="row"><button type="button" class="btn" data-act="addPorta">+ ' + (w.type === 'muro' ? 'Portão' : 'Porta') + '</button><button type="button" class="btn" data-act="addJanela">+ Janela</button>' + (w.lot ? '' : '<button type="button" class="btn" data-act="rot" title="Girar 90° (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Girar 90°</button>') + '</div>';
     if (ops.length) h += '<div class="kv">Aberturas nesta parede</div><div class="ops">' + ops.map(o => '<button type="button" data-act="selop" data-id="' + o.id + '">' + (o.type === 'janela' ? 'Janela' : w.type === 'muro' ? 'Portão' : 'Porta') + ' ' + fmt(o.w) + ' × ' + fmt(o.h) + '<span>a ' + fmtM(o.t - o.w / 2) + ' do início</span></button>').join('') + '</div>';
@@ -6231,6 +6506,16 @@ function refreshProps() {
       h += '<div class="pgrid"><div class="f full"><label for="pf_esp">Espécie</label><select id="pf_esp" data-k="especie">' + Object.keys(ESPECIES).map(k => '<option value="' + k + '"' + ((r.especie || 'arvore') === k ? ' selected' : '') + '>' + ESPECIES[k].label + '</option>').join('') + '</select></div>' + fNum('alt', 'Altura da árvore', r.altura || especieOf(r).h, 'm') + '</div>';
       h += '<div class="kv">A largura e a profundidade são a copa. ' + esc(especieOf(r).label) + ' adulta: uns ' + fmt(especieOf(r).h, 1) + ' m de altura e ' + fmt(especieOf(r).d, 1) + ' m de copa; raiz ' + especieOf(r).raiz + '.</div>';
     } else if (OPEN_TYPES.includes(r.type)) {
+      if (r.type === 'gourmet') {
+        h += '<label class="dchk"><input type="checkbox" data-k="fixtures"' + (r.fixtures ? ' checked' : '') + '> Churrasqueira, bancada com pia, freezer e mesa</label>';
+        if (r.fixtures) {
+          const G = gourmetLayout(r), m = mesaOf(r);
+          h += '<div class="pgrid"><div class="f full"><label for="pf_eqside">Equipamentos encostados no</label><select id="pf_eqside" data-k="eqSide"><option value="auto"' + (G_SIDES.includes(r.eqSide) ? '' : ' selected') + '>Automático (' + G_SIDE_LABEL[G.side].toLowerCase() + ')</option>' + G_SIDES.map(k => '<option value="' + k + '"' + (r.eqSide === k ? ' selected' : '') + '>' + G_SIDE_LABEL[k] + '</option>').join('') + '</select></div>';
+          h += fNum('mesac', 'Mesa: comprimento', m.c, 'm') + fNum('mesal', 'Mesa: largura', m.l, 'm') + fNum('mesan', 'Lugares', m.n, '', 0) + '</div>';
+          h += '<div class="row"><button type="button" class="btn" data-act="eqFlip">Inverter a ordem (churrasqueira na outra ponta)</button></div>';
+          h += '<div class="kv">' + (G.mesa ? 'Mesa com ' + G.mesa.seated + ' cadeiras e ' + fmt(G_SENTAR) + ' m para puxar cada uma.' : m.n ? 'A mesa não coube com espaço para as cadeiras.' : 'Sem mesa.') + ' Churrasqueira ' + fmt(GOURMET_EQ[0][1]) + ' m com parede própria e chaminé, bancada com pia ' + fmt(GOURMET_EQ[1][1]) + ' m e nicho de ' + fmt(GOURMET_EQ[2][1]) + ' × ' + fmt(GOURMET_EQ[2][2]) + ' m (freezer horizontal, vertical ou cervejeira).' + (G.missing.length ? ' Não coube: ' + G.missing.join(', ') + '.' : '') + '</div>';
+        }
+      }
       h += '<div class="pgrid">' + fNum('pd', 'Altura da cobertura', r.pd || S.P.settings.paredeAlt, 'm') + '</div>';
       h += '<label class="dchk"><input type="checkbox" data-k="uncov"' + (r.uncovered ? ' checked' : '') + '> Descoberto (sem telhado: não conta na área construída)</label>';
     } else if (r.type === 'piscina') {
@@ -6278,6 +6563,9 @@ function applyProp(k, raw) {
     else if (k === 'type') { w.type = raw; w.alt = raw === 'muro' ? S.P.settings.muroAlt : S.P.settings.paredeAlt; if (raw !== 'muro') delete w.vazado; }
     else if (k === 'vazado') { if (raw) w.vazado = true; else delete w.vazado; }
     else if (k === 'vidro') { if (raw) w.vidro = true; else delete w.vidro; }
+    else if (k === 'tv') { const p = parseInt(raw, 10); if (!p) delete w.tv; else { const L = wallLen(w), dm = tvDims(p); w.tv = Object.assign({ t: R(L / 2), lado: 1, alt: 1.35 }, w.tv || {}, { pol: p }); w.tv.t = R(Math.min(Math.max(w.tv.t, dm.w / 2), Math.max(dm.w / 2, L - dm.w / 2))); } }
+    else if (k === 'tvt') { const v = num(0, wallLen(w)); if (v == null || !w.tv) return S.undo.pop(); w.tv.t = R(v); }
+    else if (k === 'tvalt') { const v = num(0.5, 4); if (v == null || !w.tv) return S.undo.pop(); w.tv.alt = R(v); }
     else if (k === 'lotw' || k === 'loth') { const v = num(1, 2000); if (v == null) return S.undo.pop(); S.P.lot[k === 'lotw' ? 'w' : 'h'] = R(v); rebuildLot(); S.sel = { kind: 'lot' }; }
   } else if (s.kind === 'opening') {
     const o = OP(s.id), w = o && W(o.wallId); if (!w) return;
@@ -6290,7 +6578,7 @@ function applyProp(k, raw) {
     const r = RM(s.id); if (!r) return;
     if (k === 'name') { r.name = String(raw).slice(0, 40) || ROOM_TYPES[r.type].label; }
     else if (k === 'rtype') {
-      const old = r.type === 'arvore' ? especieOf(r).label : ROOM_TYPES[r.type].label; if (r.name.indexOf(old) === 0 || !r.name) r.name = ROOM_TYPES[raw].label + r.name.slice(old.length); r.type = raw; r.fixtures = raw === 'banheiro';
+      const old = r.type === 'arvore' ? especieOf(r).label : ROOM_TYPES[r.type].label; if (r.name.indexOf(old) === 0 || !r.name) r.name = ROOM_TYPES[raw].label + r.name.slice(old.length); r.type = raw; r.fixtures = raw === 'banheiro' || raw === 'gourmet';
       if (EXT_TYPES.includes(raw)) { r.uncovered = true; if (r.autoWalls) { r.autoWalls = false; rebuildRoomWalls(r); } if (raw === 'arvore') { r.especie = r.especie || 'arvore'; r.altura = r.altura || ESPECIES[r.especie].h; } if (raw === 'piscina') r.prof = r.prof || 1.4; }
     }
     else if (k === 'especie') { const old = especieOf(r).label; if (ESPECIES[raw]) { r.especie = raw; if (!r.name || r.name === old || r.name === 'Árvore' || r.name.indexOf(old) === 0) r.name = ESPECIES[raw].label + (r.name || '').slice(old.length); r.altura = ESPECIES[raw].h; } }
@@ -6299,6 +6587,8 @@ function applyProp(k, raw) {
     else if (k === 'prof') { const v = num(0.3, 3); if (v == null) return S.undo.pop(); r.prof = R(v); }
     else if (k === 'rw' || k === 'rh') { const v = num(0.3, 200); if (v == null) return S.undo.pop(); r[k === 'rw' ? 'w' : 'h'] = R(v); rebuildRoomWalls(r); }
     else if (k === 'fixtures') { r.fixtures = !!raw; }
+    else if (k === 'eqSide') { if (G_SIDES.includes(raw)) r.eqSide = raw; else delete r.eqSide; }
+    else if (k === 'mesac' || k === 'mesal' || k === 'mesan') { const m = mesaOf(r), v = k === 'mesan' ? num(0, 30) : num(k === 'mesac' ? 0.6 : 0.5, k === 'mesac' ? 6 : 2); if (v == null) return S.undo.pop(); m[k.slice(4)] = k === 'mesan' ? Math.round(v) : R(v); r.mesa = m; }
     else if (k === 'autoWalls') { r.autoWalls = !!raw; rebuildRoomWalls(r); }
     else if (k === 'uncov') { if (raw) r.uncovered = true; else delete r.uncovered; }
     else if (k === 'banheira') { if (raw) r.banheira = true; else delete r.banheira; }
@@ -6341,7 +6631,8 @@ $('#props').addEventListener('click', e => {
     if (res.err) { S.undo.pop(); toast(res.err); return; }
     S.sel = { kind: 'opening', id: res.o.id }; changed(); return;
   }
-  if (a === 'fixFlip' || a === 'fixSide') { const r = RM(s.id); if (!r) return; pushUndo(); r[a] = !r[a]; changed(); return; }
+  if (a === 'fixFlip' || a === 'fixSide' || a === 'eqFlip') { const r = RM(s.id); if (!r) return; pushUndo(); r[a] = !r[a]; changed(); return; }
+  if (a === 'tvLado') { const w = W(s.id); if (!w || !w.tv) return; pushUndo(); w.tv.lado = -(w.tv.lado || 1); changed(); return; }
   if (a === 'flip' || a === 'hinge') { const o = OP(s.id); if (!o) return; pushUndo(); if (a === 'flip') o.flip = -o.flip; else o.hinge = o.hinge ? 0 : 1; changed(); }
 });
 
@@ -6918,7 +7209,7 @@ function boot() {
   initDesktop();
   initSite();
   setTimeout(() => { getSample(); }, 1500);
-  window.__risco = { refreshProps, lotWallSide, MURO_VAZ, MAQ, startMaquete, exitMaquete, maqExport, maqReport, maqPrintInfo, maqPieceList, setMaqCfg, T3, frame3D, render3Now, addWall, setLevel, addLevel, deleteLevel, switchLevel, curLevel, levelData, levelElev, hasLevels, ghostLevel, build3D, renderLevels, esqDesc, S, addRoom, setLot, addOpening, wallAt, projT, wallLen, newProject, openProject, realizarAdequacoes, adqSearch, adqContext, scoreLayout, saveVersion, listVersions, loadVersion, currentSun, lotSides, sunPos, validate, buildPlanta, commitPending, setTool, setMode, fitView, V, recognizeStroke, strokeToPending, W, footprint, buildFromAI, buildFromSH3D, importFile, rasterRegions, clusterSnap, showImport, BG, IMP, bgReady, storeBg };
+  window.__risco = { gourmetLayout, mesaOf, tvDims, tvRect, refreshProps, lotWallSide, MURO_VAZ, MAQ, startMaquete, exitMaquete, maqExport, maqReport, maqPrintInfo, maqPieceList, setMaqCfg, T3, frame3D, render3Now, addWall, setLevel, addLevel, deleteLevel, switchLevel, curLevel, levelData, levelElev, hasLevels, ghostLevel, build3D, renderLevels, esqDesc, S, addRoom, setLot, addOpening, wallAt, projT, wallLen, newProject, openProject, realizarAdequacoes, adqSearch, adqContext, scoreLayout, saveVersion, listVersions, loadVersion, currentSun, lotSides, sunPos, validate, buildPlanta, commitPending, setTool, setMode, fitView, V, recognizeStroke, strokeToPending, W, footprint, buildFromAI, buildFromSH3D, importFile, rasterRegions, clusterSnap, showImport, BG, IMP, bgReady, storeBg };
 }
 boot();
 })();
