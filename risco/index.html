@@ -2569,7 +2569,7 @@ function build3DLevel(D, y0, idx, active, opt) {
     const L = wallLen(w); if (L < 0.01) continue;
     const d = wallDir(w), ang = Math.atan2(d.y, d.x);
     const H = w.type === 'parede' && S.cut && active ? Math.min(w.alt, 1.2) : w.alt;
-    const mat = w.type === 'muro' ? mats.muro : wallMat;
+    const mat = w.type === 'muro' ? mats.muro : w.vidro ? mats.glass : wallMat;   // guarda-corpo de vidro
     const keepT = B3T; if (w.type === 'muro' && opt.muroTo) B3T = opt.muroTo;
     const ext = w.esp / 2;
     const ops = D.openings.filter(o => o.wallId === w.id).map(o => ({ o, s: o.t - o.w / 2, e: o.t + o.w / 2, bot: o.type === 'janela' ? o.sill : 0, top: (o.type === 'janela' ? o.sill : 0) + o.h })).sort((a, b) => a.s - b.s);
@@ -3026,7 +3026,9 @@ function roofBlocks() {
     const D = levelData(L), all = closed(D), yb0 = levelElev(L);
     const hs = [...new Set(all.map(hOf))].sort((a, b) => b - a);
     for (const h of hs) for (const b of roofBlocksOf(all.filter(r => hOf(r) === h), all.filter(r => hOf(r) > h).concat(above))) out.push(Object.assign(b, { yb: yb0 + h, lvl: L }));
-    above = above.concat(D.rooms.filter(r => !r.uncovered && !isExt(r)));
+    /* mezanino: cômodo do andar de cima dentro de um cômodo de pé-direito alto de baixo fica debaixo do telhado dele */
+    const mezz = r => [...Array(L).keys()].some(j => levelData(j).rooms.some(q => q.pd && !OPEN_TYPES.includes(q.type) && levelElev(j) + q.pd > levelElev(L) + 1 && insideRect(r, q)));
+    above = above.concat(D.rooms.filter(r => !r.uncovered && !isExt(r) && !mezz(r)));
   }
   return out;
 }
@@ -3640,8 +3642,8 @@ function buildPool(r, y0) {
 }
 /* ============ validador ============ */
 /* Rasteriza paredes a cada 5 cm e inunda de fora para dentro: o que não é "fora" é construção (paredes + ambientes fechados). */
-function footprint() {
-  const paredes = S.P.walls.filter(w => w.type === 'parede'), rooms = S.P.rooms.filter(r => !r.uncovered);
+function footprint(extra) {
+  const paredes = S.P.walls.filter(w => w.type === 'parede').concat(extra || []), rooms = S.P.rooms.filter(r => !r.uncovered);
   if (!paredes.length && !rooms.length) return { area: 0, bbox: null, inside: () => false };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
@@ -3909,6 +3911,8 @@ function validate() {
   const paredes = Pj.walls.filter(w => w.type === 'parede');
   const lot = Pj.lot;
   const fp = footprint();
+  /* no andar de cima, paredes altas do andar de baixo (sala de pé-direito duplo) também fecham um cômodo aberto para um mezanino */
+  let fpA = null; const fpAltas = () => fpA || (fpA = curLevel() > 0 ? footprint([...Array(curLevel()).keys()].flatMap(j => levelData(j).walls.filter(o => o.type === 'parede' && levelElev(j) + (o.alt || 0) > levelElev(curLevel()) + 0.3))) : fp);
   const lotArea = lot ? lot.w * lot.h : 0;
   const stats = { lotArea, built: fp.area, to: 0, perm: 0, ca: 0, recuos: null, util: Pj.rooms.filter(r => !isExt(r)).reduce((s, r) => s + netArea(r), 0) };
   const poolArea = levelData(0, Pj).rooms.filter(r => r.type === 'piscina').reduce((s, r) => s + r.w * r.h, 0);
@@ -4017,7 +4021,7 @@ function validate() {
       }
     }
     if (!portas.length && !OPEN_TYPES.includes(r.type) && r.type !== 'corredor' && r.type !== 'outro' && !(!r.autoWalls && !(r.wallIds || []).length)) { add('warn', 'Acessos', r.name + ' não tem porta.', '', tgt); roomProblems++; }
-    if (r.autoWalls && !OPEN_TYPES.includes(r.type) && !fp.inside({ x: r.x + r.w / 2, y: r.y + r.h / 2 })) { add('warn', 'Paredes', r.name + ' não está totalmente fechado por paredes.', '', tgt); roomProblems++; }
+    if (r.autoWalls && !OPEN_TYPES.includes(r.type) && !fp.inside({ x: r.x + r.w / 2, y: r.y + r.h / 2 }) && !fpAltas().inside({ x: r.x + r.w / 2, y: r.y + r.h / 2 })) { add('warn', 'Paredes', r.name + ' não está totalmente fechado por paredes.', '', tgt); roomProblems++; }
     const ws = wallsOfRoom(r);
     const hmin = ws.length ? Math.min.apply(null, ws.map(w => w.alt)) : st.paredeAlt;
     const reqPd = (T.perm === 'trans' || r.type === 'corredor') ? RU.peDireitoTrans : RU.peDireito;
@@ -4059,7 +4063,7 @@ function validate() {
   for (const w of paredes) {
     const L = wallLen(w);
     if (L < 0.3) { add('warn', 'Paredes', 'Parede muito curta (' + fmtM(L) + ').', '', { kind: 'wall', id: w.id }); geo++; }
-    if (w.esp < 0.09) { add('warn', 'Estrutura', 'Parede com ' + fmt(w.esp * 100, 0) + ' cm: fina demais para alvenaria.', 'Boa prática construtiva', { kind: 'wall', id: w.id }); geo++; }
+    if (w.esp < 0.09 && !w.vidro) { add('warn', 'Estrutura', 'Parede com ' + fmt(w.esp * 100, 0) + ' cm: fina demais para alvenaria.', 'Boa prática construtiva', { kind: 'wall', id: w.id }); geo++; }
     let loose = 0;
     for (const p of [w.a, w.b]) {
       const conn = Pj.walls.concat(altas).some(o => o !== w && (dist(o.a, p) < 0.03 || dist(o.b, p) < 0.03 || segDist(p, o.a, o.b) < o.esp / 2 + 0.03));
@@ -6192,6 +6196,7 @@ function refreshProps() {
     h += '<h3>' + (w.type === 'muro' ? 'Muro' : 'Parede') + '</h3><div class="sub">' + (w.lot ? 'Faz parte do muro do terreno.' : dirName(wallDir(w).x, wallDir(w).y) === 'inclinado' ? 'Parede inclinada' : 'Parede ' + dirName(wallDir(w).x, wallDir(w).y)) + '</div>';
     h += '<div class="pgrid">' + (w.lot ? '' : fNum('len', 'Comprimento', wallLen(w), 'm')) + fNum('esp', 'Espessura', w.esp * 100, 'cm', 0) + fNum('alt', 'Altura', w.alt, 'm') +
       (w.lot ? '' : '<div class="f"><label for="pf_type">Tipo</label><select id="pf_type" data-k="type"><option value="parede"' + (w.type === 'parede' ? ' selected' : '') + '>Parede</option><option value="muro"' + (w.type === 'muro' ? ' selected' : '') + '>Muro</option></select></div>') + '</div>';
+    if (w.type === 'parede' && w.alt <= 1.3) h += '<label class="dchk"><input type="checkbox" data-k="vidro"' + (w.vidro ? ' checked' : '') + '> Guarda-corpo de vidro</label>';
     if (w.type === 'muro') h += '<label class="dchk"><input type="checkbox" data-k="vazado"' + (w.vazado ? ' checked' : '') + '> Vazado (cobogó) acima de ' + fmt(MURO_VAZ) + ' m: deixa o vento passar</label>';
     if (w.lot && S.P.lot) h += '<div class="pgrid">' + fNum('lotw', 'Largura do lote', S.P.lot.w, 'm') + fNum('loth', 'Profundidade do lote', S.P.lot.h, 'm') + '</div>';
     h += '<div class="row"><button type="button" class="btn" data-act="addPorta">+ ' + (w.type === 'muro' ? 'Portão' : 'Porta') + '</button><button type="button" class="btn" data-act="addJanela">+ Janela</button>' + (w.lot ? '' : '<button type="button" class="btn" data-act="rot" title="Girar 90° (R)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Girar 90°</button>') + '</div>';
@@ -6272,6 +6277,7 @@ function applyProp(k, raw) {
     else if (k === 'alt') { const v = num(0.2, 15); if (v == null) return S.undo.pop(); w.alt = R(v); }
     else if (k === 'type') { w.type = raw; w.alt = raw === 'muro' ? S.P.settings.muroAlt : S.P.settings.paredeAlt; if (raw !== 'muro') delete w.vazado; }
     else if (k === 'vazado') { if (raw) w.vazado = true; else delete w.vazado; }
+    else if (k === 'vidro') { if (raw) w.vidro = true; else delete w.vidro; }
     else if (k === 'lotw' || k === 'loth') { const v = num(1, 2000); if (v == null) return S.undo.pop(); S.P.lot[k === 'lotw' ? 'w' : 'h'] = R(v); rebuildLot(); S.sel = { kind: 'lot' }; }
   } else if (s.kind === 'opening') {
     const o = OP(s.id), w = o && W(o.wallId); if (!w) return;
