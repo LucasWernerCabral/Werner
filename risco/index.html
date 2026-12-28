@@ -769,8 +769,17 @@ function lavaboOf(r) { return /lavabo/i.test(r.name || ''); }
 function insideRect(a, b, tol) { tol = tol == null ? 0.01 : tol; return a.x >= b.x - tol && a.y >= b.y - tol && a.x + a.w <= b.x + b.w + tol && a.y + a.h <= b.y + b.h + tol; }
 /* cômodo dentro de área coberta aberta (lavabo no salão) ou debaixo da escada (despensa) */
 const isStair = r => /escad/i.test((r && r.name) || '');
-function hostOf(r, rooms) { if (OPEN_TYPES.includes(r.type) || isExt(r) || isStair(r)) return null; return (rooms || S.P.rooms).find(h => h !== r && (OPEN_TYPES.includes(h.type) || isStair(h)) && insideRect(r, h)) || null; }
-function netArea(r) { const n = netDims(r); let a = n.w * n.h; if (OPEN_TYPES.includes(r.type) || isStair(r)) for (const k of S.P.rooms) if (k !== r && hostOf(k) === r) a -= k.w * k.h; return Math.max(0, a); }
+/* cômodo dentro de outro: em área aberta (salão, garagem, varanda) ou debaixo da escada, qualquer cômodo;
+   dentro de cômodo fechado (quarto, cozinha, sala, escritório), só um cômodo pequeno de apoio: banheiro da suíte, despensa, closet, depósito */
+const SUB_TYPES = ['banheiro', 'outro'], SUB_HOSTS = ['quarto', 'cozinha', 'sala', 'escritorio'];
+function hostOf(r, rooms) {
+  if (OPEN_TYPES.includes(r.type) || isExt(r) || isStair(r)) return null;
+  const L = rooms || S.P.rooms;
+  return L.find(h => h !== r && (OPEN_TYPES.includes(h.type) || isStair(h)) && insideRect(r, h))
+    || (SUB_TYPES.includes(r.type) ? L.find(h => h !== r && SUB_HOSTS.includes(h.type) && insideRect(r, h) && r.w * r.h <= 0.5 * h.w * h.h) : null)
+    || null;
+}
+function netArea(r) { const n = netDims(r); let a = n.w * n.h; for (const k of S.P.rooms) if (k !== r && hostOf(k) === r) a -= k.w * k.h; return Math.max(0, a); }
 
 function buildRoomWalls(room) {
   room.wallIds = [];
@@ -1442,7 +1451,20 @@ function gourmetLayout(r, D) {
   G_CACHE.set(r.id, { key, out });
   return out;
 }
-function roomLabelPt(r) { return r.type === 'gourmet' && r.fixtures ? gourmetLayout(r).label : { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
+function roomLabelPt(r) {
+  if (r.type === 'gourmet' && r.fixtures) return gourmetLayout(r).label;
+  const c0 = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+  const hosted = S.P.rooms.filter(k => k !== r && hostOf(k) === r);
+  if (!hosted.length || !hosted.some(k => k.x - 0.3 < c0.x && c0.x < k.x + k.w + 0.3 && k.y - 0.3 < c0.y && c0.y < k.y + k.h + 0.3)) return c0;
+  /* cômodo com outro dentro (suíte com banheiro, cozinha com despensa): rótulo no maior pedaço livre */
+  const cands = [];
+  for (const k of hosted) cands.push({ x: r.x, y: r.y, w: k.x - r.x, h: r.h }, { x: k.x + k.w, y: r.y, w: r.x + r.w - k.x - k.w, h: r.h }, { x: r.x, y: r.y, w: r.w, h: k.y - r.y }, { x: r.x, y: k.y + k.h, w: r.w, h: r.y + r.h - k.y - k.h });
+  const ok = cands.filter(c => c.w > 0.6 && c.h > 0.6 && !hosted.some(k => rectHit(c, k)));
+  if (!ok.length) return c0;
+  const sc = c => Math.min(c.w, 2 * c.h) * c.w * c.h;   /* o nome é escrito na horizontal: prefere o pedaço mais largo */
+  ok.sort((a, b) => sc(b) - sc(a));
+  return { x: ok[0].x + ok[0].w / 2, y: ok[0].y + ok[0].h / 2 };
+}
 function drawGourmet(r, c) {
   const L = gourmetLayout(r), lw = 1.2 / V.s;
   c.lineWidth = lw; c.strokeStyle = C.ink; c.fillStyle = C.panel;
@@ -3329,7 +3351,23 @@ function roomCtx(r, D) {
     if (it.o.type === 'porta') doors.push(zoneFor(R, it.side, it.s0 - 0.05, it.s1 + 0.05, it.slide ? 0.65 : it.o.w + 0.1));
     else wins.push(Object.assign(zoneFor(R, it.side, it.s0 - 0.05, it.s1 + 0.05, 0.7), { sill: it.o.sill }));
   }
-  return { r, R, doors, wins, used: [], ops };
+  /* cômodo pequeno dentro deste (banheiro da suíte, despensa): os móveis não entram nele nem na frente da porta dele */
+  const used = [], e = (S.P.settings.paredeEsp || 0.15) / 2 + 0.02;
+  for (const k of D.rooms) {
+    if (k === r || hostOf(k, D.rooms) !== r) continue;
+    used.push({ x0: k.x - e, x1: k.x + k.w + e, z0: k.y - e, z1: k.y + k.h + e });
+    for (const o of D.openings) {
+      if (o.type !== 'porta' || !(k.wallIds || []).includes(o.wallId)) continue;
+      const w = D.walls.find(q => q.id === o.wallId); if (!w) continue;
+      const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y), d = { x: (w.b.x - w.a.x) / L, y: (w.b.y - w.a.y) / L }, n = { x: -d.y, y: d.x };
+      const p = { x: w.a.x + d.x * o.t, y: w.a.y + d.y * o.t }, tp = { x: p.x + n.x * 0.3, y: p.y + n.y * 0.3 };
+      const s = (tp.x > k.x && tp.x < k.x + k.w && tp.y > k.y && tp.y < k.y + k.h) ? -1 : 1;   /* lado de fora do cômodo pequeno */
+      const xs = [], zs = [];
+      for (const a of [-1, 1]) for (const b of [0, 1]) { xs.push(p.x + d.x * a * (o.w / 2 + 0.05) + n.x * s * b * (o.w + 0.1)); zs.push(p.y + d.y * a * (o.w / 2 + 0.05) + n.y * s * b * (o.w + 0.1)); }
+      doors.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) });
+    }
+  }
+  return { r, R, doors, wins, used, ops };
 }
 /* procura lugar encostado num lado; devolve {rect, side} ou null */
 function placeOn(C, w, d, h, sides) {
