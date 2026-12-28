@@ -4902,6 +4902,79 @@ function plantaFit(paper, layout, b, hasLot) {
   for (const sc of SCALES) { const k = 1000 / sc; if (b.w * k + dl + dr <= area.w && b.h * k + dl + dr <= area.h) return { sc, area, PW, PH, M, side, band, layout, paper }; }
   return { sc: 1000, area, PW, PH, M, side, band, layout, paper };
 }
+/* pilares sugeridos (estudo preliminar): cantos, encontros e pontas de paredes, a cada 4,5 m no máximo ao longo delas,
+   e cantos das coberturas abertas do térreo (garagem, salão); o andar de cima só desce pilar onde há parede ou área aberta embaixo.
+   Devolve, para o piso lv, a lista de pontos { x, y } em metros da planta. */
+function suggestPillars(lv, P) {
+  P = P || S.P;
+  const n = hasLevels(P) ? P.levels.length : 1, MERGE = 0.35, MAXV = 4.5;
+  const structural = j => {
+    const D = levelData(j, P), hosted = new Set();
+    for (const r of D.rooms) if (hostOf(r, D.rooms)) for (const id of r.wallIds || []) hosted.add(id);
+    return D.walls.filter(w => w.type === 'parede' && !w.lot && !w.vidro && !(w.alt != null && w.alt < 2.0) && !hosted.has(w.id) && Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y) > 0.05);
+  };
+  const dirOf = w => { const L = Math.hypot(w.b.x - w.a.x, w.b.y - w.a.y); return { x: (w.b.x - w.a.x) / L, y: (w.b.y - w.a.y) / L, L }; };
+  const tOn = (p, w) => { const d = dirOf(w), t = (p.x - w.a.x) * d.x + (p.y - w.a.y) * d.y, off = Math.abs((p.x - w.a.x) * d.y - (p.y - w.a.y) * d.x); return { t, off, L: d.L }; };
+  const onWall = (p, w, e) => { const q = tOn(p, w); return q.off < (e || 0.1) && q.t > -(e || 0.1) && q.t < q.L + (e || 0.1); };
+  const inOpening = (p, w, D, pad) => { const q = tOn(p, w); return D.openings.some(o => o.wallId === w.id && Math.abs(q.t - o.t) < o.w / 2 + (pad == null ? 0.12 : pad)); };
+  const per = [];
+  for (let j = 0; j < n; j++) {
+    const W = structural(j), D = levelData(j, P), pts = [];
+    const add = (p, d) => { let q = pts.find(q => Math.hypot(q.x - p.x, q.y - p.y) < MERGE); if (!q) { q = { x: p.x, y: p.y, dirs: [] }; pts.push(q); } if (d) q.dirs.push(d); return q; };
+    for (const w of W) { const d = dirOf(w); add(w.a, { x: d.x, y: d.y }); add(w.b, { x: -d.x, y: -d.y }); }
+    for (const q of pts) for (const w of W) { const r = tOn(q, w); if (r.off < 0.1 && r.t > MERGE && r.t < r.L - MERGE) { const d = dirOf(w); q.dirs.push({ x: d.x, y: d.y }, { x: -d.x, y: -d.y }); } }
+    const keep = pts.filter(q => !(q.dirs.length === 2 && Math.abs(q.dirs[0].x * q.dirs[1].y - q.dirs[0].y * q.dirs[1].x) < 0.2 && q.dirs[0].x * q.dirs[1].x + q.dirs[0].y * q.dirs[1].y < 0));
+    /* ao longo de cada linha de paredes: no máximo 4,5 m entre pilares, fora de portas e janelas */
+    const lines = [];
+    for (const w of W) {
+      const d = dirOf(w), h = d.x > 0.5 || (Math.abs(d.x) <= 0.5 && d.y > 0) ? 1 : -1, u = { x: d.x * h, y: d.y * h }, c = w.a.x * u.y - w.a.y * u.x;
+      let ln = lines.find(l => Math.abs(l.u.x * u.y - l.u.y * u.x) < 0.01 && Math.abs(l.c - c) < 0.02);
+      if (!ln) { ln = { u, c, segs: [] }; lines.push(ln); }
+      const ta = w.a.x * u.x + w.a.y * u.y, tb = w.b.x * u.x + w.b.y * u.y; ln.segs.push({ w, t0: Math.min(ta, tb), t1: Math.max(ta, tb) });
+    }
+    for (const ln of lines) {
+      ln.segs.sort((a, b) => a.t0 - b.t0);
+      const runs = []; for (const sg of ln.segs) { const r = runs[runs.length - 1]; if (r && sg.t0 <= r.t1 + 0.05) { r.t1 = Math.max(r.t1, sg.t1); r.segs.push(sg); } else runs.push({ t0: sg.t0, t1: sg.t1, segs: [sg] }); }
+      const at = t => ({ x: ln.u.x * t + ln.c * ln.u.y, y: ln.u.y * t - ln.c * ln.u.x });
+      for (const r of runs) {
+        const ts = keep.filter(q => r.segs.some(sg => onWall(q, sg.w))).map(q => q.x * ln.u.x + q.y * ln.u.y).sort((a, b) => a - b);
+        for (let i = 0; i + 1 < ts.length; i++) {
+          const gap = ts[i + 1] - ts[i]; if (gap <= MAXV) continue;
+          const m = Math.ceil(gap / MAXV) - 1;
+          for (let k = 1; k <= m; k++) {
+            const t0 = ts[i] + gap * k / (m + 1), cands = [];
+            for (let dd = 0; dd <= gap / (m + 1) / 2; dd += 0.05) cands.push(t0 + dd, t0 - dd);
+            for (const t of cands) { const p = at(t), sg = r.segs.find(sg => onWall(p, sg.w, 0.02)); if (sg && !inOpening(p, sg.w, D)) { keep.push({ x: p.x, y: p.y, dirs: [] }); break; } }
+          }
+        }
+      }
+    }
+    /* cobertura aberta do térreo (garagem, salão): pilares nos cantos */
+    if (j === 0) for (const r of D.rooms) if (['garagem', 'gourmet'].includes(r.type) && !r.uncovered) {
+      for (const c of [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]]) {
+        const p = { x: c[0], y: c[1] };
+        if (P.lot) { const l = P.lot; p.x = Math.min(Math.max(p.x, l.x + 0.15), l.x + l.w - 0.15); p.y = Math.min(Math.max(p.y, l.y + 0.15), l.y + l.h - 0.15); }
+        if (!keep.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 0.6)) keep.push({ x: p.x, y: p.y, dirs: [] });
+      }
+    }
+    per.push({ W, D, pts: keep });
+  }
+  /* o pilar desce até a fundação: o do andar de cima só vale se houver parede embaixo; nada dentro de piscina */
+  const all = [];
+  const pushU = p => { if (!all.some(q => Math.hypot(q.x - p.x, q.y - p.y) < MERGE)) all.push({ x: p.x, y: p.y }); };
+  for (const p of per[0].pts) pushU(p);
+  /* do andar de cima: desce se cair numa parede do térreo ou numa área aberta dele (ex.: área de serviço coberta); dentro de cômodo fechado, quem segura é a viga */
+  const closed0 = levelData(0, P).rooms.filter(r => r.autoWalls !== false && !OPEN_TYPES.includes(r.type) && !['piscina', 'arvore'].includes(r.type));
+  const inClosed = p => closed0.some(r => p.x > r.x + 0.1 && p.x < r.x + r.w - 0.1 && p.y > r.y + 0.1 && p.y < r.y + r.h - 0.1);
+  for (let j = 1; j < n; j++) for (const p of per[j].pts) if (per[0].W.some(w => onWall(p, w, 0.12)) || !inClosed(p)) pushU(p);
+  const pools = levelData(0, P).rooms.filter(r => r.type === 'piscina');
+  const ok = all.filter(p => !pools.some(r => p.x > r.x - 0.1 && p.x < r.x + r.w + 0.1 && p.y > r.y - 0.1 && p.y < r.y + r.h + 0.1));
+  if (lv === 0) return ok;
+  /* no andar de cima: só os que caem numa parede deste andar (ou numa parede alta de baixo que passa pelo corte) */
+  const up = structural(lv), e0 = levelElev(lv, P);
+  for (let j = 0; j < lv; j++) { const diff = e0 - levelElev(j, P); for (const w of structural(j)) if (w.alt > diff + 1.0) up.push(w); }
+  return ok.filter(p => up.some(w => onWall(p, w, 0.12)));
+}
 function buildPlanta(paper) {
   paper = PAPERS[paper] ? paper : 'A2';
   const b0 = modelBounds(); if (!b0) return null;
@@ -4918,6 +4991,8 @@ function buildPlanta(paper) {
   const val = validate();
   /* andar de cima: paredes altas do andar de baixo (sala de pé-direito duplo) que passam pelo corte entram na planta, com as janelas que ficam acima do piso */
   const lv = curLevel();
+  let pilares = [];
+  try { if (S.P.settings.pilares !== false) pilares = suggestPillars(lv); } catch (e) { pilares = []; }
   try {
   if (lv > 0) {
     const aug = JSON.parse(JSON.stringify(keep)), e0 = levelElev(lv);
@@ -4941,7 +5016,8 @@ function buildPlanta(paper) {
     for (const kk in val.stats.recuos) r2[m[kk]] = val.stats.recuos[kk];
     val.stats.recuos = r2;
   }
-  if (best.rot) S.P = rotatedClone(S.P);
+  if (best.rot) { S.P = rotatedClone(S.P); pilares = pilares.map(p => ({ x: p.y, y: -p.x })); }
+  best.pilares = pilares;
   return drawPlanta(best, codes, val);
   } finally { S.P = keep; }
 }
@@ -5085,6 +5161,8 @@ function drawPlanta(cfg, codes, val) {
       s += T(lx, ly, code, fsL, { a: 'middle', w: 700 });
     }
   }
+  /* pilares sugeridos: círculo vermelho de 30 cm */
+  for (const p of (cfg.pilares || [])) s += '<circle cx="' + X(p.x) + '" cy="' + Y(p.y) + '" r="' + Math.max(1.4, 0.15 * k).toFixed(2) + '" fill="#e02020" stroke="#7a0000" stroke-width="0.25"/>';
   /* ambientes: nome, área útil e medidas livres */
   for (const r of Pj.rooms) {
     const lp = roomLabelPt(r), cx = X(lp.x), cy = Y(lp.y), pw = (r.type === 'gourmet' && r.fixtures ? Math.min(r.w, 2.2) : r.w) * k, ph = (r.type === 'gourmet' && r.fixtures ? Math.min(r.h, 1.4) : r.h) * k;
@@ -5181,6 +5259,7 @@ function drawPlanta(cfg, codes, val) {
     'Verificação automática em ' + todayBR() + ': ' + val.nErr + ' não conformidade' + (val.nErr === 1 ? '' : 's') + ' e ' + val.nWarn + ' alerta' + (val.nWarn === 1 ? '' : 's') + (ap ? '; aprovado pelo autor em ' + String(ap.getDate()).padStart(2, '0') + '/' + String(ap.getMonth() + 1).padStart(2, '0') + '/' + ap.getFullYear() : '') + '.',
     'Estudo preliminar. Não substitui projeto assinado por profissional habilitado (ART/RRT).'
   ];
+  if ((cfg.pilares || []).length) notes.splice(notes.length - 1, 0, 'Círculos vermelhos: ' + cfg.pilares.length + ' pilares sugeridos nos cantos, encontros e pontas de paredes, no máximo a cada 4,5 m, e nos cantos das coberturas abertas. Posição preliminar: o projeto estrutural (engenheiro) define a posição, a seção, as vigas e os balanços.');
   const fsT = FS * 0.92, rowH = fsT * 1.85;
   const table = (x, y, w, fr, al, head, rows, title, maxY, boldLast) => {
     let o = '', yy = y;
