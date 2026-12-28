@@ -1453,8 +1453,11 @@ function gourmetLayout(r, D) {
 }
 function roomLabelPt(r) {
   if (r.type === 'gourmet' && r.fixtures) return gourmetLayout(r).label;
+  if (r.labelAt && isFinite(r.labelAt.x) && isFinite(r.labelAt.y)) return { x: r.labelAt.x, y: r.labelAt.y };   /* posição escolhida no projeto (ex.: cozinha com ilha) */
   const c0 = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-  const hosted = S.P.rooms.filter(k => k !== r && hostOf(k) === r);
+  const hosted = S.P.rooms.filter(k => k !== r && hostOf(k) === r).map(k => ({ x: k.x, y: k.y, w: k.w, h: k.h }));
+  /* móveis fixos (ilha, bancada) também tiram o rótulo do meio; os bancos da ilha contam junto */
+  for (const f of (Array.isArray(r.fixos) ? r.fixos : [])) { hosted.push({ x: f.x, y: f.y, w: f.w, h: f.h }); for (const b of (f.bancos || [])) hosted.push({ x: b.x - 0.2, y: b.y - 0.2, w: 0.4, h: 0.4 }); }
   if (!hosted.length || !hosted.some(k => k.x - 0.3 < c0.x && c0.x < k.x + k.w + 0.3 && k.y - 0.3 < c0.y && c0.y < k.y + k.h + 0.3)) return c0;
   /* cômodo com outro dentro (suíte com banheiro, cozinha com despensa): rótulo no maior pedaço livre */
   const cands = [];
@@ -1464,6 +1467,20 @@ function roomLabelPt(r) {
   const sc = c => Math.min(c.w, 2 * c.h) * c.w * c.h;   /* o nome é escrito na horizontal: prefere o pedaço mais largo */
   ok.sort((a, b) => sc(b) - sc(a));
   return { x: ok[0].x + ok[0].w / 2, y: ok[0].y + ok[0].h / 2 };
+}
+/* móveis fixos desenhados no cômodo (r.fixos): bancada com pia e cooktop, geladeira, ilha com bancos */
+function drawFixos(r, c) {
+  const lw = 1.2 / V.s; c.save(); c.lineWidth = lw; c.strokeStyle = C.ink; c.fillStyle = C.panel;
+  const tag = (t, it) => { if (V.s < 38) return; c.save(); c.fillStyle = C.muted; c.font = '600 0.13px Archivo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const vert = it.h > it.w * 1.2; c.translate(it.x + it.w / 2, it.y + it.h / 2); if (vert) c.rotate(-Math.PI / 2); c.fillText(t, 0, 0); c.restore(); };
+  for (const it of r.fixos) {
+    if (it.k === 'ilha') for (const b of (it.bancos || [])) { c.beginPath(); c.arc(b.x, b.y, 0.18, 0, Math.PI * 2); c.fill(); c.stroke(); }
+    c.beginPath(); c.rect(it.x, it.y, it.w, it.h); c.fill(); c.stroke();
+    if (it.pia) { const q = it.pia; c.beginPath(); if (c.roundRect) c.roundRect(q.x, q.y, q.w, q.h, 0.06); else c.rect(q.x, q.y, q.w, q.h); c.stroke(); }
+    if (it.cooktop) { const q = it.cooktop; c.beginPath(); c.rect(q.x, q.y, q.w, q.h); c.stroke(); for (const [fx, fy] of [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]]) { c.beginPath(); c.arc(q.x + q.w * fx, q.y + q.h * fy, Math.min(q.w, q.h) * 0.16, 0, Math.PI * 2); c.stroke(); } }
+    if (it.base) { c.setLineDash([4 / V.s, 3 / V.s]); c.beginPath(); c.rect(it.base.x, it.base.y, it.base.w, it.base.h); c.stroke(); c.setLineDash([]); }
+    if (it.k === 'geladeira') tag('geladeira', it); else if (it.k === 'ilha') tag((it.rotulo || 'ilha').toLowerCase(), it);
+  }
+  c.restore();
 }
 function drawGourmet(r, c) {
   const L = gourmetLayout(r), lw = 1.2 / V.s;
@@ -1630,6 +1647,7 @@ function render2D() {
     if (!r.autoWalls) { ctx.strokeStyle = C.muted; ctx.lineWidth = 1 / V.s; ctx.setLineDash([4 / V.s, 4 / V.s]); ctx.strokeRect(r.x, r.y, r.w, r.h); ctx.setLineDash([]); }
     if (r.type === 'banheiro' && r.fixtures) drawFixtures(r, ctx);
     if (r.type === 'gourmet' && r.fixtures) drawGourmet(r, ctx);
+    if (Array.isArray(r.fixos) && r.fixos.length) drawFixos(r, ctx);
   }
   drawBg(ctx);
   const ws = S.P.walls.slice().sort((a, b) => (a.type === 'muro' ? 0 : 1) - (b.type === 'muro' ? 0 : 1));
@@ -3464,7 +3482,25 @@ function furnishRoom(r, D, y, notes) {
   const trySofa = (pref) => { for (const w of [2.1, 1.8, 1.5]) { const p = placeOn(C, w, 0.85, 0.85, pref || sidesBy(C, false)); if (p) { fSofa(R, p.side, w, y); put.push('sofá ' + fmt(w) + ' m'); const q = placeOn(C, Math.min(1.6, w), 0.4, 0.5, [opposite(p.side)]); if (q) { fRack(R, q.side, Math.min(1.6, w), y); put.push('rack com TV'); } return p; } } return null; };
   const tryKitchen = () => { for (const w of [2.6, 2.2, 1.8, 1.5, 1.2]) { const p = placeOn(C, w, 0.6, 0.9, sidesBy(C, false)); if (p) { fBancada(R, p.side, w, y); put.push('bancada de cozinha ' + fmt(w) + ' m com pia e cooktop'); const g = placeOn(C, 0.72, 0.72, 1.8, [p.side, ...sidesBy(C, true)]); if (g) { fCaixa(R, g.side, 0.72, 0.72, y, 1.8, M.mqInox); put.push('geladeira'); } return true; } } return false; };
   const tryTable = (min) => { if (area < min) return; for (const [w, d] of [[1.4, 0.85], [1.2, 0.8], [0.9, 0.9], [0.8, 0.7]]) { const rr = placeFree(C, w, d, 0.5); if (rr) { fMesa(rr, y, true); put.push('mesa ' + fmt(w) + ' × ' + fmt(d) + ' m com cadeiras'); return; } } };
-  if (r.type === 'quarto') { tryBed(); tryWard(); }
+  /* móveis fixos desenhados no cômodo (r.fixos): monta exatamente assim e não põe os automáticos */
+  if (Array.isArray(r.fixos) && r.fixos.length) {
+    const madeira = M.mqMadeira;
+    for (const it of r.fixos) {
+      const x0 = it.x, x1 = it.x + it.w, z0 = it.y, z1 = it.y + it.h;
+      if (it.k === 'bancada') {
+        rbox(x0 + 0.02, x1 - 0.02, z0 + 0.02, z1 - 0.02, y, y + 0.86, M.mqBranco); rbox(x0, x1, z0, z1, y + 0.86, y + 0.9, M.mqTampo);
+        if (it.pia) rbox(it.pia.x, it.pia.x + it.pia.w, it.pia.y, it.pia.y + it.pia.h, y + 0.9, y + 0.905, M.mqInox);
+        if (it.cooktop) rbox(it.cooktop.x, it.cooktop.x + it.cooktop.w, it.cooktop.y, it.cooktop.y + it.cooktop.h, y + 0.9, y + 0.912, M.mqEscuro);
+        put.push('bancada ' + fmt(Math.max(it.w, it.h)) + ' m' + (it.pia ? ' com pia' : '') + (it.cooktop ? (it.pia ? ' e cooktop' : ' com cooktop') : ''));
+      } else if (it.k === 'geladeira') { rbox(x0, x1, z0, z1, y, y + 1.8, M.mqInox); put.push('geladeira'); }
+      else if (it.k === 'ilha') {
+        const b = it.base || it; rbox(b.x, b.x + b.w, b.y, b.y + b.h, y, y + 0.86, madeira); rbox(x0, x1, z0, z1, y + 0.86, y + 0.9, M.mqTampo);
+        for (const p of (it.bancos || [])) { rbox(p.x - 0.17, p.x + 0.17, p.y - 0.17, p.y + 0.17, y + 0.62, y + 0.66, madeira); rbox(p.x - 0.025, p.x + 0.025, p.y - 0.025, p.y + 0.025, y, y + 0.62, M.mqEscuro); rbox(p.x - 0.15, p.x + 0.15, p.y - 0.15, p.y + 0.15, y, y + 0.02, M.mqEscuro); }
+        put.push((it.rotulo || 'ilha').toLowerCase() + ' de ' + fmt(it.w) + ' × ' + fmt(it.h) + ' m' + ((it.bancos || []).length ? ' com ' + it.bancos.length + ' bancos' : ''));
+      }
+    }
+  }
+  else if (r.type === 'quarto') { tryBed(); tryWard(); }
   else if (r.type === 'sala' && /cozinh/.test(nm)) { tryKitchen(); trySofa(); tryTable(14); }
   else if (r.type === 'sala') { trySofa(); tryTable(13); }
   else if (r.type === 'cozinha') { tryKitchen(); tryTable(8); }
@@ -4900,6 +4936,10 @@ function rotatedClone(p) {
   const rr = r => { const nx = r.y, ny = -(r.x + r.w); r.x = nx; r.y = ny; const t = r.w; r.w = r.h; r.h = t; };
   const rd = d => { const o = { x0: d.y0, x1: d.y1, y0: -d.x1, y1: -d.x0 }; return Object.assign({}, d, o); };
   for (const r of q.rooms) { if (Array.isArray(r.degraus)) r.degraus = r.degraus.map(rd); if (Array.isArray(r.sobe)) r.sobe = r.sobe.map(p => [p[1], -p[0]]); }
+  /* móveis fixos desenhados (bancada, geladeira, ilha): retângulos {x, y, w, h} e pontos {x, y} giram junto */
+  const rq = q_ => q_ && { x: q_.y, y: -(q_.x + q_.w), w: q_.h, h: q_.w }, rpt = q_ => ({ x: q_.y, y: -q_.x });
+  for (const r of q.rooms) if (r.labelAt) r.labelAt = rpt(r.labelAt);
+  for (const r of q.rooms) if (Array.isArray(r.fixos)) r.fixos = r.fixos.map(f => Object.assign({}, f, rq(f), f.pia ? { pia: rq(f.pia) } : {}, f.cooktop ? { cooktop: rq(f.cooktop) } : {}, f.base ? { base: rq(f.base) } : {}, Array.isArray(f.bancos) ? { bancos: f.bancos.map(rpt) } : {}));
   q.rooms.forEach(rr); if (q.lot) rr(q.lot);
   const rs = { baixo: 'direita', cima: 'esquerda', esquerda: 'baixo', direita: 'cima' };
   q.settings.frente = rs[q.settings.frente] || 'direita';
@@ -5112,6 +5152,26 @@ function drawPlanta(cfg, codes, val) {
       }
       s += RX(M, 'fill="#fff" stroke="#000" stroke-width="0.22"');
       s += tagP(M, 'MESA ' + fmt(M.c) + ' × ' + fmt(M.l) + ' · ' + M.seated + ' LUGARES', fsE);
+    }
+  }
+  /* móveis fixos desenhados no cômodo (r.fixos): bancada com pia e cooktop, geladeira, ilha com bancos */
+  for (const r of Pj.rooms) if (Array.isArray(r.fixos)) for (const it of r.fixos) {
+    const fsE = FS * 0.62;
+    if (it.k === 'bancada') {
+      s += RX(it);
+      if (it.pia) { const q = it.pia; s += '<rect x="' + X(q.x) + '" y="' + Y(q.y) + '" width="' + (q.w * k).toFixed(2) + '" height="' + (q.h * k).toFixed(2) + '" rx="' + (0.06 * k).toFixed(2) + '" fill="none" stroke="#000" stroke-width="0.13"/><circle cx="' + X(q.x + q.w / 2) + '" cy="' + Y(q.y + q.h / 2) + '" r="' + (0.025 * k).toFixed(2) + '" fill="none" stroke="#000" stroke-width="0.1"/>'; }
+      if (it.cooktop) { const q = it.cooktop; s += RX(q, 'fill="none" stroke="#000" stroke-width="0.13"'); for (const [fx, fy] of [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]]) s += '<circle cx="' + X(q.x + q.w * fx) + '" cy="' + Y(q.y + q.h * fy) + '" r="' + (Math.min(q.w, q.h) * 0.16 * k).toFixed(2) + '" fill="none" stroke="#000" stroke-width="0.12"/>'; }
+      /* nome no maior trecho livre da bancada */
+      const vert = it.h > it.w, a0 = vert ? it.y : it.x, a1 = a0 + (vert ? it.h : it.w), occ = [it.pia, it.cooktop].filter(Boolean).map(q => vert ? [q.y, q.y + q.h] : [q.x, q.x + q.w]).sort((u, v) => u[0] - v[0]);
+      let best = null, cur = a0; for (const [u, v] of occ.concat([[a1, a1]])) { if (!best || u - cur > best[1] - best[0]) best = [cur, u]; cur = Math.max(cur, v); }
+      if (best && best[1] - best[0] > 0.5) { const m = (best[0] + best[1]) / 2; s += vert ? T(X(it.x + it.w / 2) + fsE * 0.35, Y(m), 'BANCADA', fsE * 0.85, { a: 'middle', rot: -90 }) : T(X(m), Y(it.y + it.h / 2) + fsE * 0.35, 'BANCADA', fsE * 0.85, { a: 'middle' }); }
+    } else if (it.k === 'geladeira') {
+      s += RX(it) + Ln(X(it.x), Y(it.y), X(it.x + it.w), Y(it.y + it.h), 0.09) + tagP(it, 'GELADEIRA', fsE * 0.8);
+    } else if (it.k === 'ilha') {
+      for (const b of (it.bancos || [])) s += '<circle cx="' + X(b.x) + '" cy="' + Y(b.y) + '" r="' + (0.18 * k).toFixed(2) + '" fill="#fff" stroke="#000" stroke-width="0.13"/>';
+      s += RX(it, 'fill="#fff" stroke="#000" stroke-width="0.22"');
+      if (it.base) s += RX(it.base, 'fill="none" stroke="#000" stroke-width="0.12" stroke-dasharray="1.2 0.8"');
+      s += tagP(it, it.rotulo || 'ILHA', fsE);
     }
   }
   /* TV na parede */
