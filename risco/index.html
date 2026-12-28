@@ -3495,8 +3495,10 @@ function furnishRoom(r, D, y, notes) {
       } else if (it.k === 'geladeira') { rbox(x0, x1, z0, z1, y, y + 1.8, M.mqInox); put.push('geladeira'); }
       else if (it.k === 'ilha') {
         const b = it.base || it; rbox(b.x, b.x + b.w, b.y, b.y + b.h, y, y + 0.86, madeira); rbox(x0, x1, z0, z1, y + 0.86, y + 0.9, M.mqTampo);
+        if (it.pia) rbox(it.pia.x, it.pia.x + it.pia.w, it.pia.y, it.pia.y + it.pia.h, y + 0.9, y + 0.905, M.mqInox);
+        if (it.cooktop) rbox(it.cooktop.x, it.cooktop.x + it.cooktop.w, it.cooktop.y, it.cooktop.y + it.cooktop.h, y + 0.9, y + 0.912, M.mqEscuro);
         for (const p of (it.bancos || [])) { rbox(p.x - 0.17, p.x + 0.17, p.y - 0.17, p.y + 0.17, y + 0.62, y + 0.66, madeira); rbox(p.x - 0.025, p.x + 0.025, p.y - 0.025, p.y + 0.025, y, y + 0.62, M.mqEscuro); rbox(p.x - 0.15, p.x + 0.15, p.y - 0.15, p.y + 0.15, y, y + 0.02, M.mqEscuro); }
-        put.push((it.rotulo || 'ilha').toLowerCase() + ' de ' + fmt(it.w) + ' × ' + fmt(it.h) + ' m' + ((it.bancos || []).length ? ' com ' + it.bancos.length + ' bancos' : ''));
+        put.push('ilha de ' + fmt(it.w) + ' × ' + fmt(it.h) + ' m' + (it.cooktop ? ' com cooktop' : '') + ((it.bancos || []).length ? (it.cooktop ? ' e ' : ' com ') + it.bancos.length + ' bancos' : ''));
       }
     }
   }
@@ -5155,23 +5157,29 @@ function drawPlanta(cfg, codes, val) {
     }
   }
   /* móveis fixos desenhados no cômodo (r.fixos): bancada com pia e cooktop, geladeira, ilha com bancos */
+  /* nome do móvel no maior trecho livre (fora da pia e do cooktop), na direção do comprimento */
+  const fixoTag = (it, txt) => {
+    const fsE = FS * 0.62, vert = it.h > it.w, a0 = vert ? it.y : it.x, a1 = a0 + (vert ? it.h : it.w), occ = [it.pia, it.cooktop].filter(Boolean).map(q => vert ? [q.y, q.y + q.h] : [q.x, q.x + q.w]).sort((u, v) => u[0] - v[0]);
+    let best = null, cur = a0; for (const [u, v] of occ.concat([[a1, a1]])) { if (!best || u - cur > best[1] - best[0]) best = [cur, u]; cur = Math.max(cur, v); }
+    if (!best || best[1] - best[0] < 0.45) return '';
+    const m = (best[0] + best[1]) / 2, b = it.base || it, f = fsE * (txt.length > 10 ? 0.8 : 0.85);
+    return vert ? T(X(b.x + b.w / 2) + f * 0.35, Y(m), txt, f, { a: 'middle', rot: -90 }) : T(X(m), Y(b.y + b.h / 2) + f * 0.35, txt, f, { a: 'middle' });
+  };
   for (const r of Pj.rooms) if (Array.isArray(r.fixos)) for (const it of r.fixos) {
     const fsE = FS * 0.62;
     if (it.k === 'bancada') {
       s += RX(it);
       if (it.pia) { const q = it.pia; s += '<rect x="' + X(q.x) + '" y="' + Y(q.y) + '" width="' + (q.w * k).toFixed(2) + '" height="' + (q.h * k).toFixed(2) + '" rx="' + (0.06 * k).toFixed(2) + '" fill="none" stroke="#000" stroke-width="0.13"/><circle cx="' + X(q.x + q.w / 2) + '" cy="' + Y(q.y + q.h / 2) + '" r="' + (0.025 * k).toFixed(2) + '" fill="none" stroke="#000" stroke-width="0.1"/>'; }
       if (it.cooktop) { const q = it.cooktop; s += RX(q, 'fill="none" stroke="#000" stroke-width="0.13"'); for (const [fx, fy] of [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]]) s += '<circle cx="' + X(q.x + q.w * fx) + '" cy="' + Y(q.y + q.h * fy) + '" r="' + (Math.min(q.w, q.h) * 0.16 * k).toFixed(2) + '" fill="none" stroke="#000" stroke-width="0.12"/>'; }
-      /* nome no maior trecho livre da bancada */
-      const vert = it.h > it.w, a0 = vert ? it.y : it.x, a1 = a0 + (vert ? it.h : it.w), occ = [it.pia, it.cooktop].filter(Boolean).map(q => vert ? [q.y, q.y + q.h] : [q.x, q.x + q.w]).sort((u, v) => u[0] - v[0]);
-      let best = null, cur = a0; for (const [u, v] of occ.concat([[a1, a1]])) { if (!best || u - cur > best[1] - best[0]) best = [cur, u]; cur = Math.max(cur, v); }
-      if (best && best[1] - best[0] > 0.5) { const m = (best[0] + best[1]) / 2; s += vert ? T(X(it.x + it.w / 2) + fsE * 0.35, Y(m), 'BANCADA', fsE * 0.85, { a: 'middle', rot: -90 }) : T(X(m), Y(it.y + it.h / 2) + fsE * 0.35, 'BANCADA', fsE * 0.85, { a: 'middle' }); }
+      s += fixoTag(it, 'BANCADA');
     } else if (it.k === 'geladeira') {
       s += RX(it) + Ln(X(it.x), Y(it.y), X(it.x + it.w), Y(it.y + it.h), 0.09) + tagP(it, 'GELADEIRA', fsE * 0.8);
     } else if (it.k === 'ilha') {
       for (const b of (it.bancos || [])) s += '<circle cx="' + X(b.x) + '" cy="' + Y(b.y) + '" r="' + (0.18 * k).toFixed(2) + '" fill="#fff" stroke="#000" stroke-width="0.13"/>';
       s += RX(it, 'fill="#fff" stroke="#000" stroke-width="0.22"');
       if (it.base) s += RX(it.base, 'fill="none" stroke="#000" stroke-width="0.12" stroke-dasharray="1.2 0.8"');
-      s += tagP(it, it.rotulo || 'ILHA', fsE);
+      if (it.cooktop) { const q = it.cooktop; s += RX(q, 'fill="#fff" stroke="#000" stroke-width="0.13"'); for (const [fx, fy] of [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]]) s += '<circle cx="' + X(q.x + q.w * fx) + '" cy="' + Y(q.y + q.h * fy) + '" r="' + (Math.min(q.w, q.h) * 0.16 * k).toFixed(2) + '" fill="none" stroke="#000" stroke-width="0.12"/>'; }
+      s += fixoTag(it, it.rotulo || 'ILHA');
     }
   }
   /* TV na parede */
