@@ -1478,7 +1478,8 @@ function drawFixos(r, c) {
     if (it.pia) { const q = it.pia; c.beginPath(); if (c.roundRect) c.roundRect(q.x, q.y, q.w, q.h, 0.06); else c.rect(q.x, q.y, q.w, q.h); c.stroke(); }
     if (it.cooktop) { const q = it.cooktop; c.beginPath(); c.rect(q.x, q.y, q.w, q.h); c.stroke(); for (const [fx, fy] of [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]]) { c.beginPath(); c.arc(q.x + q.w * fx, q.y + q.h * fy, Math.min(q.w, q.h) * 0.16, 0, Math.PI * 2); c.stroke(); } }
     if (it.base) { c.setLineDash([4 / V.s, 3 / V.s]); c.beginPath(); c.rect(it.base.x, it.base.y, it.base.w, it.base.h); c.stroke(); c.setLineDash([]); }
-    if (it.k === 'geladeira') tag('geladeira', it); else if (it.k === 'ilha') tag((it.rotulo || 'ilha').toLowerCase(), it);
+    if (it.k === 'torre') { c.beginPath(); c.moveTo(it.x, it.y); c.lineTo(it.x + it.w, it.y + it.h); c.moveTo(it.x + it.w, it.y); c.lineTo(it.x, it.y + it.h); c.stroke(); }
+    if (it.k === 'geladeira') tag('geladeira', it); else if (it.k === 'torre') tag('torre quente', it); else if (it.k === 'ilha') tag((it.rotulo || 'ilha').toLowerCase(), it);
   }
   c.restore();
 }
@@ -3493,6 +3494,14 @@ function furnishRoom(r, D, y, notes) {
         if (it.cooktop) rbox(it.cooktop.x, it.cooktop.x + it.cooktop.w, it.cooktop.y, it.cooktop.y + it.cooktop.h, y + 0.9, y + 0.912, M.mqEscuro);
         put.push('bancada ' + fmt(Math.max(it.w, it.h)) + ' m' + (it.pia ? ' com pia' : '') + (it.cooktop ? (it.pia ? ' e cooktop' : ' com cooktop') : ''));
       } else if (it.k === 'geladeira') { rbox(x0, x1, z0, z1, y, y + 1.8, M.mqInox); put.push('geladeira'); }
+      else if (it.k === 'torre') {
+        /* torre quente: armário alto com forno e micro-ondas embutidos na frente (it.frente: '+x', '-x', '+y' ou '-y') */
+        rbox(x0, x1, z0, z1, y, y + 2.2, M.mqBranco);
+        const fr = it.frente || '+x', e = 0.012, m = 0.05;
+        const pn = (h0, h1) => fr === '+x' ? rbox(x1, x1 + e, z0 + m, z1 - m, y + h0, y + h1, M.mqEscuro) : fr === '-x' ? rbox(x0 - e, x0, z0 + m, z1 - m, y + h0, y + h1, M.mqEscuro) : fr === '+y' ? rbox(x0 + m, x1 - m, z1, z1 + e, y + h0, y + h1, M.mqEscuro) : rbox(x0 + m, x1 - m, z0 - e, z0, y + h0, y + h1, M.mqEscuro);
+        pn(0.8, 1.4); pn(1.5, 1.85);
+        put.push('torre quente com forno e micro-ondas');
+      }
       else if (it.k === 'ilha') {
         const b = it.base || it; rbox(b.x, b.x + b.w, b.y, b.y + b.h, y, y + 0.86, madeira); rbox(x0, x1, z0, z1, y + 0.86, y + 0.9, M.mqTampo);
         if (it.pia) rbox(it.pia.x, it.pia.x + it.pia.w, it.pia.y, it.pia.y + it.pia.h, y + 0.9, y + 0.905, M.mqInox);
@@ -5174,6 +5183,12 @@ function drawPlanta(cfg, codes, val) {
       s += fixoTag(it, 'BANCADA');
     } else if (it.k === 'geladeira') {
       s += RX(it) + Ln(X(it.x), Y(it.y), X(it.x + it.w), Y(it.y + it.h), 0.09) + tagP(it, 'GELADEIRA', fsE * 0.8);
+    } else if (it.k === 'torre') {
+      /* torre quente (forno e micro-ondas embutidos num armário alto): X de móvel alto e o nome em duas linhas */
+      s += RX(it) + Ln(X(it.x), Y(it.y), X(it.x + it.w), Y(it.y + it.h), 0.09) + Ln(X(it.x + it.w), Y(it.y), X(it.x), Y(it.y + it.h), 0.09);
+      const cx = X(it.x + it.w / 2), cy = Y(it.y + it.h / 2), f = fsE * 0.78;
+      s += '<rect x="' + (cx - f * 2.1).toFixed(2) + '" y="' + (cy - f * 1.15).toFixed(2) + '" width="' + (f * 4.2).toFixed(2) + '" height="' + (f * 2.3).toFixed(2) + '" fill="#fff"/>';
+      s += T(cx, cy - f * 0.12, 'TORRE', f, { a: 'middle' }) + T(cx, cy + f * 0.98, 'QUENTE', f, { a: 'middle' });
     } else if (it.k === 'ilha') {
       for (const b of (it.bancos || [])) s += '<circle cx="' + X(b.x) + '" cy="' + Y(b.y) + '" r="' + (0.18 * k).toFixed(2) + '" fill="#fff" stroke="#000" stroke-width="0.13"/>';
       s += RX(it, 'fill="#fff" stroke="#000" stroke-width="0.22"');
