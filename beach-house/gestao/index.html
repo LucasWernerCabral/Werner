@@ -279,8 +279,11 @@ function hospedagens(){
     L.push({id:c.id,fonte:"canal",canal:CANAIS.includes(c.canal)?c.canal:"Outro",nome:c.nome||"Hóspede",dia:c.dia,ate:c.ate,hosp:c.hosp??null,status:"Recebida",
       receita:Number(c.liquido||0),pago:Number(c.liquido||0),total:c.liquido??null,taxa:Number(c.taxa||0),obs:c.obs||"",cx:false,doc:c})}
   /* reservas do Airbnb que chegaram pelo robô e ainda não têm valor */
-  const temValor=new Set(S.canais.filter(c=>c.canal==="Airbnb").map(c=>c.dia+"_"+c.ate));
-  for(const e of S.eventos){if(e.tipo!=="reserva"||!isoOk(e.dia)||!isoOk(e.ate)||e.ate<=e.dia||temValor.has(e.dia+"_"+e.ate))continue;
+  /* a reserva que o robô trouxe do Airbnb some quando já existe a mesma hospedagem com valor
+     (mesmas datas ou datas que se cruzam, porque o grupo às vezes anota um dia a mais ou a menos) */
+  const comValor=S.canais.filter(c=>c.canal==="Airbnb"&&isoOk(c.dia)&&isoOk(c.ate));
+  const temValor=e=>comValor.some(c=>e.dia<c.ate&&e.ate>c.dia);
+  for(const e of S.eventos){if(e.tipo!=="reserva"||!isoOk(e.dia)||!isoOk(e.ate)||e.ate<=e.dia||temValor(e))continue;
     L.push({id:"ev_"+e.id,fonte:"pendente",canal:"Airbnb",nome:"Hóspede Airbnb",dia:e.dia,ate:e.ate,hosp:null,status:"Sem valor",receita:0,pago:0,total:null,taxa:0,obs:"",cx:false,pend:true})}
   return L.sort((a,b)=>a.dia<b.dia?-1:a.dia>b.dia?1:0);
 }
@@ -444,13 +447,79 @@ function telaHosp(){
   const pill=h=>h.pend?`<span class="pill p-warn">Sem valor</span>`:`<span class="pill ${h.canal==="Airbnb"?"p-air":h.canal==="Direta"?"p-ok":"p-info"}">${esc(h.canal)}</span>`+(h.fonte==="direta"&&h.status!=="Quitada"?`<span class="pill ${h.status==="Cancelada"?"p-bad":h.status==="Pré-reserva"?"p-warn":"p-info"}">${esc(h.status)}</span>`:"");
   $("#app").innerHTML=`<div class="sec">
     <p class="small muted" style="margin:0">${R.hs.length} ${R.hs.length===1?"hospedagem":"hospedagens"} com entrada em ${esc(p.nome)} · receita ${brl(R.receitaH)}. Toque numa hospedagem para editar.</p>
+    <button class="btn b-ghost b-sm" id="imp-h" style="align-self:flex-start">Importar histórico</button>
     <div class="lista">${R.hs.length?R.hs.map(h=>{const d=parse(h.dia),n=noites(h.dia,h.ate),falta=h.fonte==="direta"?(h.total||0)-h.pago:0;
       return`<button class="it ${h.pend?"pend":""} ${h.cx?"cx":""}" data-h="${esc(h.id)}">
         <div class="d"><b>${d.getDate()}</b><span>${MESC[d.getMonth()]}</span></div>
         <div style="min-width:0"><div class="nm">${esc(h.nome)}</div><div class="sub">${n} ${n===1?"noite":"noites"} · até ${fmtCurto(h.ate)}${h.hosp?` · ${h.hosp} pess.`:""}${contato(h.id).tel?` · ${esc(contato(h.id).tel)}`:""}</div><div style="margin-top:4px">${pill(h)}</div></div>
         <div class="v">${h.pend?`<span class="small" style="color:var(--warn);font-weight:700">Preencher</span>`:`<b>${brl(h.receita)}</b>${falta>0&&!h.cx?`<span class="small" style="color:var(--warn)">falta ${brl(falta)}</span>`:h.taxa?`<span class="small muted">taxa ${brl(h.taxa)}</span>`:""}`}</div>
       </button>`}).join(""):`<div class="vazio">Nenhuma hospedagem com entrada em ${esc(p.nome)}.</div>`}</div></div>`;
+  $("#imp-h").onclick=folhaImportar;
   const H=R.hs;document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>folhaHosp(H.find(h=>h.id===b.dataset.h)));
+}
+
+/* ===== Importar histórico (arquivo .json preparado a partir do grupo do WhatsApp) =====
+   Cada item vira uma hospedagem direta, uma hospedagem do Airbnb com valor ou um bloqueio.
+   O id é fixo (datas + canal): importar de novo atualiza em vez de duplicar. */
+function lerHistorico(txt){
+  let j;try{j=JSON.parse(txt)}catch(e){return{erro:"O arquivo não é um histórico válido."}}
+  const L=Array.isArray(j?.itens)?j.itens:null;if(!L||!L.length||L.length>500)return{erro:"O arquivo não tem hospedagens para importar."};
+  const ok=[],ruins=[];
+  const num=v=>v==null?null:(typeof v==="number"&&isFinite(v)&&v>=0&&v<=1e6?Math.round(v*100)/100:NaN);
+  for(const x of L){
+    const nome=String(x?.nome||"").trim().slice(0,80),dia=x?.dia,ate=x?.ate,obs=String(x?.obs||"").trim().slice(0,300);
+    const tipo=["reserva","canal","bloqueio"].includes(x?.tipo)?x.tipo:null;
+    if(!tipo||!nome||!isoOk(dia)||!isoOk(ate)||ate<=dia||noites(dia,ate)>60){ruins.push(nome||"(sem nome)");continue}
+    const total=num(x.total),pago=num(x.pago),liquido=num(x.liquido);
+    if([total,pago,liquido].some(Number.isNaN)||(total!=null&&pago!=null&&pago>total)){ruins.push(nome);continue}
+    if(tipo==="canal"&&!["Airbnb","Booking","Outro"].includes(x.canal)){ruins.push(nome);continue}
+    ok.push({tipo,nome,dia,ate,obs,total,pago,liquido:liquido??0,canal:x.canal});
+  }
+  return{ok,ruins};
+}
+function folhaImportar(){
+  const {f,fechar}=abrir(`<form class="sheet" role="dialog" aria-label="Importar histórico" novalidate>
+    <div class="hd"><h2>Importar histórico</h2><button type="button" class="lnk" data-fx>Fechar</button></div>
+    <p class="dica" style="margin:0">Escolha o arquivo <b>historico-beach-house.json</b>. Antes de gravar, a lista aparece aqui para você conferir. Hospedagens que já estão na plataforma nas mesmas datas ficam de fora.</p>
+    <input class="f" id="im-arq" type="file" accept=".json,application/json">
+    <div id="im-prev"></div>
+    <div class="erro" id="err" role="alert" hidden></div>
+    <button class="btn b-main" id="im-ok" hidden>Importar</button></form>`);
+  const erro=m=>{const e=f.querySelector("#err");e.textContent=m;e.hidden=false};
+  let novos=[];
+  f.querySelector("#im-arq").onchange=async e=>{f.querySelector("#err").hidden=true;f.querySelector("#im-ok").hidden=true;f.querySelector("#im-prev").innerHTML="";
+    const arq=e.target.files[0];if(!arq)return;
+    if(arq.size>1024*1024)return erro("Arquivo grande demais (máximo 1 MB).");
+    if(!/\.json$/i.test(arq.name))return erro("Escolha o arquivo .json do histórico.");
+    const R=lerHistorico(await arq.text());if(R.erro)return erro(R.erro);
+    const ja=hospedagens().filter(h=>!h.cx&&!h.pend);
+    const existe=x=>ja.find(h=>x.dia<h.ate&&x.ate>h.dia)||S.reservas.find(r=>r.tipo==="bloqueio"&&isoOk(r.dia)&&x.dia<r.ate&&x.ate>r.dia);
+    novos=R.ok.filter(x=>!existe(x));const pulados=R.ok.filter(x=>existe(x));
+    const soma=novos.reduce((s,x)=>s+(x.tipo==="canal"?x.liquido:x.total||0),0);
+    const anos={};novos.forEach(x=>{const y=x.dia.slice(0,4);anos[y]=anos[y]||{n:0,v:0};anos[y].n++;anos[y].v+=x.tipo==="canal"?x.liquido:x.total||0});
+    f.querySelector("#im-prev").innerHTML=`<div class="card stack" style="gap:8px">
+      <b>${novos.length} ${novos.length===1?"hospedagem nova":"hospedagens novas"} · ${brl(soma)}</b>
+      <div class="small">${Object.entries(anos).sort().map(([y,a])=>`${y}: ${a.n} · ${brl(a.v)}`).join("<br>")}</div>
+      ${pulados.length?`<div class="small muted">Já estão na plataforma (ficam de fora): ${pulados.map(x=>esc(x.nome)).join(", ")}</div>`:""}
+      ${R.ruins.length?`<div class="small" style="color:var(--bad)">Com dados inválidos (ficam de fora): ${R.ruins.map(esc).join(", ")}</div>`:""}
+      <details><summary class="small">Ver a lista</summary><div class="small" style="max-height:240px;overflow:auto;margin-top:6px">${novos.map(x=>`${fmtD(x.dia)} a ${fmtD(x.ate)} · ${esc(x.nome)} · ${x.tipo==="bloqueio"?"bloqueio":x.tipo==="canal"?esc(x.canal)+" "+brl(x.liquido):brl(x.total||0)+(x.pago!=null&&x.pago<(x.total||0)?` (pago ${brl(x.pago)})`:"")}`).join("<br>")}</div></details></div>`;
+    f.querySelector("#im-ok").hidden=!novos.length;f.querySelector("#im-ok").textContent=`Importar ${novos.length} ${novos.length===1?"hospedagem":"hospedagens"}`;
+  };
+  f.onsubmit=async e=>{e.preventDefault();if(!novos.length)return;const b=f.querySelector("#im-ok");b.disabled=true;b.textContent="Importando…";
+    try{
+      for(let i=0;i<novos.length;i+=400){const lote=S.db.batch();
+        for(const x of novos.slice(i,i+400)){
+          const id=`hist_${x.dia}_${x.ate}_${x.tipo==="canal"?x.canal:x.tipo}`.replace(/[^A-Za-z0-9_-]/g,"");
+          const base={nome:x.nome,dia:x.dia,ate:x.ate,criado:Date.now(),atualizado:Date.now(),por:quem()};if(x.obs)base.obs=x.obs;
+          if(x.tipo==="canal")lote.set(colC().doc(id),{...base,canal:x.canal,liquido:x.liquido});
+          else if(x.tipo==="bloqueio")lote.set(colR().doc(id),{...base,tipo:"bloqueio"});
+          else{const d={...base,tipo:"reserva",status:x.total&&x.pago!=null&&x.pago>=x.total?"Quitada":x.pago>0?"Pagamento parcial":"Confirmada"};
+            if(x.total!=null)d.total=x.total;if(x.pago!=null)d.pago=x.pago;lote.set(colR().doc(id),d)}
+        }
+        await lote.commit()}
+      fechar();S.modo="ano";lembrar();S.aba="resultado";tela();toast(`${novos.length} hospedagens importadas.`);
+    }catch(err){b.disabled=false;b.textContent="Tentar de novo";erro(err&&err.code==="permission-denied"?"O banco recusou parte dos dados. Nada foi gravado nesse lote; me avise.":"Não consegui gravar. Confira a internet e tente de novo.")}
+  };
 }
 
 /* datas que batem com outra hospedagem (ignorando a própria e, no Airbnb, o aviso do robô das mesmas datas) */
