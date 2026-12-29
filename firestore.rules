@@ -33,7 +33,38 @@ service cloud.firestore {
       allow read, delete: if dono();
       allow create, update: if dono() && reservaValida(request.resource.data);
     }
+    // Gestão da Beach House: hospedagens de Airbnb/Booking/outros com valores, e despesas/entradas.
+    function dinheiro(v) { return v is number && v >= 0 && v <= 1000000; }
+    function texto(v, max) { return v is string && v.size() <= max; }
+    function diaOk(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function canalValido(r) {
+      return r.keys().hasOnly(['canal', 'nome', 'dia', 'ate', 'hosp', 'liquido', 'taxa', 'obs', 'criado', 'atualizado', 'por'])
+        && r.canal in ['Airbnb', 'Booking', 'Outro']
+        && texto(r.nome, 80) && r.nome.size() > 0 && diaOk(r.dia) && diaOk(r.ate) && r.ate > r.dia
+        && dinheiro(r.liquido)
+        && (!('taxa' in r) || dinheiro(r.taxa))
+        && (!('hosp' in r) || (r.hosp is int && r.hosp >= 1 && r.hosp <= 30))
+        && (!('obs' in r) || texto(r.obs, 300)) && (!('por' in r) || texto(r.por, 120));
+    }
+    function caixaValido(r) {
+      return r.keys().hasOnly(['tipo', 'data', 'cat', 'valor', 'desc', 'fixa', 'criado', 'atualizado', 'por'])
+        && r.tipo in ['saida', 'entrada'] && diaOk(r.data) && texto(r.cat, 40) && r.cat.size() > 0
+        && dinheiro(r.valor) && r.valor > 0
+        && (!('desc' in r) || texto(r.desc, 120)) && (!('fixa' in r) || r.fixa is bool)
+        && (!('por' in r) || texto(r.por, 120));
+    }
+    match /hub/config/bh_canais/{id} {
+      allow read, delete: if dono();
+      allow create, update: if dono() && canalValido(request.resource.data);
+    }
+    match /hub/config/bh_caixa/{id} {
+      allow read, delete: if dono();
+      allow create, update: if dono() && caixaValido(request.resource.data);
+    }
     // Demais coleções do painel (agenda, eventos, fontes, metas, pessoas, sistema): só os donos.
-    match /hub/config/{colecao}/{id} { allow read: if dono(); allow write: if dono() && colecao != 'reservas'; }
+    match /hub/config/{colecao}/{id} {
+      allow read: if dono();
+      allow write: if dono() && !(colecao in ['reservas', 'bh_canais', 'bh_caixa']);
+    }
   }
 }
