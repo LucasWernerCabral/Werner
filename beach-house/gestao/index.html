@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Gestão BH">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-/* Gestão interna: período no topo, quatro abas (Resultado, Hospedagens, Despesas, Prestadores), botão de lançar sempre à mão. */
+/* Gestão interna: período no topo, cinco abas (Resultado, Hospedagens, Despesas, Prestadores, Contrato), botão de lançar sempre à mão. */
 :root{
   --bg:#F3F5F4;--card:#FFFFFF;--ink:#20262B;--muted:#66717A;--line:#DFE4E2;--soft:#E8EEEC;
   --sun:#F4C20D;--sun-ink:#2A1E17;--pool:#0B8F9C;--pool-soft:#DDF1F2;--cost:#D9653B;--cost-soft:#FBE7DE;--air:#E0485F;--air-soft:#FDE6EA;
@@ -130,6 +130,16 @@ tr.tot td{font-weight:800;background:var(--bg)}
 @media (min-width:1000px){.wrap{max-width:1240px}.corpo{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
   .corpo:has(#cal[hidden]){grid-template-columns:minmax(0,1fr)}#cal,#cal.antes{order:0;position:sticky;top:150px}}
 @media print{#cal{display:none!important}}
+/* contrato */
+.doc{background:#fff;color:#1b1b1b;border:1px solid var(--line);border-radius:14px;padding:28px 26px;font-family:Georgia,"Times New Roman",serif;font-size:1rem;line-height:1.6;overflow-wrap:anywhere}
+.doc h2{font-family:inherit;font-size:1.1rem;text-align:center;margin:0 0 18px}
+.doc p{margin:0 0 12px;white-space:pre-line}
+.doc .ass{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:56px;text-align:center;font-size:.92rem;break-inside:avoid}
+.doc .ass div{border-top:1px solid #1b1b1b;padding-top:6px}
+select.f{appearance:auto}
+@media (max-width:460px){.g2.um{grid-template-columns:1fr}}
+@media (max-width:560px){.doc{padding:20px 16px}.doc .ass{grid-template-columns:1fr;gap:52px}}
+@media print{@page{size:A4;margin:18mm}html,body.ct{background:#fff!important}body.ct .top,body.ct .nimp,body.ct .toast{display:none!important}body.ct .doc{border:0;padding:0;font-size:11.5pt;line-height:1.5}body.ct .wrap,body.ct .corpo{display:block;max-width:none;padding:0}body.ct .sec{padding:0;display:block}body.ct .doc .ass{grid-template-columns:1fr 1fr;gap:28px}}
 /* prestadores */
 .pr{display:flex;flex-direction:column;gap:12px}
 .pr .cima{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
@@ -166,7 +176,7 @@ tr.tot td{font-weight:800;background:var(--bg)}
   <div id="cab" hidden>
     <div class="per"><button class="circ" id="ant" aria-label="Período anterior">‹</button><b id="perNome"></b><button class="circ" id="prox" aria-label="Próximo período">›</button>
       <div class="seg" role="group" aria-label="Ver por"><button data-modo="mes">Mês</button><button data-modo="ano">Ano</button></div></div>
-    <div class="tabs" role="tablist"><button role="tab" data-aba="resultado">Resultado</button><button role="tab" data-aba="hospedagens">Hospedagens</button><button role="tab" data-aba="despesas">Despesas</button><button role="tab" data-aba="prestadores">Prestadores de serviços</button></div>
+    <div class="tabs" role="tablist"><button role="tab" data-aba="resultado">Resultado</button><button role="tab" data-aba="hospedagens">Hospedagens</button><button role="tab" data-aba="despesas">Despesas</button><button role="tab" data-aba="prestadores">Prestadores de serviços</button><button role="tab" data-aba="contrato">Contrato</button></div>
   </div>
 </div></header>
 <div class="wrap corpo"><main id="app"><p class="muted" style="padding-top:24px">Carregando…</p></main><aside id="cal" aria-label="Calendário de ocupação" hidden></aside></div>
@@ -205,15 +215,18 @@ const SERVICOS={"Piscineiro":"Piscineiro","Dedetizador":"Manutenção","Faxina":
 const COR_CAT={"Luz":"#E0A100","Água":"#2F8FD8","Piscineiro":"#0B8F9C","Faxina":"#8E6CD8","Manutenção":"#D9653B","Internet":"#5B7C99","Gás":"#C2410C","Produtos e enxoval":"#B45E9E","Impostos e taxas":"#6B7280","Outros":"#94A3B8"};
 
 /* ================= estado e banco ================= */
-const S={auth:null,db:null,user:null,reservas:[],canais:[],caixa:[],eventos:[],prestadores:[],ok:{r:false,c:false,x:false},
+const S={auth:null,db:null,user:null,reservas:[],canais:[],caixa:[],eventos:[],prestadores:[],hospedes:[],contratoCfg:[],ct:{id:""},ok:{r:false,c:false,x:false},
   modo:"mes",ref:HOJE.slice(0,7),aba:"resultado",unsub:[]};
-try{const v=JSON.parse(localStorage.getItem("bh-gestao")||"{}");if(["mes","ano"].includes(v.modo))S.modo=v.modo;if(["resultado","hospedagens","despesas","prestadores"].includes(v.aba))S.aba=v.aba}catch(e){}
+try{const v=JSON.parse(localStorage.getItem("bh-gestao")||"{}");if(["mes","ano"].includes(v.modo))S.modo=v.modo;if(["resultado","hospedagens","despesas","prestadores","contrato"].includes(v.aba))S.aba=v.aba}catch(e){}
 const lembrar=()=>{try{localStorage.setItem("bh-gestao",JSON.stringify({modo:S.modo,aba:S.aba}))}catch(e){}};
 const cfgDoc=()=>S.db.collection("hub").doc("config");
 const colR=()=>cfgDoc().collection("reservas");   /* reservas diretas: as mesmas da agenda do Hub */
 const colC=()=>cfgDoc().collection("bh_canais");  /* hospedagens de Airbnb, Booking e outros, com valores */
 const colX=()=>cfgDoc().collection("bh_caixa");   /* despesas e entradas extras */
 const colP=()=>cfgDoc().collection("bh_prestadores"); /* contatos de quem presta serviço na casa */
+const colG=()=>cfgDoc().collection("bh_hospedes");  /* telefone e CPF do hóspede, com o mesmo id da hospedagem */
+const colK=()=>cfgDoc().collection("bh_contrato");  /* nome e CPF do locador */
+const contato=id=>S.hospedes.find(g=>g.id===id)||{};
 const quem=()=>String(S.user&&S.user.email||"").slice(0,120);
 
 async function iniciar(){
@@ -234,6 +247,7 @@ async function iniciar(){
     ouvir(colR(),"r","reservas");ouvir(colC(),"c","canais");ouvir(colX(),"x","caixa");
     ouvir(cfgDoc().collection("eventos").where("quem","==","beach"),null,"eventos");
     ouvir(colP(),null,"prestadores");
+    ouvir(colG(),null,"hospedes");ouvir(colK(),null,"contratoCfg");
   });
 }
 $("#sair").onclick=()=>S.auth&&S.auth.signOut();
@@ -314,8 +328,8 @@ function tela(){
   if(!(S.ok.r&&S.ok.c&&S.ok.x))return;
   if(document.querySelector(".bg"))return void (S.pendRender=true);
   $("#cab").hidden=false;$("#fabs").hidden=false;cabecalho();
-  const pr=S.aba==="prestadores";$("#nH").hidden=pr;$("#nD").hidden=pr;$("#nP").hidden=!pr;
-  ({resultado:telaResultado,hospedagens:telaHosp,despesas:telaCaixa,prestadores:telaPrest})[S.aba]();
+  const pr=S.aba==="prestadores";$("#nH").hidden=pr;$("#nD").hidden=pr||S.aba==="contrato";$("#nP").hidden=!pr;
+  ({resultado:telaResultado,hospedagens:telaHosp,despesas:telaCaixa,prestadores:telaPrest,contrato:telaContrato})[S.aba]();
   calendario();
 }
 
@@ -429,7 +443,7 @@ function telaHosp(){
     <div class="lista">${R.hs.length?R.hs.map(h=>{const d=parse(h.dia),n=noites(h.dia,h.ate),falta=h.fonte==="direta"?(h.total||0)-h.pago:0;
       return`<button class="it ${h.pend?"pend":""} ${h.cx?"cx":""}" data-h="${esc(h.id)}">
         <div class="d"><b>${d.getDate()}</b><span>${MESC[d.getMonth()]}</span></div>
-        <div style="min-width:0"><div class="nm">${esc(h.nome)}</div><div class="sub">${n} ${n===1?"noite":"noites"} · até ${fmtCurto(h.ate)}${h.hosp?` · ${h.hosp} pess.`:""}</div><div style="margin-top:4px">${pill(h)}</div></div>
+        <div style="min-width:0"><div class="nm">${esc(h.nome)}</div><div class="sub">${n} ${n===1?"noite":"noites"} · até ${fmtCurto(h.ate)}${h.hosp?` · ${h.hosp} pess.`:""}${contato(h.id).tel?` · ${esc(contato(h.id).tel)}`:""}</div><div style="margin-top:4px">${pill(h)}</div></div>
         <div class="v">${h.pend?`<span class="small" style="color:var(--warn);font-weight:700">Preencher</span>`:`<b>${brl(h.receita)}</b>${falta>0&&!h.cx?`<span class="small" style="color:var(--warn)">falta ${brl(falta)}</span>`:h.taxa?`<span class="small muted">taxa ${brl(h.taxa)}</span>`:""}`}</div>
       </button>`}).join(""):`<div class="vazio">Nenhuma hospedagem com entrada em ${esc(p.nome)}.</div>`}</div></div>`;
   const H=R.hs;document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>folhaHosp(H.find(h=>h.id===b.dataset.h)));
@@ -454,7 +468,8 @@ function folhaHosp(h){
   const {f,fechar}=abrir(`<form class="sheet" role="dialog" aria-label="Hospedagem" novalidate>
     <div class="hd"><h2>${ed?"Editar hospedagem":h?.pend?"Valor da reserva do Airbnb":"Nova hospedagem"}</h2><button type="button" class="lnk" data-fx>Fechar</button></div>
     <div><span class="lb">Canal</span><div class="chips">${CANAIS.map(c=>`<button type="button" class="chip" data-canal="${c}" aria-pressed="${c===F.canal}" ${ed||h?.pend?"disabled":""}>${c}</button>`).join("")}</div></div>
-    <div><label class="lb" for="h-nome">Hóspede</label><input class="f" id="h-nome" maxlength="80" autocomplete="off" autocapitalize="words" value="${esc(F.nome)}" placeholder="${h?.pend?"Nome do hóspede (opcional)":"Nome de quem reservou"}"></div>
+    <div><label class="lb" for="h-nome">Hóspede</label><input class="f" id="h-nome" maxlength="80" autocomplete="off" autocapitalize="words" value="${esc(F.nome)}" placeholder="${h?.pend?"Nome do hóspede (opcional)":"Nome e sobrenome"}"></div>
+    <div><label class="lb" for="h-tel">Telefone com DDD (opcional)</label><input class="f" id="h-tel" type="tel" maxlength="25" autocomplete="off" placeholder="82 99999-9999" value="${esc(ed?contato(h.id).tel||"":"")}"></div>
     <div class="g2"><div><label class="lb" for="h-dia">Entrada</label><input class="f" id="h-dia" type="date" value="${esc(F.dia)}" ${h?.pend?"disabled":""}></div>
       <div><span class="lb">Noites</span><div class="step"><button type="button" data-st="n" data-d="-1" aria-label="Menos uma noite" ${h?.pend?"disabled":""}>−</button><b id="v-n">${F.n}</b><button type="button" data-st="n" data-d="1" aria-label="Mais uma noite" ${h?.pend?"disabled":""}>+</button></div></div></div>
     <p class="dica" id="said" style="margin:-4px 0 0"></p>
@@ -466,6 +481,7 @@ function folhaHosp(h){
     <div><label class="lb" for="h-obs">Observação (opcional)</label><input class="f" id="h-obs" maxlength="300" autocomplete="off" value="${esc(F.obs)}"></div>
     <div class="erro" id="err" hidden></div>
     <button class="btn b-main" id="salvar">Salvar</button>
+    ${ed&&((h.fonte==="direta"&&!h.cx)||zap(contato(h.id).tel))?`<div class="acoesbar">${h.fonte==="direta"&&!h.cx?`<button type="button" class="btn b-ghost b-sm" id="irCt" style="flex:1">Gerar contrato</button>`:""}${zap(contato(h.id).tel)?`<a class="btn b-ghost b-sm" style="flex:1;display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/${zap(contato(h.id).tel)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`:""}</div>`:""}
     ${ed?`<div class="acoesbar">${h.fonte==="direta"?(h.status==="Cancelada"?`<button type="button" class="btn b-ghost b-sm" id="reat" style="flex:1">Reativar</button>`:`<button type="button" class="btn b-ghost b-sm" id="canc" style="flex:1">Cancelar hospedagem</button>`):""}<button type="button" class="btn b-bad b-sm" id="del" style="flex:1">Excluir</button></div>`:""}
   </form>`);
   const modo=()=>{const d=F.canal==="Direta";f.querySelector("#bx-dir").hidden=!d;f.querySelector("#bx-can").hidden=d;
@@ -481,6 +497,9 @@ function folhaHosp(h){
 
   f.onsubmit=async e=>{e.preventDefault();
     let nome=f.querySelector("#h-nome").value.trim();const dia=f.querySelector("#h-dia").value,ate=isoOk(dia)?addDays(dia,F.n):"";
+    const tel=f.querySelector("#h-tel").value.trim();if(tel&&!zap(tel))return erro("Confira o telefone. Use o DDD, como 82 99999-9999.");
+    const salvarCom=async(col,d)=>{const r=ed?col.doc(h.id):col.doc(),lote=S.db.batch(),{id:_,...g}=ed?contato(h.id):{};lote.set(r,d);
+      if(tel||g.cpf||g.tel){delete g.tel;if(tel)g.tel=tel;lote.set(colG().doc(r.id),{...g,atualizado:Date.now(),por:quem()})}await lote.commit()};
     const total=din(f.querySelector("#h-total").value),pago=din(f.querySelector("#h-pago").value),taxa=din(f.querySelector("#h-taxa").value),obs=f.querySelector("#h-obs").value.trim().slice(0,300);
     if(!nome){if(F.canal==="Direta")return erro("Digite o nome do hóspede.");nome="Hóspede "+F.canal}
     if(!isoOk(dia))return erro("Escolha a data de entrada.");
@@ -495,11 +514,11 @@ function folhaHosp(h){
         const st=F.pre?"Pré-reserva":(total&&pago>=total)?"Quitada":(pago>0?"Pagamento parcial":"Confirmada");
         const d={tipo:"reserva",nome:nome.slice(0,80),dia,ate,hosp:F.hosp,status:ed&&h.status==="Cancelada"?"Cancelada":st,criado:ed?(h.doc.criado||Date.now()):Date.now(),atualizado:Date.now(),por:quem()};
         if(total!=null)d.total=total;if(pago!=null)d.pago=pago;if(obs)d.obs=obs;
-        ed?await colR().doc(h.id).set(d):await colR().add(d);
+        await salvarCom(colR(),d);
       }else{
         const d={canal:F.canal,nome:nome.slice(0,80),dia,ate,hosp:F.hosp,liquido:total,criado:ed?(h.doc.criado||Date.now()):Date.now(),atualizado:Date.now(),por:quem()};
         if(taxa!=null)d.taxa=taxa;if(obs)d.obs=obs;
-        ed?await colC().doc(h.id).set(d):await colC().add(d);
+        await salvarCom(colC(),d);
       }
       S.ref=dia.slice(0,7);fechar();toast("Hospedagem salva.");tela();
     }catch(err){b.disabled=false;erro(err&&err.code==="permission-denied"?"Sem permissão para salvar com esta conta.":"Não consegui salvar. Confira a internet e tente de novo.")}
@@ -509,9 +528,10 @@ function folhaHosp(h){
     f.querySelector("#canc")?.addEventListener("click",()=>upd("Cancelada","Hospedagem cancelada. As datas foram liberadas."));
     f.querySelector("#reat")?.addEventListener("click",()=>{const c=conflito(h.dia,h.ate,h.id);if(c)return erro(`Não dá para reativar: as datas batem com ${c}.`);
       const t=h.doc.total||0,p=h.doc.pago||0;upd(t&&p>=t?"Quitada":p>0?"Pagamento parcial":"Confirmada","Hospedagem reativada.")});
+    f.querySelector("#irCt")?.addEventListener("click",()=>{fechar();S.ct={id:h.id};S.aba="contrato";lembrar();tela();window.scrollTo({top:0});$("[data-aba=contrato]").scrollIntoView({block:"nearest",inline:"nearest"})});
     const del=f.querySelector("#del");del.onclick=async()=>{
       if(del.dataset.ok!=="1"){del.dataset.ok="1";del.textContent="Toque de novo para excluir";setTimeout(()=>{if(del.isConnected){del.dataset.ok="";del.textContent="Excluir"}},4000);return}
-      try{await (h.fonte==="direta"?colR():colC()).doc(h.id).delete();fechar();toast("Hospedagem excluída.")}catch(e){erro("Não consegui excluir. Confira a internet.")}};
+      try{const lote=S.db.batch();lote.delete((h.fonte==="direta"?colR():colC()).doc(h.id));lote.delete(colG().doc(h.id));await lote.commit();fechar();toast("Hospedagem excluída.")}catch(e){erro("Não consegui excluir. Confira a internet.")}};
   }
 }
 
@@ -651,6 +671,97 @@ function folhaPrest(x){
     if(del.dataset.ok!=="1"){del.dataset.ok="1";del.textContent="Toque de novo para excluir";setTimeout(()=>{if(del.isConnected){del.dataset.ok="";del.textContent="Excluir"}},4000);return}
     try{await colP().doc(x.id).delete();fechar();toast("Prestador excluído.")}catch(e){erro("Não consegui excluir. Confira a internet.")}}}
 }
+
+/* ================= aba Contrato ================= */
+/* mesmo texto do modelo da página de reservas (../index.html), sem nascimento, endereço e e-mail, que aqui não são pedidos */
+const CASA={nome:"Beach House",endereco:"Rua Antonio Rijo de Carvalho, 12 - Barra Nova, Marechal Deodoro/AL, 57160-000",cidade:"Marechal Deodoro/AL",entrada:"09:00",saida:"11:00",
+  politica:"Reembolso de 100% para cancelamentos com 30 dias ou mais de antecedência do check-in; 50% entre 15 e 29 dias; sem reembolso com menos de 15 dias ou em caso de não comparecimento. Cancelamentos em até 7 dias após a contratação, feitos com 30 dias ou mais de antecedência, têm reembolso integral. Reagendamento sujeito à disponibilidade, uma vez, sem custo, com 15 dias ou mais de antecedência.",
+  regras:["Check-in entre 9h e 15h; checkout até as 11h, com devolução das chaves.","Máximo de 15 hóspedes. Acima disso, taxa adicional a combinar com o anfitrião.","Não são permitidos animais de estimação.","A energia elétrica consumida durante a estadia é paga à parte.","Câmeras de segurança somente na área externa: duas na entrada, uma na área gourmet e uma nos fundos.","Piscina: sem copos de vidro no deck; crianças sempre acompanhadas por um adulto.","Silêncio entre 22h e 8h, respeitando a vizinhança.","Danos ao imóvel ou aos equipamentos serão cobrados conforme o contrato."]};
+const FORMAS=["PIX","transferência bancária","cartão de crédito","dinheiro"];
+const mascaraCPF=v=>v.replace(/\D/g,"").slice(0,11).replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");
+function cpfOk(v){const c=String(v||"").replace(/\D/g,"");if(c.length!==11||/^(\d)\1+$/.test(c))return false;
+  for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);if((s*10)%11%10!==+c[n])return false}return true}
+const locador=()=>S.contratoCfg.find(x=>x.id==="locador")||{};
+const codContrato=h=>`BH-${h.dia.slice(2).replace(/-/g,"")}-${h.id.replace(/[^a-z0-9]/gi,"").slice(-4).toUpperCase()}`;
+function textoContrato(h,g,L){
+  const n=noites(h.dia,h.ate),total=Number(h.total),pago=Number(h.pago||0),
+    situacao=pago>=total?" O valor já foi quitado.":pago>0?` Já foram pagos ${brl(pago)}, restando o saldo de ${brl(total-pago)}.`:"";
+  return[`CONTRATO DE LOCAÇÃO PARA TEMPORADA N.º ${codContrato(h)}`,
+    `LOCADOR(A): ${L.nome}, CPF ${L.cpf}.\nLOCATÁRIO(A): ${g.nome}, CPF ${g.cpf}, telefone ${g.tel}.`,
+    `IMÓVEL: ${CASA.nome}, situado em ${CASA.endereco}.`,
+    `1. PERÍODO. A locação vigora de ${fmtD(h.dia)}, a partir das ${CASA.entrada}, até ${fmtD(h.ate)}, até as ${CASA.saida}, totalizando ${n} ${n===1?"diária":"diárias"}, para até ${h.hosp||CAP} ${h.hosp===1?"pessoa":"pessoas"}.`,
+    `2. VALOR E PAGAMENTO. O valor total é de ${brl(total)}, pago por ${g.forma||FORMAS[0]}.${situacao}${pago>=total?"":" O valor total deverá estar quitado até 24 horas antes do horário de check-in."}`,
+    `3. CANCELAMENTO. ${CASA.politica}`,
+    `4. REGRAS DA CASA. O(A) LOCATÁRIO(A) declara conhecer e aceitar as regras abaixo, que integram este contrato:\n${CASA.regras.map((r,i)=>`${String.fromCharCode(97+i)}) ${r}`).join("\n")}`,
+    "5. RESPONSABILIDADES. O(A) LOCATÁRIO(A) responde por danos causados ao imóvel, móveis e equipamentos durante a estadia, por si ou por seus acompanhantes.",
+    "6. ASSINATURA. As partes reconhecem a validade da assinatura eletrônica deste instrumento, nos termos da legislação brasileira.",
+    `${CASA.cidade}, ${parse(HOJE).getDate()} de ${MES[parse(HOJE).getMonth()]} de ${HOJE.slice(0,4)}.`];
+}
+function telaContrato(){
+  const D=hospedagens().filter(h=>h.fonte==="direta"&&!h.cx).sort((a,b)=>(a.ate<HOJE)-(b.ate<HOJE)||(a.ate<HOJE?(a.dia<b.dia?1:-1):(a.dia<b.dia?-1:1)));
+  const h=D.find(x=>x.id===S.ct.id)||D[0],L=locador();
+  if(!h){$("#app").innerHTML=`<div class="sec"><div class="vazio">O contrato é feito a partir de uma hospedagem direta, com datas e valor.<br>Toque em <b>＋ Hospedagem</b>, escolha <b>Direta</b> e salve. Depois volte aqui.</div>${cartaoLocador(L)}</div>`;ligarLocador();return}
+  if(S.ct.id!==h.id||!S.ct.g||!(S.ct.mexeu||S.ct.pronto)){const c=contato(h.id);S.ct={id:h.id,g:{nome:c.nome||h.nome||"",cpf:c.cpf||"",tel:c.tel||"",forma:FORMAS.includes(c.forma)?c.forma:FORMAS[0]},pronto:false}}
+  const g=S.ct.g,n=noites(h.dia,h.ate),pode=S.ct.pronto&&L.nome&&Number(h.total)>0;
+  const doc=pode?textoContrato(h,g,L):[];
+  $("#app").innerHTML=`<div class="sec">
+    ${L.nome?"":cartaoLocador(L)}
+    <form class="card nimp" id="fc" novalidate style="display:flex;flex-direction:column;gap:14px"><h2>Gerar contrato</h2>
+      <div><label class="lb" for="c-h">Hospedagem direta</label><select class="f" id="c-h">${D.map(x=>`<option value="${esc(x.id)}" ${x.id===h.id?"selected":""}>${esc(x.nome)}, ${fmtD(x.dia)} a ${fmtD(x.ate)}</option>`).join("")}</select>
+        <p class="dica" style="margin:6px 0 0">${n} ${n===1?"noite":"noites"} · ${h.hosp||CAP} ${h.hosp===1?"pessoa":"pessoas"} · ${Number(h.total)>0?brl(h.total):"sem valor"} <button type="button" class="lnk" id="c-ed">Alterar datas ou valor</button></p></div>
+      <div><label class="lb" for="c-nome">Nome completo</label><input class="f" id="c-nome" maxlength="80" autocomplete="off" autocapitalize="words" value="${esc(g.nome)}"></div>
+      <div class="g2 um"><div><label class="lb" for="c-cpf">CPF</label><input class="f num" id="c-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(g.cpf)}"></div>
+        <div><label class="lb" for="c-tel">Telefone com DDD</label><input class="f" id="c-tel" type="tel" maxlength="25" autocomplete="off" placeholder="82 99999-9999" value="${esc(g.tel)}"></div></div>
+      <div><span class="lb">Forma de pagamento</span><div class="chips">${FORMAS.map(x=>`<button type="button" class="chip" data-fp="${x}" aria-pressed="${x===g.forma}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div></div>
+      <div class="erro" id="c-err" role="alert" hidden></div>
+      <button class="btn b-main" id="c-ok">Gerar contrato</button></form>
+    ${pode?`<div class="acoesbar nimp"><button class="btn b-main" id="c-pdf" style="flex:1">Salvar em PDF</button><button class="btn b-ghost" id="c-cop" style="flex:1">Copiar texto</button></div>
+    <article class="doc" id="doc" aria-label="Contrato"><h2>${esc(doc[0])}</h2>${doc.slice(1).map(p=>`<p>${esc(p)}</p>`).join("")}
+      <div class="ass"><div>${esc(L.nome)}<br>LOCADOR(A)</div><div>${esc(g.nome)}<br>LOCATÁRIO(A)</div></div></article>`:""}
+    ${L.nome?cartaoLocador(L):""}</div>`;
+  ligarLocador();$("#nH").hidden=!!pode;
+  const erro=m=>{const e=$("#c-err");e.textContent=m;e.hidden=false;e.scrollIntoView({block:"nearest"})};
+  /* mudou um dado: o contrato na tela deixa de valer até gerar de novo */
+  const mudou=()=>{S.ct.mexeu=true;if(S.ct.pronto){S.ct.pronto=false;$("#doc")?.remove();$("#c-pdf")?.parentElement.remove();$("#nH").hidden=false}};
+  $("#c-h").onchange=e=>{S.ct={id:e.target.value};tela()};
+  $("#c-ed").onclick=()=>folhaHosp(h);
+  $("#c-nome").oninput=e=>{g.nome=e.target.value;mudou()};
+  $("#c-cpf").oninput=e=>{g.cpf=e.target.value=mascaraCPF(e.target.value);mudou()};
+  $("#c-tel").oninput=e=>{g.tel=e.target.value;mudou()};
+  document.querySelectorAll("[data-fp]").forEach(b=>b.onclick=()=>{g.forma=b.dataset.fp;document.querySelectorAll("[data-fp]").forEach(x=>x.setAttribute("aria-pressed",x===b));mudou()});
+  $("#fc").onsubmit=async e=>{e.preventDefault();
+    const nome=g.nome.trim().replace(/\s+/g," "),tel=g.tel.trim();
+    if(!nome.includes(" "))return erro("Digite o nome completo, com sobrenome.");
+    if(!cpfOk(g.cpf))return erro("CPF inválido. Confira os números.");
+    if(!zap(tel))return erro("Confira o telefone. Use o DDD, como 82 99999-9999.");
+    if(!(Number(h.total)>0))return erro("Esta hospedagem está sem valor. Toque em Alterar datas ou valor e preencha.");
+    if(!locador().nome)return erro("Preencha antes os dados do locador, no começo desta página.");
+    $("#c-ok").disabled=true;
+    try{const lote=S.db.batch();lote.set(colG().doc(h.id),{nome,cpf:g.cpf,tel,forma:g.forma,atualizado:Date.now(),por:quem()});
+      if(nome!==h.nome)lote.update(colR().doc(h.id),{nome,atualizado:Date.now()});
+      S.ct={id:h.id,g:{nome,cpf:g.cpf,tel,forma:g.forma},pronto:true};
+      await lote.commit();tela();$("#doc")?.scrollIntoView({block:"start"});window.scrollBy(0,-220);toast("Contrato gerado. Confira antes de enviar.")}
+    catch(err){S.ct.pronto=false;tela();$("#c-err").textContent=err&&err.code==="permission-denied"?"Sem permissão para salvar com esta conta.":"Não consegui salvar. Confira a internet e tente de novo.";$("#c-err").hidden=false}
+  };
+  $("#c-pdf")?.addEventListener("click",()=>{const antes=document.title;document.title=`Contrato ${codContrato(h)} ${g.nome}`;document.body.classList.add("ct");
+    window.addEventListener("afterprint",()=>{document.title=antes;document.body.classList.remove("ct")},{once:true});window.print()});
+  $("#c-cop")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(doc.join("\n\n")+`\n\n${L.nome}\nLOCADOR(A)\n\n${g.nome}\nLOCATÁRIO(A)`);toast("Texto do contrato copiado.")}catch(e){toast("Não consegui copiar. Use Salvar em PDF.")}});
+}
+function cartaoLocador(L){return L.nome
+  ?`<div class="card nimp" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><b>Locador no contrato</b><div class="small muted">${esc(L.nome)}, CPF ${esc(L.cpf)}</div></div><button class="btn b-ghost b-sm" id="l-ed">Editar</button></div>`
+  :`<div class="card nimp" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start"><b>Falta o nome e o CPF de quem aluga a casa</b><div class="small muted">Preencha uma vez. Eles ficam guardados e entram em todos os contratos.</div><button class="btn b-main b-sm" id="l-ed">Preencher dados do locador</button></div>`}
+function ligarLocador(){$("#l-ed").onclick=()=>{const L=locador();
+  const {f,fechar}=abrir(`<form class="sheet" role="dialog" aria-label="Dados do locador" novalidate><div class="hd"><h2>Dados do locador</h2><button type="button" class="lnk" data-fx>Fechar</button></div>
+    <div><label class="lb" for="l-nome">Nome completo</label><input class="f" id="l-nome" maxlength="80" autocomplete="off" autocapitalize="words" value="${esc(L.nome||"")}"></div>
+    <div><label class="lb" for="l-cpf">CPF</label><input class="f num" id="l-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(L.cpf||"")}"></div>
+    <div class="erro" id="err" role="alert" hidden></div><button class="btn b-main" id="salvar">Salvar</button></form>`);
+  const c=f.querySelector("#l-cpf");c.oninput=()=>{c.value=mascaraCPF(c.value)};
+  const erro=m=>{const e=f.querySelector("#err");e.textContent=m;e.hidden=false};
+  f.onsubmit=async e=>{e.preventDefault();const nome=f.querySelector("#l-nome").value.trim().replace(/\s+/g," ");
+    if(!nome.includes(" "))return erro("Digite o nome completo, com sobrenome.");if(!cpfOk(c.value))return erro("CPF inválido. Confira os números.");
+    const b=f.querySelector("#salvar");b.disabled=true;
+    try{await colK().doc("locador").set({nome,cpf:c.value,atualizado:Date.now(),por:quem()});fechar();toast("Dados do locador salvos.")}
+    catch(err){b.disabled=false;erro(err&&err.code==="permission-denied"?"Sem permissão para salvar com esta conta.":"Não consegui salvar. Confira a internet e tente de novo.")}}}}
 
 iniciar();
 </script>
