@@ -131,15 +131,18 @@ tr.tot td{font-weight:800;background:var(--bg)}
   .corpo:has(#cal[hidden]){grid-template-columns:minmax(0,1fr)}#cal,#cal.antes{order:0;position:sticky;top:150px}}
 @media print{#cal{display:none!important}}
 /* contrato */
-.doc{background:#fff;color:#1b1b1b;border:1px solid var(--line);border-radius:14px;padding:28px 26px;font-family:Georgia,"Times New Roman",serif;font-size:1rem;line-height:1.6;overflow-wrap:anywhere}
-.doc h2{font-family:inherit;font-size:1.1rem;text-align:center;margin:0 0 18px}
-.doc p{margin:0 0 12px;white-space:pre-line}
+.doc{background:#fff;color:#111;border:1px solid var(--line);border-radius:14px;padding:32px 30px;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;font-size:11pt;line-height:1.45;overflow-wrap:anywhere}
+.doc h4{font-size:11pt;font-weight:700;text-decoration:underline;margin:16px 0 8px}
+.doc ol{margin:0 0 10px;padding-left:2.2em}.doc li{margin:0 0 2px}
+.doc .ciente{margin-top:10px}
+.doc h2{font-family:inherit;font-size:13pt;font-weight:700;text-decoration:underline;text-align:center;margin:0 0 18px}
+.doc p{margin:0 0 9px;white-space:pre-line}
 .doc .ass{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:56px;text-align:center;font-size:.92rem;break-inside:avoid}
 .doc .ass div{border-top:1px solid #1b1b1b;padding-top:6px}
 select.f{appearance:auto}
 @media (max-width:460px){.g2.um{grid-template-columns:1fr}}
 @media (max-width:560px){.doc{padding:20px 16px}.doc .ass{grid-template-columns:1fr;gap:52px}}
-@media print{@page{size:A4;margin:18mm}html,body.ct{background:#fff!important}body.ct .top,body.ct .nimp,body.ct .toast{display:none!important}body.ct .doc{border:0;padding:0;font-size:11.5pt;line-height:1.5}body.ct .wrap,body.ct .corpo{display:block;max-width:none;padding:0}body.ct .sec{padding:0;display:block}body.ct .doc .ass{grid-template-columns:1fr 1fr;gap:28px}}
+@media print{@page{size:A4;margin:18mm}html,body.ct{background:#fff!important}body.ct .top,body.ct .nimp,body.ct .toast{display:none!important}body.ct .doc{border:0;padding:0;font-size:11pt;line-height:1.4}body.ct .wrap,body.ct .corpo{display:block;max-width:none;padding:0}body.ct .sec{padding:0;display:block}body.ct .doc .ass{grid-template-columns:1fr 1fr;gap:28px}}
 /* prestadores */
 .pr{display:flex;flex-direction:column;gap:12px}
 .pr .cima{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
@@ -674,30 +677,99 @@ function folhaPrest(x){
 
 /* ================= aba Contrato ================= */
 /* mesmo texto do modelo da página de reservas (../index.html), sem nascimento, endereço e e-mail, que aqui não são pedidos */
-const CASA={nome:"Beach House",endereco:"Rua Antonio Rijo de Carvalho, 12 - Barra Nova, Marechal Deodoro/AL, 57160-000",cidade:"Marechal Deodoro/AL",entrada:"09:00",saida:"11:00",
-  politica:"Reembolso de 100% para cancelamentos com 30 dias ou mais de antecedência do check-in; 50% entre 15 e 29 dias; sem reembolso com menos de 15 dias ou em caso de não comparecimento. Cancelamentos em até 7 dias após a contratação, feitos com 30 dias ou mais de antecedência, têm reembolso integral. Reagendamento sujeito à disponibilidade, uma vez, sem custo, com 15 dias ou mais de antecedência.",
-  regras:["Check-in entre 9h e 15h; checkout até as 11h, com devolução das chaves.","Máximo de 15 hóspedes. Acima disso, taxa adicional a combinar com o anfitrião.","Não são permitidos animais de estimação.","A energia elétrica consumida durante a estadia é paga à parte.","Câmeras de segurança somente na área externa: duas na entrada, uma na área gourmet e uma nos fundos.","Piscina: sem copos de vidro no deck; crianças sempre acompanhadas por um adulto.","Silêncio entre 22h e 8h, respeitando a vizinhança.","Danos ao imóvel ou aos equipamentos serão cobrados conforme o contrato."]};
+const CASA={entrada:"08:00",saida:"14:00"};
 const FORMAS=["PIX","transferência bancária","cartão de crédito","dinheiro"];
 const mascaraCPF=v=>v.replace(/\D/g,"").slice(0,11).replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");
 function cpfOk(v){const c=String(v||"").replace(/\D/g,"");if(c.length!==11||/^(\d)\1+$/.test(c))return false;
   for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=+c[i]*(n+1-i);if((s*10)%11%10!==+c[n])return false}return true}
 const horaOk=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||""));
 const locador=()=>S.contratoCfg.find(x=>x.id==="locador")||{};
-const codContrato=h=>`BH-${h.dia.slice(2).replace(/-/g,"")}-${h.id.replace(/[^a-z0-9]/gi,"").slice(-4).toUpperCase()}`;
-function textoContrato(h,g,L){
-  const n=noites(h.dia,h.ate),total=Number(h.total),pago=Number(h.pago||0),
-    situacao=pago>=total?" O valor já foi quitado.":pago>0?` Já foram pagos ${brl(pago)}, restando o saldo de ${brl(total-pago)}.`:"";
-  return[`CONTRATO DE LOCAÇÃO PARA TEMPORADA N.º ${codContrato(h)}`,
-    `LOCADOR(A): ${L.nome}, CPF ${L.cpf}${L.tel?`, telefone ${L.tel}`:""}.\nLOCATÁRIO(A): ${g.nome}, CPF ${g.cpf}, telefone ${g.tel}.`,
-    `IMÓVEL: ${CASA.nome}, situado em ${CASA.endereco}.`,
-    `1. PERÍODO. A locação vigora de ${fmtD(h.dia)}, a partir das ${horaOk(L.entrada)?L.entrada:CASA.entrada}, até ${fmtD(h.ate)}, até as ${horaOk(L.saida)?L.saida:CASA.saida}, totalizando ${n} ${n===1?"diária":"diárias"}, para até ${h.hosp||CAP} ${h.hosp===1?"pessoa":"pessoas"}.`,
-    `2. VALOR E PAGAMENTO. O valor total é de ${brl(total)}, pago por ${g.forma||FORMAS[0]}.${situacao}${pago>=total?"":" O valor total deverá estar quitado até 24 horas antes do horário de check-in."}`,
-    `3. CANCELAMENTO. ${CASA.politica}`,
-    `4. REGRAS DA CASA. O(A) LOCATÁRIO(A) declara conhecer e aceitar as regras abaixo, que integram este contrato:\n${CASA.regras.map((r,i)=>`${String.fromCharCode(97+i)}) ${r}`).join("\n")}`,
-    "5. RESPONSABILIDADES. O(A) LOCATÁRIO(A) responde por danos causados ao imóvel, móveis e equipamentos durante a estadia, por si ou por seus acompanhantes.",
-    "6. ASSINATURA. As partes reconhecem a validade da assinatura eletrônica deste instrumento, nos termos da legislação brasileira.",
-    `${CASA.cidade}, ${parse(HOJE).getDate()} de ${MES[parse(HOJE).getMonth()]} de ${HOJE.slice(0,4)}.`];
+/* ===== Contrato padrão da Beach House (modelo que a família já usa) =====
+   Só mudam: nome, CPF e telefone do locatário, datas, horários e valor. O resto é o texto do modelo. */
+function extenso(v){
+  const U=["zero","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","quatorze","quinze","dezesseis","dezessete","dezoito","dezenove"];
+  const D=["","","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa"];
+  const C=["","cento","duzentos","trezentos","quatrocentos","quinhentos","seiscentos","setecentos","oitocentos","novecentos"];
+  const ate999=n=>{if(n===100)return"cem";const c=Math.floor(n/100),r=n%100,p=[];if(c)p.push(C[c]);
+    if(r){if(r<20)p.push(U[r]);else{const d=Math.floor(r/10),u=r%10;p.push(u?D[d]+" e "+U[u]:D[d])}}return p.join(" e ")};
+  const inteiro=n=>{if(n===0)return"zero";const mi=Math.floor(n/1e6),mil=Math.floor(n%1e6/1000),r=n%1000,p=[];
+    if(mi)p.push(mi===1?"um milhão":ate999(mi)+" milhões");
+    if(mil)p.push(mil===1?"mil":ate999(mil)+" mil");
+    if(r)p.push(ate999(r));
+    let s=p[0]||"";for(let i=1;i<p.length;i++){const ult=i===p.length-1;const val=ult?r||mil:mil;s+=(ult&&(val<100||val%100===0)?" e ":" ")+p[i]}
+    return s};
+  const cents=Math.round(v*100),re=Math.floor(cents/100),ce=cents%100;let s="";
+  if(re){s=inteiro(re)+(re%1e6===0?" de":"")+(re===1?" real":" reais")}
+  if(ce)s+=(re?" e ":"")+inteiro(ce)+(ce===1?" centavo":" centavos");
+  return s||"zero reais";
 }
+const horaIni=h=>{const[a,b]=(horaOk(h)?h:CASA.entrada).split(":");return `${+a}:${b}h`};
+const horaFim=h=>{const[a,b]=(horaOk(h)?h:CASA.saida).split(":");return `${+a}h${b}`};
+function telFmt(t){const n=String(t||"").replace(/\D/g,"").replace(/^55(?=\d{10,11}$)/,"");
+  if(n.length===11)return `(${n.slice(0,2)}) ${n[2]} ${n.slice(3,7)}-${n.slice(7)}`;if(n.length===10)return `(${n.slice(0,2)}) ${n.slice(2,6)}-${n.slice(6)}`;return String(t||"")}
+const REGRAS_PADRAO=["Não é permitido fumar dentro da casa;","Animais de estimação não são permitidos, a menos que autorizado pelo Locador;","Proibido animais na parte interna da casa;",
+  "O Locatário é responsável por manter a propriedade em condições limpas e ordenadas;","Não é permitido fazer festas ou eventos na propriedade sem a autorização expressa do Locador;",
+  "O Locatário deve obedecer a todas as leis locais e regulamentos relacionados ao uso da propriedade;","Proibido jogar papel nos vasos sanitários;","Proibido subir nos vasos sanitários;",
+  "Proibido subir com automóveis (carros, utilitários, motos, quadriciclos, triciclos) no deck da piscina;","Prezar pela higienização da piscina;","Proibido alimentos na piscina;",
+  "Proibido utensílios de vidro ou cortante na piscina;","Respeitar vizinhança local;",
+  "Proibido utilização de música **em volumes altos**, não devendo ultrapassar **55 decibéis** (dB) no período da manhã e **50 dB** durante a noite;",
+  "Evitar deixar portões externos abertos (para sua segurança);","Proibido subir nas mesas, bancadas das áreas internas e externas;","Proibido ficar molhado no sofá e nas camas;",
+  "Capacidade máxima de 15 pessoas na residência para dormir;(Será cobrado taxa de R$ 100,00 reais por pessoa adicional).","Preservar o estado de conservação das mobílias e utensílios da casa;",
+  "Proibido pular as janelas da casa;","Proibido retirada de chaves das portas dos quartos e banheiros;","Proibido mexer nos quadros de energia (área interna e externa);","Proibido sublocar a residência;",
+  "Zelar pelas chaves da residência, entregues no aluguel do imóvel;","Zelar pelo consumo de água na residência;","Casa terá 1(um) galão de água de 20L e 1(um) botijão de gás reserva;",
+  "**Casa terá 04(quatro) câmeras externas, para segurança do locatário, nas áreas: Piscina, Salão, Garagem, Entrada e Area de serviço**;","Garagem com espaço para até 04 carros."];
+const MOBILIA="1 sofá; 2 camas de casal; 8 camas de solteiro; 3 colchões; 1 rack de tv; 1 cooktop;1 airfryer; 1 forno; 1 geladeira; 1 gelágua; 1 micro-ondas; 6 ventiladores; 2 ar condicionados; 1 churrasqueira com 2 grelhas; 1 tv; 1 liquidificador; 1 freezer de 230l; 2 mesas madeira; 4 bancos altos; 4 bancos madeira; 6 cadeiras; 4 araras de madeira nos quartos; 2 jogos de lençóis, 15 edredons; 16 travesseiros, almofadas; 4 cadeiras da varanda; 1 rede; 20 pratos; 20 talheres; 20 copos; 1 garrafa de café; 1 panela de pressão; 2 galões de água de 20l; 1 botijão de gás; 4 câmeras ; panelas; 4 estantes nos quartos; 2 armarios quartos; 1 air fryer; 4 mesas de plastico; 20 cadeiras de plastico;";
+/* monta o contrato como blocos: [tipo, texto]; **negrito** marca o que o modelo deixa em negrito */
+function contratoPadrao(h,g,L){
+  const total=Number(h.total),B=[];
+  const T=(t)=>B.push(["t",t]),H=t=>B.push(["h",t]),P=t=>B.push(["p",t]);
+  T("CONTRATO DE LOCAÇÃO DE CASA DE PRAIA MOBILIADA");
+  H("PARTES CONTRATANTES:");
+  P(`LOCADOR: **${String(L.nome||"").toUpperCase()},** CPF:${L.cpf||""}, Endereço: ${L.endereco||"Rua Antônio Rijo de carvalho, 12 - Beach House"}.`);
+  P(`LOCATÁRIO: ${String(g.nome||"").toUpperCase()}, CPF: ${g.cpf}, Endereço:\n_______________________________________________ Telefone:${telFmt(g.tel)}`);
+  H("1 - OBJETO DO CONTRATO:");
+  P("O LOCADOR concorda em alugar a propriedade a seguir descrita:");
+  P("Endereço da Casa de Praia: Rua Antônio Rijo de Carvalho, 12, Barra Nova – Marechal Deodoro.");
+  H("2 - PRAZO DO CONTRATO:");
+  P(`O contrato de locação terá início em **${fmtD(h.dia)}** as **${horaIni(L.entrada)}** e terá duração até **${fmtD(h.ate)}**. O Locatário deve desocupar a propriedade até as **${horaFim(L.saida)} do dia de término do contrato.**`);
+  H("3 - VALOR DO ALUGUEL:");
+  P(`O valor do aluguel será de ${brl(total)} (${extenso(total)}) e deverá ser pago até 24hrs, antes da data início de estadia, mais energia consumida (clausula 6).`);
+  H("4 - CAUÇÃO E MULTA POR DANOS:");
+  P("O Locatário concorda em fornecer uma caução no valor de R$ 150,00 no momento da assinatura deste contrato. A caução será devolvida ao Locatário no prazo de 24 horas após a desocupação da propriedade, desde que não haja danos ou violações deste contrato. Caso ocorram danos à propriedade, o Locador tem o direito de reter parte ou a totalidade da caução para cobrir os custos de reparo.");
+  H("5 - MULTA POR QUEBRA DE REGRAS:");
+  P("O Locatário está ciente de que a quebra das **regras** da casa descritas na cláusula 5 acima pode resultar em uma multa de **10% do valor do aluguel**, para não cumprimento de regras e **valor integral do que for danificado (apresentação de orçamento com o valor)**. Essa multa será deduzida da caução do Locatário, se necessário.");
+  H("6 - CLÁUSULA DE PAGAMENTO DE CONSUMO DE ENERGIA ELÉTRICA:");
+  P("Durante o período de locação, o Locatário será responsável pelo pagamento do consumo de energia elétrica na propriedade. O valor total a ser pago (**R$ 0,95 por KWH**) será calculado com base na leitura do medidor de energia elétrica no momento da entrada e na leitura no momento da saída do Locatário.");
+  P("O Locatário concorda em utilizar a energia elétrica de forma responsável e eficiente durante sua estada na propriedade. Qualquer dano ou mau uso das instalações elétricas que resulte em custos adicionais será de responsabilidade exclusiva do Locatário.");
+  H("7 – REGRAS E AVISOS DA CASA:");
+  P("O Locatário concorda em seguir as seguintes regras da casa:");
+  B.push(["ol",REGRAS_PADRAO]);
+  B.push(["ciente","Ciente: _____________________________________________________________"]);
+  H("7.1 Mobílias e utensílios da casa");
+  P("**"+MOBILIA+"**");
+  H("8 - CLÁUSULA DE CANCELAMENTO APÓS PAGAMENTO INTEGRAL OU RESERVA DE 50%:");
+  P("Caso o Locatário deseje cancelar este contrato após o pagamento integral do valor do aluguel, ou 50% de reserva, o seguinte procedimento será seguido:");
+  P("a. O Locatário deve notificar por escrito o Locador de sua intenção de cancelar o contrato com pelo menos 2 dias de antecedência antes da data de início da locação originalmente acordada.");
+  P("b. Se o Locatário cumprir a notificação por escrito e o cancelamento for aceito pelo Locador, o Locatário terá direito a um reembolso do valor integral do aluguel pago, menos uma taxa de cancelamento 30% do valor total, que será retida pelo Locador como compensação pelos custos administrativos e perda de oportunidade.");
+  P("c. Se o Locatário não cumprir a notificação por escrito dentro do prazo especificado ou o cancelamento não for aceito pelo Locador, o Locatário não terá direito a nenhum reembolso e os pagamentos feitos anteriormente serão retidos pelo Locador como penalidade.");
+  P("d. Em caso de cancelamento em feriados, taxa de cancelamento será de 100% do valor total.");
+  P("Qualquer reembolso devido ao Locatário será processado dentro de 2 dias úteis após o cancelamento ser aceito pelo Locador.");
+  H("9 - DEVOLUÇÃO DA PROPRIEDADE:");
+  P("Na data de término deste contrato, o Locatário deverá devolver a propriedade ao Locador nas mesmas condições em que a recebeu, com exceção do desgaste normal. Quaisquer danos causados à propriedade além do desgaste normal serão de responsabilidade do Locatário.");
+  H("10 - DISPOSIÇÕES GERAIS:");
+  P("Este contrato representa o acordo integral entre as partes e substitui todos os acordos anteriores, escritos ou orais, relacionados à locação da propriedade.");
+  P("Qualquer alteração a este contrato deve ser feita por escrito e assinada por ambas as partes.");
+  P("Qualquer litígio decorrente deste contrato será regido pelas leis do Estado de Alagoas e será resolvido por meio de arbitragem ou por um tribunal competente na jurisdição de Marechal Deodoro.");
+  H("ASSINATURAS DAS PARTES:");
+  P("LOCADOR:");P("Assinatura: __________________________________________ Data:__ /___/____");
+  P("LOCATÁRIO:");P("Assinatura: __________________________________________ Data: __/__/____");
+  H("TESTEMUNHAS:");
+  P("Testemunha 1:");P("Nome: __________________________________________ Assinatura: ____________________________________________________");
+  return B;
+}
+const negrito=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+function contratoHTML(B){return B.map(([k,t])=>k==="t"?`<h2>${negrito(t)}</h2>`:k==="h"?`<h4>${negrito(t)}</h4>`:k==="ol"?`<ol>${t.map(x=>`<li>${negrito(x)}</li>`).join("")}</ol>`:k==="ciente"?`<p class="ciente"><b>${esc(t)}</b></p>`:`<p>${negrito(t)}</p>`).join("")}
+function contratoTexto(B){return B.map(([k,t])=>k==="ol"?t.map((x,i)=>`${i+1}. ${x}`).join("\n"):t).join("\n\n").replace(/\*\*/g,"")}
 function telaContrato(){
   /* o contrato é o fechamento: cria (ou atualiza) a hospedagem direta com datas e valor,
      o que já bloqueia o calendário, aparece na agenda do Hub e entra na gestão financeira */
@@ -710,7 +782,7 @@ function telaContrato(){
     S.ct.g={nome:c.nome||h?.nome||"",cpf:c.cpf||"",tel:c.tel||"",forma:FORMAS.includes(c.forma)?c.forma:FORMAS[0],
       dia:h?.dia||"",ate:h?.ate||"",hosp:h?.hosp||2,total:h?.doc.total??null,pago:h?.doc.pago??null};S.ct.pronto=false}
   const g=S.ct.g,pode=!!(S.ct.pronto&&h&&L.nome&&Number(h.total)>0);
-  const doc=pode?textoContrato(h,g,L):[];
+  const doc=pode?contratoPadrao(h,g,L):[];
   const n=isoOk(g.dia)&&isoOk(g.ate)&&g.ate>g.dia?noites(g.dia,g.ate):0;
   $("#app").innerHTML=`<div class="sec">
     ${L.nome?"":cartaoLocador(L)}
@@ -730,8 +802,7 @@ function telaContrato(){
       <div class="erro" id="c-err" role="alert" hidden></div>
       <button class="btn b-main" id="c-ok">${h?"Salvar e gerar contrato":"Fechar reserva e gerar contrato"}</button></form>
     ${pode?`<div class="acoesbar nimp"><button class="btn b-main" id="c-pdf" style="flex:1">Salvar em PDF</button><button class="btn b-ghost" id="c-cop" style="flex:1">Copiar texto</button></div>
-    <article class="doc" id="doc" aria-label="Contrato"><h2>${esc(doc[0])}</h2>${doc.slice(1).map(p=>`<p>${esc(p)}</p>`).join("")}
-      <div class="ass"><div>${esc(L.nome)}<br>LOCADOR(A)</div><div>${esc(g.nome)}<br>LOCATÁRIO(A)</div></div></article>`:""}
+    <article class="doc" id="doc" aria-label="Contrato">${contratoHTML(doc)}</article>`:""}
     ${L.nome?cartaoLocador(L):""}</div>`;
   ligarLocador();$("#nH").hidden=true;
   const erro=m=>{const e=$("#c-err");e.textContent=m;e.hidden=false;e.scrollIntoView({block:"nearest"})};
@@ -779,18 +850,19 @@ function telaContrato(){
     catch(err){$("#c-ok").disabled=false;erro(err&&err.code==="permission-denied"?"Sem permissão para salvar com esta conta.":"Não consegui salvar. Confira a internet e tente de novo.")}
   };
   if(!pode)return;
-  $("#c-pdf")?.addEventListener("click",()=>{const antes=document.title;document.title=`Contrato ${codContrato(h)} ${g.nome}`;document.body.classList.add("ct");
+  $("#c-pdf")?.addEventListener("click",()=>{const antes=document.title;document.title=`Contrato ${g.nome} ${fmtD(h.dia).replace(/\//g,"-")}`;document.body.classList.add("ct");
     window.addEventListener("afterprint",()=>{document.title=antes;document.body.classList.remove("ct")},{once:true});window.print()});
-  $("#c-cop")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(doc.join("\n\n")+`\n\n${L.nome}\nLOCADOR(A)\n\n${g.nome}\nLOCATÁRIO(A)`);toast("Texto do contrato copiado.")}catch(e){toast("Não consegui copiar. Use Salvar em PDF.")}});
+  $("#c-cop")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(contratoTexto(doc));toast("Texto do contrato copiado.")}catch(e){toast("Não consegui copiar. Use Salvar em PDF.")}});
 }
 function cartaoLocador(L){return L.nome
   ?`<div class="card nimp" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><b>Locador no contrato</b><div class="small muted">${esc(L.nome)}, CPF ${esc(L.cpf)}${L.tel?`, telefone ${esc(L.tel)}`:""}</div><div class="small muted">Check-in a partir das ${esc(horaOk(L.entrada)?L.entrada:CASA.entrada)} · check-out até as ${esc(horaOk(L.saida)?L.saida:CASA.saida)}</div></div><button class="btn b-ghost b-sm" id="l-ed">Editar</button></div>`
   :`<div class="card nimp" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start"><b>Falta preencher os dados de quem aluga a casa</b><div class="small muted">Preencha uma vez. Eles ficam guardados e entram em todos os contratos.</div><button class="btn b-main b-sm" id="l-ed">Preencher dados do locador</button></div>`}
 function ligarLocador(){$("#l-ed").onclick=()=>{const L=locador();
   const {f,fechar}=abrir(`<form class="sheet" role="dialog" aria-label="Dados do locador" novalidate><div class="hd"><h2>Dados do locador</h2><button type="button" class="lnk" data-fx>Fechar</button></div>
-    <div><label class="lb" for="l-nome">Nome completo</label><input class="f" id="l-nome" maxlength="80" autocomplete="off" autocapitalize="words" value="${esc(L.nome||"")}"></div>
+    <div><label class="lb" for="l-nome">Nome completo</label><input class="f" id="l-nome" maxlength="80" autocomplete="off" autocapitalize="words" value="${esc(L.nome||"Amanda de Carvalho Fontan")}"></div>
     <div><label class="lb" for="l-cpf">CPF</label><input class="f num" id="l-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(L.cpf||"")}"></div>
     <div><label class="lb" for="l-tel">Telefone com DDD</label><input class="f" id="l-tel" type="tel" maxlength="25" autocomplete="off" placeholder="82 99999-9999" value="${esc(L.tel||"")}"></div>
+    <div><label class="lb" for="l-end">Endereço no contrato</label><input class="f" id="l-end" maxlength="120" autocomplete="off" value="${esc(L.endereco||"Rua Antônio Rijo de carvalho, 12 - Beach House")}"></div>
     <div class="g2"><div><label class="lb" for="l-ent">Horário do check-in</label><input class="f" id="l-ent" type="time" value="${esc(horaOk(L.entrada)?L.entrada:CASA.entrada)}"></div>
       <div><label class="lb" for="l-sai">Horário do check-out</label><input class="f" id="l-sai" type="time" value="${esc(horaOk(L.saida)?L.saida:CASA.saida)}"></div></div>
     <div class="erro" id="err" role="alert" hidden></div><button class="btn b-main" id="salvar">Salvar</button></form>`);
@@ -799,10 +871,11 @@ function ligarLocador(){$("#l-ed").onclick=()=>{const L=locador();
   f.onsubmit=async e=>{e.preventDefault();const nome=f.querySelector("#l-nome").value.trim().replace(/\s+/g," ");
     if(!nome.includes(" "))return erro("Digite o nome completo, com sobrenome.");if(!cpfOk(c.value))return erro("CPF inválido. Confira os números.");
     const tel=f.querySelector("#l-tel").value.trim();if(!zap(tel))return erro("Confira o telefone. Use o DDD, como 82 99999-9999.");
+    const endereco=f.querySelector("#l-end").value.trim().replace(/\s+/g," ").slice(0,120);if(!endereco)return erro("Preencha o endereço do locador.");
     const entrada=f.querySelector("#l-ent").value,saida=f.querySelector("#l-sai").value;
     if(!horaOk(entrada))return erro("Preencha o horário do check-in, como 09:00.");if(!horaOk(saida))return erro("Preencha o horário do check-out, como 11:00.");
     const b=f.querySelector("#salvar");b.disabled=true;
-    try{await colK().doc("locador").set({nome,cpf:c.value,tel,entrada,saida,atualizado:Date.now(),por:quem()});fechar();toast("Dados do locador salvos.")}
+    try{await colK().doc("locador").set({nome,cpf:c.value,tel,endereco,entrada,saida,atualizado:Date.now(),por:quem()});fechar();toast("Dados do locador salvos.")}
     catch(err){b.disabled=false;erro(err&&err.code==="permission-denied"?"Sem permissão para salvar com esta conta.":"Não consegui salvar. Confira a internet e tente de novo.")}}}}
 
 iniciar();
