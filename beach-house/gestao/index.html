@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="Gestão BH">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-/* Gestão interna: período no topo, três abas (Resultado, Hospedagens, Despesas), botão de lançar sempre à mão. */
+/* Gestão interna: período no topo, quatro abas (Resultado, Hospedagens, Despesas, Prestadores), botão de lançar sempre à mão. */
 :root{
   --bg:#F3F5F4;--card:#FFFFFF;--ink:#20262B;--muted:#66717A;--line:#DFE4E2;--soft:#E8EEEC;
   --sun:#F4C20D;--sun-ink:#2A1E17;--pool:#0B8F9C;--pool-soft:#DDF1F2;--cost:#D9653B;--cost-soft:#FBE7DE;--air:#E0485F;--air-soft:#FDE6EA;
@@ -111,6 +111,32 @@ tr.tot td{font-weight:800;background:var(--bg)}
 .fabs{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;justify-content:center;gap:10px;padding-inline:16px;pointer-events:none}
 .fab{pointer-events:auto;min-height:56px;padding:0 20px;border-radius:999px;border:0;font-weight:800;font-size:1rem;box-shadow:0 10px 30px rgba(0,0,0,.18);cursor:pointer;white-space:nowrap}
 .fab.h{background:var(--sun);color:var(--sun-ink)}.fab.g{background:var(--ink);color:var(--bg)}
+/* calendário: ao lado no computador e no iPad deitado; em largura cheia no celular e no iPad em pé */
+.corpo{display:flex;flex-direction:column}
+#app{min-width:0}
+#cal{padding-top:18px}
+#cal.antes{order:-1}
+.cal .ct{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal .ct b{font-family:var(--f-d);font-size:1.05rem}
+.cal .ct b::first-letter{text-transform:uppercase}
+.cal .gr{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px}
+.cal .ds{font-size:.75rem;font-weight:700;color:var(--muted);text-align:center;padding-bottom:4px}
+.cal .dd{min-height:44px;display:flex;align-items:center;justify-content:center;border:0;padding:0;font-weight:600;font-variant-numeric:tabular-nums}
+.cal button.dd{cursor:pointer;font-weight:800}
+.cal .dd.ini{border-top-left-radius:12px;border-bottom-left-radius:12px;margin-left:3px}
+.cal .dd.fim{border-top-right-radius:12px;border-bottom-right-radius:12px;margin-right:3px}
+.cal .hj span{outline:2px solid var(--ink);outline-offset:4px;border-radius:6px}
+.cal .leg i{width:12px;height:12px}
+@media (min-width:1000px){.wrap{max-width:1240px}.corpo{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+  .corpo:has(#cal[hidden]){grid-template-columns:minmax(0,1fr)}#cal,#cal.antes{order:0;position:sticky;top:150px}}
+@media print{#cal{display:none!important}}
+/* prestadores */
+.pr{display:flex;flex-direction:column;gap:12px}
+.pr .cima{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.pr .nm{font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
+.pr dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0}
+.pr dt{font-size:.75rem;color:var(--muted);font-weight:700}.pr dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.pr a.btn{display:inline-flex;align-items:center;text-decoration:none}
 /* folha */
 .bg{position:fixed;inset:0;z-index:20;background:rgba(10,14,16,.5);display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:94vh;max-height:94dvh;overflow:auto;display:flex;flex-direction:column;gap:14px}
@@ -140,11 +166,11 @@ tr.tot td{font-weight:800;background:var(--bg)}
   <div id="cab" hidden>
     <div class="per"><button class="circ" id="ant" aria-label="Período anterior">‹</button><b id="perNome"></b><button class="circ" id="prox" aria-label="Próximo período">›</button>
       <div class="seg" role="group" aria-label="Ver por"><button data-modo="mes">Mês</button><button data-modo="ano">Ano</button></div></div>
-    <div class="tabs" role="tablist"><button role="tab" data-aba="resultado">Resultado</button><button role="tab" data-aba="hospedagens">Hospedagens</button><button role="tab" data-aba="despesas">Despesas</button></div>
+    <div class="tabs" role="tablist"><button role="tab" data-aba="resultado">Resultado</button><button role="tab" data-aba="hospedagens">Hospedagens</button><button role="tab" data-aba="despesas">Despesas</button><button role="tab" data-aba="prestadores">Prestadores de serviços</button></div>
   </div>
 </div></header>
-<main class="wrap" id="app"><p class="muted" style="padding-top:24px">Carregando…</p></main>
-<div class="fabs" id="fabs" hidden><button class="fab h" id="nH">＋ Hospedagem</button><button class="fab g" id="nD">＋ Despesa</button></div>
+<div class="wrap corpo"><main id="app"><p class="muted" style="padding-top:24px">Carregando…</p></main><aside id="cal" aria-label="Calendário de ocupação" hidden></aside></div>
+<div class="fabs" id="fabs" hidden><button class="fab h" id="nH">＋ Hospedagem</button><button class="fab g" id="nD">＋ Despesa</button><button class="fab h" id="nP" hidden>＋ Prestador</button></div>
 
 <script src="../../nuvem.js"></script>
 <script>
@@ -174,17 +200,20 @@ const CAP=15;
 const CANAIS=["Direta","Airbnb","Booking","Outro"];
 const CAT_SAIDA=["Luz","Água","Piscineiro","Faxina","Manutenção","Internet","Gás","Produtos e enxoval","Impostos e taxas","Outros"];
 const CAT_ENTRADA=["Energia cobrada do hóspede","Taxa extra","Outros"];
+/* serviço do prestador -> categoria da despesa quando o custo mensal é lançado */
+const SERVICOS={"Piscineiro":"Piscineiro","Dedetizador":"Manutenção","Faxina":"Faxina","Jardineiro":"Manutenção","Manutenção":"Manutenção","Outro":"Outros"};
 const COR_CAT={"Luz":"#E0A100","Água":"#2F8FD8","Piscineiro":"#0B8F9C","Faxina":"#8E6CD8","Manutenção":"#D9653B","Internet":"#5B7C99","Gás":"#C2410C","Produtos e enxoval":"#B45E9E","Impostos e taxas":"#6B7280","Outros":"#94A3B8"};
 
 /* ================= estado e banco ================= */
-const S={auth:null,db:null,user:null,reservas:[],canais:[],caixa:[],eventos:[],ok:{r:false,c:false,x:false},
+const S={auth:null,db:null,user:null,reservas:[],canais:[],caixa:[],eventos:[],prestadores:[],ok:{r:false,c:false,x:false},
   modo:"mes",ref:HOJE.slice(0,7),aba:"resultado",unsub:[]};
-try{const v=JSON.parse(localStorage.getItem("bh-gestao")||"{}");if(["mes","ano"].includes(v.modo))S.modo=v.modo;if(["resultado","hospedagens","despesas"].includes(v.aba))S.aba=v.aba}catch(e){}
+try{const v=JSON.parse(localStorage.getItem("bh-gestao")||"{}");if(["mes","ano"].includes(v.modo))S.modo=v.modo;if(["resultado","hospedagens","despesas","prestadores"].includes(v.aba))S.aba=v.aba}catch(e){}
 const lembrar=()=>{try{localStorage.setItem("bh-gestao",JSON.stringify({modo:S.modo,aba:S.aba}))}catch(e){}};
 const cfgDoc=()=>S.db.collection("hub").doc("config");
 const colR=()=>cfgDoc().collection("reservas");   /* reservas diretas: as mesmas da agenda do Hub */
 const colC=()=>cfgDoc().collection("bh_canais");  /* hospedagens de Airbnb, Booking e outros, com valores */
 const colX=()=>cfgDoc().collection("bh_caixa");   /* despesas e entradas extras */
+const colP=()=>cfgDoc().collection("bh_prestadores"); /* contatos de quem presta serviço na casa */
 const quem=()=>String(S.user&&S.user.email||"").slice(0,120);
 
 async function iniciar(){
@@ -197,13 +226,14 @@ async function iniciar(){
   S.auth=fb.auth();S.auth.languageCode="pt-BR";S.db=fb.firestore();
   S.auth.onAuthStateChanged(async u=>{
     S.unsub.forEach(f=>{try{f()}catch(e){}});S.unsub=[];S.user=u;S.ok={r:false,c:false,x:false};
-    $("#sair").hidden=!u;$("#cab").hidden=true;$("#fabs").hidden=true;
+    $("#sair").hidden=!u;$("#cab").hidden=true;$("#fabs").hidden=true;$("#cal").hidden=true;
     if(!u)return telaEntrar();
     if(!u.emailVerified)return telaEntrar("Confirme o seu e-mail pelo link que o Hub enviou e entre de novo.");
     try{await cfgDoc().get()}catch(e){return telaEntrar("Esta conta não tem acesso à gestão.")}
     const ouvir=(q,k,alvo)=>S.unsub.push(q.onSnapshot(s=>{const L=[];s.forEach(d=>L.push({id:d.id,...d.data()}));S[alvo]=L;if(k)S.ok[k]=true;tela()},()=>toast("Não consegui ler os dados. Confira a internet.")));
     ouvir(colR(),"r","reservas");ouvir(colC(),"c","canais");ouvir(colX(),"x","caixa");
     ouvir(cfgDoc().collection("eventos").where("quem","==","beach"),null,"eventos");
+    ouvir(colP(),null,"prestadores");
   });
 }
 $("#sair").onclick=()=>S.auth&&S.auth.signOut();
@@ -275,15 +305,37 @@ function cabecalho(){
 $("#ant").onclick=()=>{const y=+S.ref.slice(0,4),m=+S.ref.slice(5,7);S.ref=S.modo==="ano"?`${y-1}-${pad(m)}`:ymd(new Date(y,m-2,1,12)).slice(0,7);tela()};
 $("#prox").onclick=()=>{const y=+S.ref.slice(0,4),m=+S.ref.slice(5,7);S.ref=S.modo==="ano"?`${y+1}-${pad(m)}`:ymd(new Date(y,m,1,12)).slice(0,7);tela()};
 document.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>{S.modo=b.dataset.modo;lembrar();tela()});
-document.querySelectorAll("[data-aba]").forEach(b=>b.onclick=()=>{S.aba=b.dataset.aba;lembrar();tela();window.scrollTo({top:0})});
+document.querySelectorAll("[data-aba]").forEach(b=>b.onclick=()=>{S.aba=b.dataset.aba;lembrar();tela();window.scrollTo({top:0});b.scrollIntoView({block:"nearest",inline:"nearest"})});
 $("#nH").onclick=()=>folhaHosp(null);
 $("#nD").onclick=()=>folhaCaixa(null);
+$("#nP").onclick=()=>folhaPrest(null);
 
 function tela(){
   if(!(S.ok.r&&S.ok.c&&S.ok.x))return;
   if(document.querySelector(".bg"))return void (S.pendRender=true);
   $("#cab").hidden=false;$("#fabs").hidden=false;cabecalho();
-  ({resultado:telaResultado,hospedagens:telaHosp,despesas:telaCaixa})[S.aba]();
+  const pr=S.aba==="prestadores";$("#nH").hidden=pr;$("#nD").hidden=pr;$("#nP").hidden=!pr;
+  ({resultado:telaResultado,hospedagens:telaHosp,despesas:telaCaixa,prestadores:telaPrest})[S.aba]();
+  calendario();
+}
+
+/* ================= calendário do mês ================= */
+/* pinta cada noite ocupada; o dia da saída fica livre, porque outro hóspede já pode entrar */
+function calendario(){
+  const el=$("#cal"),y=+S.ref.slice(0,4),m=+S.ref.slice(5,7),n=new Date(y,m,0).getDate(),vazios=new Date(y,m-1,1).getDay();
+  const H=hospedagens().filter(h=>!h.cx),cor=h=>h.pend?"p-warn":h.canal==="Airbnb"?"p-air":h.canal==="Direta"?"p-ok":"p-info";
+  let g=DSEM.map(d=>`<div class="ds">${d}</div>`).join("")+"<div></div>".repeat(vazios),occ=0;
+  for(let i=1;i<=n;i++){const d=`${y}-${pad(m)}-${pad(i)}`,h=H.find(h=>h.dia<=d&&h.ate>d),hj=d===HOJE?" hj":"";
+    if(!h){g+=`<div class="dd${hj}"><span>${i}</span></div>`;continue}
+    occ++;const s=(i+vazios-1)%7;
+    g+=`<button type="button" class="dd ${cor(h)}${h.dia===d||s===0||i===1?" ini":""}${addDays(d,1)===h.ate||s===6||i===n?" fim":""}${hj}" data-ch="${esc(h.id)}" title="${esc(h.nome)}" aria-label="${i} de ${MES[m-1]}, ${esc(h.nome)}, até ${fmtCurto(h.ate)}"><span>${i}</span></button>`}
+  el.hidden=false;el.className=S.aba==="hospedagens"?"antes":"";
+  el.innerHTML=`<div class="card cal"><div class="ct"><button class="circ" data-cm="-1" aria-label="Mês anterior no calendário">‹</button><b>${MES[m-1]} ${y}</b><button class="circ" data-cm="1" aria-label="Próximo mês no calendário">›</button></div>
+    <div class="gr">${g}</div>
+    <div class="leg"><span><i style="background:var(--air)"></i>Airbnb</span><span><i style="background:var(--ok)"></i>Direta</span><span><i style="background:var(--pool)"></i>Outros</span><span><i style="background:var(--warn)"></i>Sem valor</span></div>
+    <p class="small muted" style="margin:8px 0 0">${occ} ${occ===1?"noite ocupada":"noites ocupadas"} e ${n-occ} sem hóspede. Toque num dia ocupado para ver a hospedagem.</p></div>`;
+  el.querySelectorAll("[data-cm]").forEach(b=>b.onclick=()=>{const k=b.dataset.cm;S.ref=ymd(new Date(y,m-1+ +k,1,12)).slice(0,7);tela();$(`[data-cm="${k}"]`).focus({preventScroll:true})});
+  el.querySelectorAll("[data-ch]").forEach(b=>b.onclick=()=>folhaHosp(H.find(h=>h.id===b.dataset.ch)));
 }
 
 /* ================= aba Resultado ================= */
@@ -520,6 +572,84 @@ function folhaCaixa(x){
   if(ed){const del=f.querySelector("#del");del.onclick=async()=>{
     if(del.dataset.ok!=="1"){del.dataset.ok="1";del.textContent="Toque de novo para excluir";setTimeout(()=>{if(del.isConnected){del.dataset.ok="";del.textContent="Excluir"}},4000);return}
     try{await colX().doc(x.id).delete();fechar();toast("Lançamento excluído.")}catch(e){erro("Não consegui excluir. Confira a internet.")}}}
+}
+
+/* ================= aba Prestadores de serviços ================= */
+const servico=x=>Object.hasOwn(SERVICOS,x.servico)?x.servico:"Outro";
+const rotuloData=s=>s==="Dedetizador"?"Última dedetização":"Último serviço";
+const somaMeses=(s,n)=>{const d=parse(s),dia=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(dia,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)};
+const proxima=x=>isoOk(x.ultima)&&Number(x.meses)>0?somaMeses(x.ultima,Number(x.meses)):"";
+const zap=t=>{const n=String(t||"").replace(/\D/g,"");return n.length===10||n.length===11?"55"+n:n.length>=12&&n.length<=15?n:""};
+/* o custo do mês já está em Despesas? Vale o lançado por aqui, ou à mão: mesma categoria própria, ou descrição com o nome */
+function custoLancado(x,mes){
+  const cat=SERVICOS[servico(x)],propria=cat==="Piscineiro"||cat==="Faxina",id=`prest_${x.id}_${mes}`,nome=String(x.nome||"").toLowerCase(),sv=servico(x).toLowerCase();
+  return S.caixa.some(c=>{if(c.tipo==="entrada"||String(c.data||"").slice(0,7)!==mes)return false;
+    if(c.id===id)return true;if(String(c.id).startsWith("prest_")||c.cat!==cat)return false;
+    const d=String(c.desc||"").toLowerCase();return propria||(!!nome&&d.includes(nome))||(sv!=="outro"&&sv!=="manutenção"&&d.includes(sv))});
+}
+function telaPrest(){
+  const p=periodo(),mes=S.modo==="mes"?S.ref:"";
+  const L=S.prestadores.slice().sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||""),"pt-BR"));
+  const total=L.reduce((s,x)=>s+Number(x.custo||0),0);
+  const faltam=mes?L.filter(x=>Number(x.custo)>0&&!custoLancado(x,mes)):[];
+  $("#app").innerHTML=`<div class="sec">
+    ${total?`<div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>Custo mensal dos prestadores: ${brl(total)}</b>
+      <div class="small muted">${!mes?"Mude para Mês para lançar em Despesas.":faltam.length?`Ainda fora das despesas de ${esc(p.nome)}: ${faltam.map(x=>esc(x.nome)).join(", ")}.`:`Já está nas despesas de ${esc(p.nome)}.`}</div></div>
+      ${faltam.length?`<button class="btn b-ghost b-sm" id="lancar">Lançar ${brl(faltam.reduce((s,x)=>s+Number(x.custo),0))} em ${esc(p.nome)}</button>`:""}</div>`:""}
+    <div class="lista">${L.length?L.map(x=>{const s=servico(x),px=proxima(x),z=zap(x.tel),venc=px&&px<HOJE,perto=px&&!venc&&px<=addDays(HOJE,30);
+      return`<div class="card pr"><div class="cima"><div style="min-width:0"><div class="nm">${esc(x.nome)}</div><span class="pill p-info">${esc(s)}</span>${venc?`<span class="pill p-bad">Vencida</span>`:perto?`<span class="pill p-warn">Vence em breve</span>`:""}</div>
+        <button class="btn b-ghost b-sm" data-p="${esc(x.id)}" aria-label="Editar ${esc(x.nome)}">Editar</button></div>
+        <dl><div><dt>Telefone</dt><dd>${esc(x.tel||"Não informado")}</dd></div>
+        <div><dt>Custo mensal</dt><dd class="num">${Number(x.custo)>0?brl(x.custo):"Não informado"}</dd></div>
+        ${s==="Dedetizador"||x.ultima?`<div><dt>${rotuloData(s)}</dt><dd>${isoOk(x.ultima)?fmtD(x.ultima):"Não informada"}</dd></div>`:""}
+        ${px?`<div><dt>Próxima</dt><dd class="${venc?"neg":""}">${fmtD(px)}</dd></div>`:""}</dl>
+        ${x.obs?`<div class="small muted" style="white-space:pre-line;overflow-wrap:anywhere">${esc(x.obs)}</div>`:""}
+        ${z?`<div class="acoesbar"><a class="btn b-ghost b-sm" href="https://wa.me/${z}" target="_blank" rel="noopener noreferrer">WhatsApp</a><a class="btn b-ghost b-sm" href="tel:+${z}">Ligar</a></div>`:""}</div>`}).join("")
+      :`<div class="vazio">Nenhum prestador cadastrado.<br>Toque em <b>＋ Prestador</b> para guardar o contato do piscineiro, do dedetizador e outros.</div>`}</div></div>`;
+  document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>folhaPrest(S.prestadores.find(x=>x.id===b.dataset.p)));
+  $("#lancar")?.addEventListener("click",async e=>{e.currentTarget.disabled=true;
+    try{const data=mes===HOJE.slice(0,7)?HOJE:`${mes}-10`,lote=S.db.batch();
+      for(const x of faltam)lote.set(colX().doc(`prest_${x.id}_${mes}`),{tipo:"saida",data,cat:SERVICOS[servico(x)],valor:Number(x.custo),fixa:false,desc:`${servico(x)}: ${x.nome}`.slice(0,120),criado:Date.now(),atualizado:Date.now(),por:quem()});
+      await lote.commit();toast("Custos lançados em Despesas.")}
+    catch(err){toast("Não consegui salvar. Confira a internet.");tela()}});
+}
+function folhaPrest(x){
+  const ed=!!x,F={servico:x?servico(x):"Piscineiro",meses:Number(x?.meses)||0};
+  const {f,fechar}=abrir(`<form class="sheet" role="dialog" aria-label="Prestador de serviços" novalidate>
+    <div class="hd"><h2>${ed?"Editar prestador":"Novo prestador"}</h2><button type="button" class="lnk" data-fx>Fechar</button></div>
+    <div><span class="lb">Serviço</span><div class="chips">${Object.keys(SERVICOS).map(s=>`<button type="button" class="chip" data-sv="${s}">${s}</button>`).join("")}</div></div>
+    <div><label class="lb" for="p-nome">Nome ou empresa</label><input class="f" id="p-nome" maxlength="80" autocomplete="off" autocapitalize="words" value="${esc(x?.nome||"")}"></div>
+    <div class="g2"><div><label class="lb" for="p-tel">Telefone com DDD</label><input class="f" id="p-tel" type="tel" maxlength="25" autocomplete="off" placeholder="82 99999-9999" value="${esc(x?.tel||"")}"></div>
+      <div><label class="lb" for="p-custo">Custo mensal (R$)</label><input class="f num" id="p-custo" inputmode="decimal" placeholder="0,00" value="${mostraDin(x?.custo)}"></div></div>
+    <div><label class="lb" for="p-ult" id="lb-ult"></label><input class="f" id="p-ult" type="date" max="${HOJE}" value="${esc(x?.ultima||"")}"></div>
+    <div><span class="lb">Avisar quando vencer</span><div class="chips">${[[0,"Não avisar"],[3,"3 meses"],[6,"6 meses"],[12,"12 meses"]].map(([n,r])=>`<button type="button" class="chip" data-ms="${n}">${r}</button>`).join("")}</div></div>
+    <div><label class="lb" for="p-obs">Observações (opcional)</label><textarea class="f" id="p-obs" rows="3" maxlength="500" placeholder="Ex.: dias que vem, Pix, produto usado">${esc(x?.obs||"")}</textarea></div>
+    <div class="erro" id="err" role="alert" hidden></div>
+    <button class="btn b-main" id="salvar">Salvar</button>
+    ${ed?`<button type="button" class="btn b-bad b-sm" id="del">Excluir</button>`:""}
+  </form>`);
+  const marcar=()=>{f.querySelectorAll("[data-sv]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sv===F.servico));
+    f.querySelectorAll("[data-ms]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.ms===F.meses));f.querySelector("#lb-ult").textContent=rotuloData(F.servico)+" (opcional)"};marcar();
+  f.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{F.servico=b.dataset.sv;marcar()});
+  f.querySelectorAll("[data-ms]").forEach(b=>b.onclick=()=>{F.meses=+b.dataset.ms;marcar()});
+  if(!ed)setTimeout(()=>f.querySelector("#p-nome").focus(),60);
+  const erro=m=>{const e=f.querySelector("#err");e.textContent=m;e.hidden=false;e.scrollIntoView({block:"nearest"})};
+  f.onsubmit=async e=>{e.preventDefault();
+    const v=id=>f.querySelector(id).value.trim(),nome=v("#p-nome").slice(0,80),tel=v("#p-tel").slice(0,25),custo=din(v("#p-custo")),ultima=v("#p-ult"),obs=v("#p-obs").slice(0,500);
+    if(!nome)return erro("Digite o nome ou a empresa.");
+    if(tel&&!zap(tel))return erro("Confira o telefone. Use o DDD, como 82 99999-9999.");
+    if(Number.isNaN(custo)||(custo!=null&&(custo<0||custo>1e6)))return erro("Confira o custo mensal. Use só números, como 300 ou 1.250,50.");
+    if(ultima&&(!isoOk(ultima)||ultima>HOJE))return erro("A data do último serviço não pode ser no futuro.");
+    if(F.meses&&!ultima)return erro("Para avisar do vencimento, preencha a data do último serviço.");
+    const d={servico:F.servico,nome,criado:ed?(x.criado||Date.now()):Date.now(),atualizado:Date.now(),por:quem()};
+    if(tel)d.tel=tel;if(custo)d.custo=custo;if(ultima)d.ultima=ultima;if(F.meses)d.meses=F.meses;if(obs)d.obs=obs;
+    const b=f.querySelector("#salvar");b.disabled=true;
+    try{ed?await colP().doc(x.id).set(d):await colP().add(d);fechar();toast("Prestador salvo.")}
+    catch(err){b.disabled=false;erro(err&&err.code==="permission-denied"?"Sem permissão para salvar com esta conta.":"Não consegui salvar. Confira a internet e tente de novo.")}
+  };
+  if(ed){const del=f.querySelector("#del");del.onclick=async()=>{
+    if(del.dataset.ok!=="1"){del.dataset.ok="1";del.textContent="Toque de novo para excluir";setTimeout(()=>{if(del.isConnected){del.dataset.ok="";del.textContent="Excluir"}},4000);return}
+    try{await colP().doc(x.id).delete();fechar();toast("Prestador excluído.")}catch(e){erro("Não consegui excluir. Confira a internet.")}}}
 }
 
 iniciar();
