@@ -829,7 +829,9 @@ function telaContrato(){
   const h=S.ct.id==="novo"?null:D.find(x=>x.id===S.ct.id);
   if(!S.ct.g){const c=h?contato(h.id):{};
     S.ct.g={nome:c.nome||h?.nome||"",cpf:c.cpf||"",tel:c.tel||"",forma:FORMAS.includes(c.forma)?c.forma:FORMAS[0],
-      dia:h?.dia||"",ate:h?.ate||"",hosp:h?.hosp||2,total:h?.doc.total??null,pago:h?.doc.pago??null};S.ct.pronto=false}
+      dia:h?.dia||"",ate:h?.ate||"",hosp:h?.hosp||2,total:h?.doc.total??null,pago:h?.doc.pago??null};
+    /* cliente que já teve o contrato gerado: mostra o contrato e os botões de enviar direto */
+    S.ct.pronto=!!(h&&c.cpf&&cpfOk(c.cpf)&&zap(c.tel)&&Number(h.total)>0)}
   const g=S.ct.g,pode=!!(S.ct.pronto&&h&&L.nome&&Number(h.total)>0);
   const doc=pode?contratoPadrao(h,g,L):[];
   const n=isoOk(g.dia)&&isoOk(g.ate)&&g.ate>g.dia?noites(g.dia,g.ate):0;
