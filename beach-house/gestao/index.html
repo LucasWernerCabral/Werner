@@ -687,7 +687,7 @@ function textoContrato(h,g,L){
   const n=noites(h.dia,h.ate),total=Number(h.total),pago=Number(h.pago||0),
     situacao=pago>=total?" O valor já foi quitado.":pago>0?` Já foram pagos ${brl(pago)}, restando o saldo de ${brl(total-pago)}.`:"";
   return[`CONTRATO DE LOCAÇÃO PARA TEMPORADA N.º ${codContrato(h)}`,
-    `LOCADOR(A): ${L.nome}, CPF ${L.cpf}.\nLOCATÁRIO(A): ${g.nome}, CPF ${g.cpf}, telefone ${g.tel}.`,
+    `LOCADOR(A): ${L.nome}, CPF ${L.cpf}${L.tel?`, telefone ${L.tel}`:""}.\nLOCATÁRIO(A): ${g.nome}, CPF ${g.cpf}, telefone ${g.tel}.`,
     `IMÓVEL: ${CASA.nome}, situado em ${CASA.endereco}.`,
     `1. PERÍODO. A locação vigora de ${fmtD(h.dia)}, a partir das ${CASA.entrada}, até ${fmtD(h.ate)}, até as ${CASA.saida}, totalizando ${n} ${n===1?"diária":"diárias"}, para até ${h.hosp||CAP} ${h.hosp===1?"pessoa":"pessoas"}.`,
     `2. VALOR E PAGAMENTO. O valor total é de ${brl(total)}, pago por ${g.forma||FORMAS[0]}.${situacao}${pago>=total?"":" O valor total deverá estar quitado até 24 horas antes do horário de check-in."}`,
@@ -748,19 +748,21 @@ function telaContrato(){
   $("#c-cop")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(doc.join("\n\n")+`\n\n${L.nome}\nLOCADOR(A)\n\n${g.nome}\nLOCATÁRIO(A)`);toast("Texto do contrato copiado.")}catch(e){toast("Não consegui copiar. Use Salvar em PDF.")}});
 }
 function cartaoLocador(L){return L.nome
-  ?`<div class="card nimp" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><b>Locador no contrato</b><div class="small muted">${esc(L.nome)}, CPF ${esc(L.cpf)}</div></div><button class="btn b-ghost b-sm" id="l-ed">Editar</button></div>`
-  :`<div class="card nimp" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start"><b>Falta o nome e o CPF de quem aluga a casa</b><div class="small muted">Preencha uma vez. Eles ficam guardados e entram em todos os contratos.</div><button class="btn b-main b-sm" id="l-ed">Preencher dados do locador</button></div>`}
+  ?`<div class="card nimp" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><b>Locador no contrato</b><div class="small muted">${esc(L.nome)}, CPF ${esc(L.cpf)}${L.tel?`, telefone ${esc(L.tel)}`:""}</div></div><button class="btn b-ghost b-sm" id="l-ed">Editar</button></div>`
+  :`<div class="card nimp" style="display:flex;flex-direction:column;gap:10px;align-items:flex-start"><b>Falta o nome, o CPF e o telefone de quem aluga a casa</b><div class="small muted">Preencha uma vez. Eles ficam guardados e entram em todos os contratos.</div><button class="btn b-main b-sm" id="l-ed">Preencher dados do locador</button></div>`}
 function ligarLocador(){$("#l-ed").onclick=()=>{const L=locador();
   const {f,fechar}=abrir(`<form class="sheet" role="dialog" aria-label="Dados do locador" novalidate><div class="hd"><h2>Dados do locador</h2><button type="button" class="lnk" data-fx>Fechar</button></div>
     <div><label class="lb" for="l-nome">Nome completo</label><input class="f" id="l-nome" maxlength="80" autocomplete="off" autocapitalize="words" value="${esc(L.nome||"")}"></div>
     <div><label class="lb" for="l-cpf">CPF</label><input class="f num" id="l-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(L.cpf||"")}"></div>
+    <div><label class="lb" for="l-tel">Telefone com DDD</label><input class="f" id="l-tel" type="tel" maxlength="25" autocomplete="off" placeholder="82 99999-9999" value="${esc(L.tel||"")}"></div>
     <div class="erro" id="err" role="alert" hidden></div><button class="btn b-main" id="salvar">Salvar</button></form>`);
   const c=f.querySelector("#l-cpf");c.oninput=()=>{c.value=mascaraCPF(c.value)};
   const erro=m=>{const e=f.querySelector("#err");e.textContent=m;e.hidden=false};
   f.onsubmit=async e=>{e.preventDefault();const nome=f.querySelector("#l-nome").value.trim().replace(/\s+/g," ");
     if(!nome.includes(" "))return erro("Digite o nome completo, com sobrenome.");if(!cpfOk(c.value))return erro("CPF inválido. Confira os números.");
+    const tel=f.querySelector("#l-tel").value.trim();if(!zap(tel))return erro("Confira o telefone. Use o DDD, como 82 99999-9999.");
     const b=f.querySelector("#salvar");b.disabled=true;
-    try{await colK().doc("locador").set({nome,cpf:c.value,atualizado:Date.now(),por:quem()});fechar();toast("Dados do locador salvos.")}
+    try{await colK().doc("locador").set({nome,cpf:c.value,tel,atualizado:Date.now(),por:quem()});fechar();toast("Dados do locador salvos.")}
     catch(err){b.disabled=false;erro(err&&err.code==="permission-denied"?"Sem permissão para salvar com esta conta.":"Não consegui salvar. Confira a internet e tente de novo.")}}}}
 
 iniciar();
