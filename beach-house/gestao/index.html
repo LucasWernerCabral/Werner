@@ -105,6 +105,7 @@ tr.tot td{font-weight:800;background:var(--bg)}
 .btn{min-height:50px;border-radius:14px;border:0;font-weight:800;font-size:1rem;cursor:pointer;padding:0 18px}
 .b-main{background:var(--ink);color:var(--bg)}
 .b-ghost{background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.b-zap{background:#1F9D55;color:#fff}
 .b-bad{background:transparent;border:1.5px solid var(--bad-soft);color:var(--bad)}
 .b-sm{min-height:40px;font-size:.88rem;font-weight:700;border-radius:11px;padding:0 14px}
 .btn:disabled{opacity:.5}
@@ -770,6 +771,54 @@ function contratoPadrao(h,g,L){
 const negrito=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
 function contratoHTML(B){return B.map(([k,t])=>k==="t"?`<h2>${negrito(t)}</h2>`:k==="h"?`<h4>${negrito(t)}</h4>`:k==="ol"?`<ol>${t.map(x=>`<li>${negrito(x)}</li>`).join("")}</ol>`:k==="ciente"?`<p class="ciente"><b>${esc(t)}</b></p>`:`<p>${negrito(t)}</p>`).join("")}
 function contratoTexto(B){return B.map(([k,t])=>k==="ol"?t.map((x,i)=>`${i+1}. ${x}`).join("\n"):t).join("\n\n").replace(/\*\*/g,"")}
+/* ===== PDF do contrato (arquivo de verdade, para enviar e assinar no gov.br) ===== */
+let jsPDFpronto=null;
+function carregarJsPDF(){
+  if(window.jspdf)return Promise.resolve();
+  return jsPDFpronto||(jsPDFpronto=new Promise((ok,er)=>{const s=document.createElement("script");s.src="../../vendor/jspdf/jspdf.umd.min.js";s.onload=ok;s.onerror=()=>{jsPDFpronto=null;er(new Error("pdf"))};document.head.appendChild(s)}));
+}
+async function contratoPDF(B){
+  await carregarJsPDF();
+  const pdf=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+  const M=20,W=210-2*M,ALT=297,FS=10.5,LH=FS*0.3528*1.38;
+  let y=M;
+  const novaPag=()=>{pdf.addPage();y=M};
+  const cabe=h=>{if(y+h>ALT-M)novaPag()};
+  /* escreve um parágrafo com trechos **negrito**, quebrando linhas pela largura */
+  const escrever=(texto,{x=M,larg=W,bold=false,under=false,center=false,size=FS,prefixo=null}={})=>{
+    pdf.setFontSize(size);const lh=size*0.3528*1.38;
+    for(const linhaOrig of String(texto).replace(/[\u00a0\u202f]/g," ").split("\n")){
+      const palavras=[];let neg=bold;
+      linhaOrig.split(/(\*\*)/).forEach(p=>{if(p==="**"){neg=!neg;return}p.split(/(\s+)/).forEach(w=>{if(w)palavras.push({w,b:neg})})});
+      const linhas=[[]];let largAt=0;
+      for(const t of palavras){pdf.setFont("helvetica",t.b?"bold":"normal");const lw=pdf.getTextWidth(t.w);
+        if(/^\s+$/.test(t.w)){if(largAt===0)continue;linhas[linhas.length-1].push({...t,lw});largAt+=lw;continue}
+        if(largAt+lw>larg&&largAt>0){const l=linhas[linhas.length-1];while(l.length&&/^\s+$/.test(l[l.length-1].w))l.pop();linhas.push([]);largAt=0}
+        linhas[linhas.length-1].push({...t,lw});largAt+=lw}
+      linhas.forEach((l,i)=>{cabe(lh);let tot=l.reduce((s,t)=>s+t.lw,0),xx=center?M+(W-tot)/2:x;
+        if(prefixo&&i===0){pdf.setFont("helvetica","normal");pdf.text(prefixo,x-1.5,y,{align:"right"})}
+        /* junta as palavras seguidas de mesmo estilo e escreve cada trecho de uma vez */
+        const runs=[];for(const t of l){const r=runs[runs.length-1];if(r&&r.b===t.b)r.s+=t.w;else runs.push({b:t.b,s:t.w})}
+        const esp=()=>pdf.getTextWidth("a a")-pdf.getTextWidth("aa");
+        for(const r of runs){pdf.setFont("helvetica",r.b?"bold":"normal");const m=r.s.match(/^(\s*)([\s\S]*?)(\s*)$/),sp=esp();
+          xx+=m[1].length*sp;const rw=pdf.getTextWidth(m[2]);if(m[2])pdf.text(m[2],xx,y);if(under&&m[2])pdf.line(xx,y+0.8,xx+rw,y+0.8);xx+=rw+m[3].length*sp}
+        y+=lh});
+    }
+  };
+  pdf.setLineWidth(0.25);pdf.setDrawColor(20);pdf.setTextColor(17);
+  y+=4;
+  for(const [k,t] of B){
+    if(k==="t"){escrever(t,{bold:true,under:true,center:true,size:13});y+=4}
+    else if(k==="h"){cabe(LH*3);y+=2;escrever(t,{bold:true,under:true});y+=1.5}
+    else if(k==="ol"){t.forEach((x,i)=>{escrever(x,{x:M+8,larg:W-8,prefixo:`${i+1}.`});y+=0.6});y+=1.5}
+    else if(k==="ciente"){y+=2;escrever(t,{bold:true});y+=2}
+    else{escrever(t);y+=2}
+  }
+  const n=pdf.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);pdf.setFont("helvetica","normal");pdf.setFontSize(8);pdf.setTextColor(120);pdf.text(`Página ${i} de ${n}`,210-M,ALT-10,{align:"right"})}
+  return pdf.output("blob");
+}
+const nomeArq=(g,h)=>`Contrato Beach House - ${String(g.nome||"").trim().split(/\s+/).slice(0,2).join(" ")} - ${fmtD(h.dia).replace(/\//g,"-")}.pdf`.replace(/[\\/:*?"<>|]/g,"");
+function baixarArquivo(blob,nome){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function telaContrato(){
   /* o contrato é o fechamento: cria (ou atualiza) a hospedagem direta com datas e valor,
      o que já bloqueia o calendário, aparece na agenda do Hub e entra na gestão financeira */
@@ -801,7 +850,7 @@ function telaContrato(){
       <div><span class="lb">Forma de pagamento</span><div class="chips">${FORMAS.map(x=>`<button type="button" class="chip" data-fp="${x}" aria-pressed="${x===g.forma}">${x[0].toUpperCase()+x.slice(1)}</button>`).join("")}</div></div>
       <div class="erro" id="c-err" role="alert" hidden></div>
       <button class="btn b-main" id="c-ok">${h?"Salvar e gerar contrato":"Fechar reserva e gerar contrato"}</button></form>
-    ${pode?`<div class="acoesbar nimp"><button class="btn b-main" id="c-pdf" style="flex:1">Salvar em PDF</button><button class="btn b-ghost" id="c-cop" style="flex:1">Copiar texto</button></div>
+    ${pode?`<div class="acoesbar nimp"><button class="btn b-zap" id="c-zap" style="flex:1 1 100%">Compartilhar no WhatsApp</button><button class="btn b-main" id="c-pdf" style="flex:1">Salvar em PDF</button><button class="btn b-ghost" id="c-cop" style="flex:1">Copiar texto</button></div>
     <article class="doc" id="doc" aria-label="Contrato">${contratoHTML(doc)}</article>`:""}
     ${L.nome?cartaoLocador(L):""}</div>`;
   ligarLocador();$("#nH").hidden=true;
@@ -850,8 +899,20 @@ function telaContrato(){
     catch(err){$("#c-ok").disabled=false;erro(err&&err.code==="permission-denied"?"Sem permissão para salvar com esta conta.":"Não consegui salvar. Confira a internet e tente de novo.")}
   };
   if(!pode)return;
-  $("#c-pdf")?.addEventListener("click",()=>{const antes=document.title;document.title=`Contrato ${g.nome} ${fmtD(h.dia).replace(/\//g,"-")}`;document.body.classList.add("ct");
-    window.addEventListener("afterprint",()=>{document.title=antes;document.body.classList.remove("ct")},{once:true});window.print()});
+  const gerarPDF=async b=>{b.disabled=true;const txt=b.textContent;b.textContent="Gerando PDF…";
+    try{return await contratoPDF(doc)}catch(e){toast("Não consegui gerar o PDF. Confira a internet e tente de novo.");return null}finally{b.disabled=false;b.textContent=txt}};
+  $("#c-pdf")?.addEventListener("click",async e=>{const blob=await gerarPDF(e.currentTarget);if(blob){baixarArquivo(blob,nomeArq(g,h));toast("PDF do contrato salvo.")}});
+  /* WhatsApp: no celular abre a lista de compartilhar com o PDF anexado (escolha WhatsApp e o contato).
+     Onde o navegador não envia arquivos, baixa o PDF e abre o WhatsApp para escolher o contato e anexar. */
+  $("#c-zap")?.addEventListener("click",async e=>{const blob=await gerarPDF(e.currentTarget);if(!blob)return;
+    const msg=`Contrato da Beach House: ${g.nome}, de ${fmtD(h.dia)} a ${fmtD(h.ate)}. Para assinar pelo gov.br: https://assinador.iti.br`;
+    const file=new File([blob],nomeArq(g,h),{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:file.name,text:msg});return}
+      catch(err){if(err&&err.name==="AbortError")return}}
+    baixarArquivo(blob,file.name);
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,"_blank","noopener");
+    toast("PDF baixado. No WhatsApp, escolha o contato e anexe o arquivo.")});
   $("#c-cop")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(contratoTexto(doc));toast("Texto do contrato copiado.")}catch(e){toast("Não consegui copiar. Use Salvar em PDF.")}});
 }
 function cartaoLocador(L){return L.nome
