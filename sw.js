@@ -1,6 +1,6 @@
 /* Guarda o painel e os apps para abrir sem internet. Troque VERSAO quando quiser forçar a atualização. */
-const VERSAO = 'painel-2026-12-28-torre';
-const ESSENCIAIS = ['./', 'index.html', 'projetos.js', 'excluir.js', 'nuvem.js', 'manifest.webmanifest', 'risco/', 'risco/manifest.webmanifest', 'beach-house/', 'cardapio/',
+const VERSAO = 'painel-2026-12-28-hospedagens';
+const ESSENCIAIS = ['./', 'index.html', 'projetos.js', 'excluir.js', 'nuvem.js', 'manifest.webmanifest', 'risco/', 'risco/manifest.webmanifest', 'beach-house/', 'beach-house/controle/', 'cardapio/',
   'icons/painel-64.png', 'icons/painel-180.png', 'icons/painel-192.png', 'icons/risco-64.png', 'icons/risco-180.png', 'icons/risco-192.png'];
 const EXTERNOS = /^(cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 ESSENCIAIS.push('travessia/', 'travessia/manifest.webmanifest', 'travessia/icons/icon-192.png', 'travessia/icons/apple-touch-icon.png', 'travessia/fonts/PlusJakartaSans.ttf');

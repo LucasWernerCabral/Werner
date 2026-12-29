@@ -136,7 +136,8 @@ window.PAINEL = {
       icone: 'casa',
       cor: '#0ea5e9',
       itens: [
-        { titulo: 'Beach House – reservas', descricao: 'Protótipo navegável: página da casa, reserva em 6 etapas, PIX parcelado, contrato, área do hóspede e painel do proprietário.', link: 'beach-house/', icone: 'casa', destaque: true },
+        { titulo: 'Lançar hospedagem', descricao: 'Controle interno: lance uma hospedagem em poucos toques, veja o mês, o recebido e o que falta receber. Abre direto com a conta do Hub.', link: 'beach-house/controle/', icone: 'dinheiro', destaque: true },
+        { titulo: 'Beach House – reservas', descricao: 'Protótipo navegável: página da casa, reserva em 6 etapas, PIX parcelado, contrato, área do hóspede e painel do proprietário.', link: 'beach-house/', icone: 'casa' },
         { titulo: 'Beach House – versão no Claude', descricao: 'A mesma página publicada no Claude, onde as alterações são feitas.', link: 'https://claude.ai/artifact/UhyQ4kkjC4EZZaaRC5UKuv', icone: 'link' }
       ]
     },
